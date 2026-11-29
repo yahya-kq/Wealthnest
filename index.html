@@ -2355,6 +2355,203 @@ table.inv-tbl .num { text-align:right; font-family:var(--font-mono); font-varian
   .inv-hub-hero { grid-template-columns:1fr; gap:16px; }
 }
 
+/* ---------- Add Transaction Modal Clean Polish & Multi-Benefit Picker ---------- */
+#tx-type-chips {
+  display:grid;
+  grid-template-columns:repeat(4, minmax(0, 1fr));
+  gap:4px;
+  padding:4px;
+  background:var(--surface-2);
+  border:1px solid var(--line);
+  border-radius:10px;
+}
+#tx-type-chips .btn-chip {
+  width:100%;
+  height:34px;
+  padding:0 6px;
+  border:none !important;
+  border-radius:7px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  white-space:nowrap;
+  font-size:12.5px;
+  font-weight:600;
+  color:var(--muted);
+  background:transparent;
+  transition:background .15s ease, color .15s ease, box-shadow .15s ease;
+}
+#tx-type-chips .btn-chip:hover:not(.active) {
+  color:var(--ink);
+  background:rgba(15, 23, 42, 0.04);
+}
+#tx-type-chips .btn-chip.active {
+  background:var(--ink);
+  color:#FFFFFF;
+  box-shadow:0 2px 6px rgba(15, 23, 42, 0.16);
+}
+
+.tx-ben-dd-wrap { position:relative; width:100%; }
+.tx-ben-dd-trigger {
+  width:100%;
+  min-height:34px;
+  padding:6px 10px;
+  border-radius:var(--radius-sm);
+  border:1px solid var(--line);
+  background:var(--surface);
+  font-size:13.5px;
+  color:var(--ink);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  cursor:pointer;
+  text-align:left;
+  transition:border-color .15s ease, box-shadow .15s ease;
+}
+.tx-ben-dd-trigger:hover { border-color:var(--muted-2); }
+.tx-ben-dd-trigger.open { border-color:var(--primary); box-shadow:0 0 0 3px var(--primary-light); }
+.tx-ben-dd-label { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; min-width:0; }
+.tx-ben-dd-panel {
+  position:absolute;
+  top:calc(100% + 5px);
+  right:0;
+  min-width:255px;
+  max-width:300px;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:11px;
+  box-shadow:0 14px 32px -4px rgba(15, 23, 42, 0.18);
+  z-index:85;
+  overflow:hidden;
+}
+.tx-ben-dd-list { max-height:210px; overflow-y:auto; padding:6px; display:flex; flex-direction:column; gap:2px; }
+.tx-ben-dd-item {
+  width:100%;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:7px 9px;
+  border-radius:8px;
+  border:none;
+  background:transparent;
+  cursor:pointer;
+  text-align:left;
+  font-size:12.5px;
+  color:var(--ink);
+  transition:background .12s ease;
+}
+.tx-ben-dd-item:hover { background:var(--surface-2); }
+.tx-ben-dd-item.selected { background:var(--primary-light); }
+.tx-ben-dd-item.exhausted { opacity:0.72; }
+.tx-ben-dd-left { display:flex; align-items:center; gap:8px; min-width:0; flex:1; }
+.tx-ben-dd-chk {
+  width:15px;
+  height:15px;
+  border-radius:4px;
+  border:1.5px solid var(--line);
+  background:var(--surface);
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex-shrink:0;
+  color:#FFFFFF;
+}
+.tx-ben-dd-item.selected .tx-ben-dd-chk { background:var(--primary); border-color:var(--primary); }
+.tx-ben-dd-item.exhausted .tx-ben-dd-chk { background:var(--surface-2); border-color:var(--line); }
+.tx-ben-dd-name { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tx-ben-dd-avail { font-family:var(--font-mono); font-size:11px; font-weight:600; color:var(--teal); white-space:nowrap; flex-shrink:0; }
+.tx-ben-dd-full { font-size:10px; font-weight:700; padding:2px 6px; border-radius:99px; background:var(--rose-light); color:var(--rose); white-space:nowrap; flex-shrink:0; }
+.tx-ben-dd-foot {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:7px 10px;
+  border-top:1px solid var(--line-soft);
+  background:var(--surface-2);
+}
+
+.tx-ben-alloc-box {
+  margin-bottom:8px;
+  background:var(--surface-2);
+  border:1px solid var(--line);
+  border-radius:9px;
+  padding:8px 10px;
+}
+.tx-ben-alloc-rows { display:flex; flex-direction:column; gap:6px; }
+.tx-ben-alloc-row {
+  display:grid;
+  grid-template-columns:minmax(0, 1fr) 118px auto;
+  align-items:center;
+  gap:8px;
+}
+.tx-ben-alloc-row.personal-row {
+  padding-top:6px;
+  margin-top:2px;
+  border-top:1px dashed var(--line);
+  grid-template-columns:minmax(0, 1fr) 118px 24px;
+}
+.tx-ben-row-meta { min-width:0; display:flex; flex-direction:column; gap:1px; }
+.tx-ben-row-name { font-size:12px; font-weight:700; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tx-ben-row-limit { font-size:11px; color:var(--muted); font-weight:500; font-variant-numeric:tabular-nums; }
+.tx-ben-amt-inp { padding:5px 8px !important; font-size:12.5px !important; height:31px; text-align:right; }
+.tx-ben-amt-inp.over-limit { border-color:var(--rose) !important; box-shadow:0 0 0 2px rgba(225,29,72,0.12) !important; }
+.tx-ben-remove-btn {
+  width:24px;
+  height:24px;
+  border-radius:6px;
+  border:none;
+  background:transparent;
+  color:var(--muted-2);
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  padding:0;
+}
+.tx-ben-remove-btn:hover { background:var(--rose-light); color:var(--rose); }
+.tx-ben-summary-line {
+  margin-top:7px;
+  padding-top:6px;
+  border-top:1px solid var(--line-soft);
+  font-size:11.5px;
+  font-weight:600;
+  color:var(--ink);
+  line-height:1.4;
+}
+.tx-reimb-inline-note {
+  margin-bottom:8px;
+  padding:6px 10px;
+  border-radius:8px;
+  background:rgba(13, 148, 136, 0.07);
+  border:1px solid rgba(13, 148, 136, 0.22);
+  font-size:11.5px;
+  font-weight:600;
+  color:var(--teal);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+.tx-amount-auto {
+  background:var(--surface-2) !important;
+  color:var(--ink) !important;
+  font-weight:700;
+  cursor:default;
+}
+
+#tx-inv-inputs-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px 10px; margin-bottom:8px; }
+#tx-inv-inputs-grid.mode-no-holdings-buy { grid-template-columns:1.35fr 1fr 0.78fr; }
+#tx-inv-inputs-grid.mode-has-holdings-new #tx-inv-holding-col { order:1; }
+#tx-inv-inputs-grid.mode-has-holdings-new #tx-inv-qty-col { order:2; }
+#tx-inv-inputs-grid.mode-has-holdings-new #tx-inv-new-name-col { order:3; }
+#tx-inv-inputs-grid.mode-has-holdings-new #tx-inv-new-platform-col { order:4; }
+@media (max-width: 480px) {
+  #tx-inv-inputs-grid.mode-no-holdings-buy { grid-template-columns:1fr 1fr; }
+  #tx-inv-inputs-grid.mode-no-holdings-buy #tx-inv-new-name-col { grid-column:1 / -1; }
+}
+
 </style>
 </head>
 <body>
@@ -3484,24 +3681,22 @@ table.inv-tbl .num { text-align:right; font-family:var(--font-mono); font-varian
           <button type="button" class="inv-seg-opt active" data-tx-inv-action="buy" onclick="setTxInvAction('buy')">Buy / Add Funds</button>
           <button type="button" class="inv-seg-opt" data-tx-inv-action="sell" onclick="setTxInvAction('sell')">Sell / Withdraw</button>
         </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:8px;">
-          <div>
+        <div id="tx-inv-inputs-grid">
+          <div id="tx-inv-holding-col">
             <label class="field-label" style="margin-bottom:3px;">Holding <span style="color:var(--rose);">*</span></label>
             <select id="tx-inv-holding" class="field-input" style="padding:6px 10px;" onchange="onTxInvHoldingChange()"></select>
+          </div>
+          <div id="tx-inv-new-name-col" class="hidden">
+            <label class="field-label" style="margin-bottom:3px;">Asset Name <span style="color:var(--rose);">*</span></label>
+            <input type="text" id="tx-inv-new-name" class="field-input" style="padding:6px 10px;" autocomplete="off">
+          </div>
+          <div id="tx-inv-new-platform-col" class="hidden">
+            <label class="field-label" style="margin-bottom:3px;">Platform</label>
+            <input type="text" id="tx-inv-new-platform" class="field-input" style="padding:6px 10px;" autocomplete="off">
           </div>
           <div id="tx-inv-qty-col">
             <label class="field-label" id="tx-inv-qty-label" style="margin-bottom:3px;">Quantity</label>
             <input type="number" min="0" step="any" id="tx-inv-qty" class="field-input figure" style="padding:6px 10px;" oninput="onTxInvCalcChange()">
-          </div>
-        </div>
-        <div id="tx-inv-new-wrap" class="hidden" style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:8px;">
-          <div>
-            <label class="field-label" style="margin-bottom:3px;">Asset Name <span style="color:var(--rose);">*</span></label>
-            <input type="text" id="tx-inv-new-name" class="field-input" style="padding:6px 10px;" autocomplete="off">
-          </div>
-          <div>
-            <label class="field-label" style="margin-bottom:3px;">Platform</label>
-            <input type="text" id="tx-inv-new-platform" class="field-input" style="padding:6px 10px;" autocomplete="off">
           </div>
         </div>
         <div id="tx-inv-sell-box" class="hidden" style="background:var(--surface-2); border:1px solid var(--line); border-radius:9px; padding:10px; margin-bottom:8px;">
@@ -3604,46 +3799,39 @@ table.inv-tbl .num { text-align:right; font-family:var(--font-mono); font-varian
           </select>
         </div>
         <div id="tx-allowance-field-wrap">
-          <label class="field-label" for="tx-allowance" style="margin-bottom:3px;">Company Benefit</label>
-          <select id="tx-allowance" class="field-input" style="padding:6px 10px;" onchange="onTxAllowanceChange()">
-            <option value="">None</option>
-          </select>
+          <label class="field-label" for="tx-benefit-dd-trigger" style="margin-bottom:3px;">Company Benefit</label>
+          <input type="hidden" id="tx-allowance" value="">
+          <div class="tx-ben-dd-wrap" id="tx-benefit-dd-wrap">
+            <button type="button" id="tx-benefit-dd-trigger" class="tx-ben-dd-trigger" onclick="toggleTxBenefitDropdown(event)" aria-haspopup="listbox" aria-expanded="false">
+              <span id="tx-benefit-dd-label" class="tx-ben-dd-label">None</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0; color:var(--muted);"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="tx-ben-dd-panel hidden" id="tx-benefit-dd-panel" onclick="event.stopPropagation()">
+              <div class="tx-ben-dd-list" id="tx-benefit-dd-list"></div>
+              <div class="tx-ben-dd-foot">
+                <button type="button" class="excel-filter-text-btn" id="tx-benefit-dd-clear" onclick="clearTxBenefitSelection()">Clear</button>
+                <button type="button" class="btn-primary" style="padding:3px 11px; font-size:11.5px; height:26px; border-radius:6px;" onclick="closeTxBenefitDropdown()">Done</button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
-      <!-- Reimbursable Claimable Amount Row (Revealed when Tag is OPD/Claim/IPD or claim is flagged) -->
-      <div id="tx-claimable-wrap" class="hidden" style="margin-bottom:8px; background:rgba(13,148,136,0.06); border:1px solid rgba(13,148,136,0.25); border-radius:8px; padding:8px 10px;">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <div>
-            <label class="field-label" for="tx-claimable-amount" style="font-size:11.5px; margin:0; color:var(--teal);">Claimable Amount (Reimbursable)</label>
-            <span class="text-xs muted" style="font-size:11px;">Tracked under Benefits Reimbursements</span>
-          </div>
-          <input type="number" step="any" min="0" id="tx-claimable-amount" placeholder="" class="field-input figure" style="width:130px; padding:4px 8px; font-size:13px;">
-        </div>
+      <!-- Compact Reimbursable Inline Line (Shown when Reimbursable Tag selected without Company Benefits) -->
+      <div id="tx-claimable-wrap" class="tx-reimb-inline-note hidden">
+        <span id="tx-reimb-inline-text">Tracked under Reimbursements</span>
+        <input type="hidden" id="tx-claimable-amount" value="">
       </div>
 
-      <!-- Dynamic Company Benefit Box (No duplicate text, editable personal share) -->
-      <div id="tx-allowance-details-box" class="hidden" style="margin-bottom:8px; background:rgba(124,58,237,0.06); border:1px solid rgba(124,58,237,0.25); border-radius:8px; padding:10px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-          <span id="tx-allowance-card-name" style="font-weight:700; font-size:12.5px; color:#7C3AED;">Benefit Details</span>
-          <span id="tx-allowance-card-available" class="figure" style="font-size:12px; font-weight:700; color:var(--teal);">Available: PKR 0</span>
-        </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; align-items:flex-start;">
-          <div>
-            <label class="field-label" style="font-size:11px; margin-bottom:3px;">Company Covered <span style="color:var(--rose);">*</span></label>
-            <input type="number" id="tx-allowance-covered-input" step="any" min="0" placeholder="0.00" class="field-input figure" style="font-size:12.5px; padding:5px 8px;" oninput="onTxAllowanceAmountChange()">
-          </div>
-          <div>
-            <label class="field-label" style="font-size:11px; margin-bottom:3px;">Your Personal Share</label>
-            <input type="number" id="tx-allowance-personal-input" step="any" min="0" placeholder="0.00" class="field-input figure" style="font-size:12.5px; padding:5px 8px;" oninput="onTxAllowanceAmountChange()">
-          </div>
-        </div>
-        <div id="tx-allowance-split-note" class="text-xs" style="margin-top:6px; color:#7C3AED; font-weight:500;"></div>
+      <!-- Clean Multi-Benefit Allocation & Optional Personal Cost Panel -->
+      <div id="tx-allowance-details-box" class="tx-ben-alloc-box hidden">
+        <div id="tx-benefit-alloc-rows" class="tx-ben-alloc-rows"></div>
+        <div id="tx-allowance-split-note" class="tx-ben-summary-line"></div>
       </div>
 
       <!-- Row 5: Note (Optional, Compact) -->
       <div style="margin-bottom:8px;">
-        <label class="field-label" style="margin-bottom:3px;">Note (optional)</label>
+        <label class="field-label" style="margin-bottom:3px;">Note (Optional)</label>
         <input type="text" id="tx-description" placeholder="" class="field-input" style="padding:6px 10px;">
       </div>
 
@@ -5554,6 +5742,7 @@ function getExcelOptions(type){
 
 function toggleExcelFilter(type, e){
   if(e) e.stopPropagation();
+  if(typeof closeTxBenefitDropdown === 'function') closeTxBenefitDropdown();
   const popover = getExcelPopoverEl(type);
   const wrap = getExcelWrapEl(type);
   if(!popover) return;
@@ -7255,8 +7444,11 @@ function downloadTransactionsExcel(){
     (DB.allowanceAccounts||[]).forEach(function(a){ allowanceMap[a.id] = a.name; });
     var headers = ['Date','Type','Category','Subcategory','Description / Note','Payment Method','Amount','Company Covered?'];
     var rows = txs.map(function(t) {
-      var pm = t.allowanceId && allowanceMap[t.allowanceId] ? allowanceMap[t.allowanceId]
-        : (Array.isArray(t.paymentMethod) ? t.paymentMethod.join(', ') : (t.paymentMethod||''));
+      var allocs = typeof getTxBenefitAllocations === 'function' ? getTxBenefitAllocations(t) : [];
+      var benNames = allocs.map(function(a){ return allowanceMap[a.allowanceId]; }).filter(Boolean);
+      var pm = benNames.length ? benNames.join(', ')
+        : (t.allowanceId && allowanceMap[t.allowanceId] ? allowanceMap[t.allowanceId]
+          : (Array.isArray(t.paymentMethod) ? t.paymentMethod.join(', ') : (t.paymentMethod||'')));
       return [
         csvEsc(t.date||''),
         csvEsc(t.type ? t.type.charAt(0).toUpperCase()+t.type.slice(1) : ''),
@@ -7294,6 +7486,29 @@ function downloadTransactionsExcel(){
    ============================================================ */
 function getAllowanceAccounts(){ return Array.isArray(DB.allowanceAccounts) ? DB.allowanceAccounts : []; }
 function getBenefitTransfers(){ return Array.isArray(DB.benefitTransfers) ? DB.benefitTransfers : []; }
+
+function getTxBenefitAllocations(t){
+  if(!t) return [];
+  if(Array.isArray(t.benefitAllocations) && t.benefitAllocations.length){
+    return t.benefitAllocations
+      .filter(function(a){ return a && a.allowanceId && (parseFloat(a.amount) || 0) > 0; })
+      .map(function(a){ return { allowanceId: a.allowanceId, amount: parseFloat(a.amount) || 0 }; });
+  }
+  if((t.companyCovered || t.isAllowanceTransfer) && t.allowanceId){
+    var amt = t.isAllowanceTransfer
+      ? (parseFloat(t.amount) || 0)
+      : (t.companyCoveredAmount !== undefined ? (parseFloat(t.companyCoveredAmount) || 0) : (parseFloat(t.amount) || 0));
+    return amt > 0 ? [{ allowanceId: t.allowanceId, amount: amt }] : [];
+  }
+  return [];
+}
+
+function getTxAmountForAllowance(t, accId){
+  if(!t || !accId) return 0;
+  return getTxBenefitAllocations(t)
+    .filter(function(a){ return a.allowanceId === accId; })
+    .reduce(function(s, a){ return s + a.amount; }, 0);
+}
 
 function isAllowanceActiveOnDate(acc, dateStr){
   if(!acc || acc.active === false) return false;
@@ -7338,13 +7553,13 @@ function getAllowanceMonthUsed(acc, month, year, excludeTxId){
   var txs = DB.transactions || [];
   var txUsed = txs.filter(function(t){
     if(excludeTxId && t.id === excludeTxId) return false;
-    if(!(t.companyCovered || t.isAllowanceTransfer) || t.allowanceId !== acc.id) return false;
+    var allocAmt = getTxAmountForAllowance(t, acc.id);
+    if(allocAmt <= 0) return false;
     var pd = parseTxDate(getTxAllowanceEffectiveDate(t));
     if(acc.period === 'year') return pd.year === year;
     return pd.month === month && pd.year === year;
   }).reduce(function(s, t){
-    var amt = t.isAllowanceTransfer ? (parseFloat(t.amount) || 0) : (t.companyCoveredAmount !== undefined ? (parseFloat(t.companyCoveredAmount) || 0) : (parseFloat(t.amount) || 0));
-    return s + amt;
+    return s + getTxAmountForAllowance(t, acc.id);
   }, 0);
 
   var trOut = getBenefitTransfers().filter(function(tr){
@@ -7361,11 +7576,10 @@ function getAllowanceYearUsed(acc, year, excludeTxId){
   if(!acc) return 0;
   var txUsed = (DB.transactions || []).filter(function(t){
     if(excludeTxId && t.id === excludeTxId) return false;
-    if(!(t.companyCovered || t.isAllowanceTransfer) || t.allowanceId !== acc.id) return false;
+    if(getTxAmountForAllowance(t, acc.id) <= 0) return false;
     return parseTxDate(getTxAllowanceEffectiveDate(t)).year === year;
   }).reduce(function(s, t){
-    var amt = t.isAllowanceTransfer ? (parseFloat(t.amount) || 0) : (t.companyCoveredAmount !== undefined ? (parseFloat(t.companyCoveredAmount) || 0) : (parseFloat(t.amount) || 0));
-    return s + amt;
+    return s + getTxAmountForAllowance(t, acc.id);
   }, 0);
   var trOut = getBenefitTransfers().filter(function(tr){
     return tr.fromAllowanceId === acc.id && parseTxDate(tr.date).year === year;
@@ -7383,12 +7597,11 @@ function computeAllowanceAvailable(acc, refDate, excludeTxId){
   if(acc.startDate && acc.endDate){
     var txUsed = (DB.transactions || []).filter(function(t){
       if(excludeTxId && t.id === excludeTxId) return false;
-      if(!(t.companyCovered || t.isAllowanceTransfer) || t.allowanceId !== acc.id) return false;
+      if(getTxAmountForAllowance(t, acc.id) <= 0) return false;
       var eff = getTxAllowanceEffectiveDate(t);
       return eff >= acc.startDate && eff <= acc.endDate;
     }).reduce(function(s, t){
-      var amt = t.isAllowanceTransfer ? (parseFloat(t.amount) || 0) : (t.companyCoveredAmount !== undefined ? (parseFloat(t.companyCoveredAmount) || 0) : (parseFloat(t.amount) || 0));
-      return s + amt;
+      return s + getTxAmountForAllowance(t, acc.id);
     }, 0);
     var trOut = getBenefitTransfers().filter(function(tr){
       return tr.fromAllowanceId === acc.id && tr.date >= acc.startDate && tr.date <= acc.endDate;
@@ -7659,7 +7872,7 @@ function getBenefitsCardStats(acc){
   var isEnded = Boolean(acc.endDate && checkDate > acc.endDate);
 
   var expTxs = (DB.transactions || []).filter(function(t){
-    return t.type === 'expense' && t.companyCovered && t.allowanceId === acc.id && benefitsPeriodMatches(t.date);
+    return t.type === 'expense' && t.companyCovered && getTxAmountForAllowance(t, acc.id) > 0 && benefitsPeriodMatches(t.date);
   });
   var txTransfersOut = (DB.transactions || []).filter(function(t){
     return t.isAllowanceTransfer && t.allowanceId === acc.id && benefitsPeriodMatches(getTxAllowanceEffectiveDate(t));
@@ -7672,7 +7885,7 @@ function getBenefitsCardStats(acc){
   });
 
   var spent = expTxs.reduce(function(s, t){
-    return s + (t.companyCoveredAmount !== undefined ? (parseFloat(t.companyCoveredAmount) || 0) : (parseFloat(t.amount) || 0));
+    return s + getTxAmountForAllowance(t, acc.id);
   }, 0);
   var outTxAmt = txTransfersOut.reduce(function(s, t){ return s + (parseFloat(t.amount) || 0); }, 0);
   var outBenAmt = benTransfersOut.reduce(function(s, tr){ return s + (parseFloat(tr.amount) || 0); }, 0);
@@ -7710,18 +7923,24 @@ function getBenefitsCardStats(acc){
   };
 }
 
-function buildBenefitsDonutHtml(txList, quotaRef){
+function buildBenefitsDonutHtml(txList, quotaRef, filterAllowanceId){
   var palette = ['#7C3AED', '#0D9488', '#2563EB', '#D97706', '#E11D48', '#6366F1'];
   var map = {};
+  var accounts = getAllowanceAccounts();
   txList.forEach(function(t){
     var cat = t.category || 'Other';
-    var amt = t.companyCoveredAmount !== undefined ? (parseFloat(t.companyCoveredAmount) || 0) : (parseFloat(t.amount) || 0);
+    var allocs = getTxBenefitAllocations(t).filter(function(a){
+      return !filterAllowanceId || filterAllowanceId === 'ALL' || a.allowanceId === filterAllowanceId;
+    });
+    var amt = allocs.reduce(function(s, a){ return s + a.amount; }, 0);
     if(amt <= 0) return;
     if(!map[cat]) map[cat] = { total: 0, subs: new Set(), bens: new Set() };
     map[cat].total += amt;
     if(t.subCategory) map[cat].subs.add(t.subCategory);
-    var acc = getAllowanceAccounts().find(function(a){ return a.id === t.allowanceId; });
-    if(acc) map[cat].bens.add(acc.name);
+    allocs.forEach(function(al){
+      var acc = accounts.find(function(a){ return a.id === al.allowanceId; });
+      if(acc) map[cat].bens.add(acc.name);
+    });
   });
   var entries = Object.entries(map).sort(function(a, b){ return b[1].total - a[1].total; });
   var total = entries.reduce(function(s, pair){ return s + pair[1].total; }, 0);
@@ -7865,9 +8084,11 @@ function renderBenefitsAllowancesTab(ws, allStats, periodClaims){
   }).join('') : '<div style="padding:36px 20px; text-align:center; color:var(--muted);">No benefits configured yet.</div>';
 
   var benTxs = (DB.transactions || []).filter(function(t){
-    if(t.type !== 'expense' || !t.companyCovered || !t.allowanceId) return false;
+    if(t.type !== 'expense' || !t.companyCovered) return false;
+    var allocs = getTxBenefitAllocations(t);
+    if(!allocs.length) return false;
     if(!benefitsPeriodMatches(t.date)) return false;
-    if(benefitsTxFilter !== 'ALL' && t.allowanceId !== benefitsTxFilter) return false;
+    if(benefitsTxFilter !== 'ALL' && !allocs.some(function(a){ return a.allowanceId === benefitsTxFilter; })) return false;
     return true;
   }).sort(function(a, b){ return String(b.date || '').localeCompare(String(a.date || '')); });
 
@@ -7877,10 +8098,16 @@ function renderBenefitsAllowancesTab(ws, allStats, periodClaims){
   var txTableHtml = benTxs.length
     ? '<div class="ben-tbl-wrap"><table class="ben-tbl"><thead><tr><th>Date</th><th>Benefit</th><th>Category</th><th>Subcategory</th><th class="num">Amount</th></tr></thead><tbody>'
       + benTxs.map(function(t){
-          var cov = t.companyCoveredAmount !== undefined ? (parseFloat(t.companyCoveredAmount) || 0) : (parseFloat(t.amount) || 0);
+          var allocs = getTxBenefitAllocations(t).filter(function(a){
+            return benefitsTxFilter === 'ALL' || a.allowanceId === benefitsTxFilter;
+          });
+          var cov = allocs.reduce(function(s, a){ return s + a.amount; }, 0);
+          var badgesHtml = allocs.map(function(a){
+            return '<span class="badge" style="background:var(--primary-light); color:var(--primary); font-size:11px; padding:2px 8px; margin-right:4px;">' + escapeHtml(benNameMap[a.allowanceId] || 'Benefit') + '</span>';
+          }).join('');
           return '<tr>'
             + '<td style="color:var(--muted); white-space:nowrap;">' + escapeHtml(formatBenefitsDateShort(t.date)) + '</td>'
-            + '<td><span class="badge" style="background:var(--primary-light); color:var(--primary); font-size:11px; padding:2px 8px;">' + escapeHtml(benNameMap[t.allowanceId] || 'Benefit') + '</span></td>'
+            + '<td>' + badgesHtml + '</td>'
             + '<td><strong>' + escapeHtml(t.category || 'Other') + '</strong></td>'
             + '<td style="color:var(--muted);">' + escapeHtml(t.subCategory || '') + '</td>'
             + '<td class="num">' + fmt(cov) + '</td>'
@@ -7968,9 +8195,10 @@ function renderBenefitsInsightsTab(ws, allStats){
   var shortM = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
   var txs = (DB.transactions || []).filter(function(t){
-    return t.type === 'expense' && t.companyCovered && t.allowanceId
-      && benefitsPeriodMatches(t.date)
-      && (benefitsSpendFilter === 'ALL' || t.allowanceId === benefitsSpendFilter);
+    if(t.type !== 'expense' || !t.companyCovered || !benefitsPeriodMatches(t.date)) return false;
+    var allocs = getTxBenefitAllocations(t);
+    if(!allocs.length) return false;
+    return benefitsSpendFilter === 'ALL' || allocs.some(function(a){ return a.allowanceId === benefitsSpendFilter; });
   });
   var quotaRef = benefitsSpendFilter === 'ALL'
     ? allStats.filter(function(x){ return x.acc.active !== false && !x.s.isEnded; }).reduce(function(s, x){ return s + x.s.effLimit; }, 0)
@@ -8008,12 +8236,14 @@ function renderBenefitsInsightsTab(ws, allStats){
     var bens = accounts.filter(function(a){ return (benefitsSpendFilter === 'ALL' || a.id === benefitsSpendFilter) && a.active !== false; });
     var quota = bens.reduce(function(s, a){ return s + (parseFloat(a.limit) || 0); }, 0);
     var spent = (DB.transactions || []).filter(function(t){
-      if(t.type !== 'expense' || !t.companyCovered || !t.allowanceId) return false;
-      if(benefitsSpendFilter !== 'ALL' && t.allowanceId !== benefitsSpendFilter) return false;
+      if(t.type !== 'expense' || !t.companyCovered) return false;
       var pd = parseTxDate(t.date);
       return pd.year === m.year && pd.month === m.month;
     }).reduce(function(s, t){
-      return s + (t.companyCoveredAmount !== undefined ? (parseFloat(t.companyCoveredAmount) || 0) : (parseFloat(t.amount) || 0));
+      var allocs = getTxBenefitAllocations(t).filter(function(al){
+        return benefitsSpendFilter === 'ALL' || al.allowanceId === benefitsSpendFilter;
+      });
+      return s + allocs.reduce(function(sum, al){ return sum + al.amount; }, 0);
     }, 0);
     var trTx = (DB.transactions || []).filter(function(t){
       if(!t.isAllowanceTransfer || !t.allowanceId) return false;
@@ -8036,11 +8266,12 @@ function renderBenefitsInsightsTab(ws, allStats){
   selectedKeys.slice().reverse().forEach(function(hm){
     accounts.filter(function(a){ return benefitsHistFilter === 'ALL' || a.id === benefitsHistFilter; }).forEach(function(a){
       var sp = (DB.transactions || []).filter(function(t){
-        if(t.type !== 'expense' || !t.companyCovered || t.allowanceId !== a.id) return false;
+        if(t.type !== 'expense' || !t.companyCovered) return false;
+        if(getTxAmountForAllowance(t, a.id) <= 0) return false;
         var pd = parseTxDate(t.date);
         return pd.year === hm.year && pd.month === hm.month;
       }).reduce(function(s, t){
-        return s + (t.companyCoveredAmount !== undefined ? (parseFloat(t.companyCoveredAmount) || 0) : (parseFloat(t.amount) || 0));
+        return s + getTxAmountForAllowance(t, a.id);
       }, 0);
       var trTx = (DB.transactions || []).filter(function(t){
         if(!t.isAllowanceTransfer || t.allowanceId !== a.id) return false;
@@ -8095,7 +8326,7 @@ function renderBenefitsInsightsTab(ws, allStats){
     + '<div class="ben-panel" style="margin-bottom:0;"><div class="ben-panel-head"><span class="ben-panel-title">Where Benefits Were Spent</span>'
     + '<select class="ben-select-sm" onchange="benefitsSpendFilter=this.value; renderBenefitsPage()"><option value="ALL"' + (benefitsSpendFilter === 'ALL' ? ' selected' : '') + '>All Benefits</option>'
     + accounts.map(function(a){ return '<option value="' + escapeHtml(a.id) + '"' + (benefitsSpendFilter === a.id ? ' selected' : '') + '>' + escapeHtml(a.name) + '</option>'; }).join('')
-    + '</select></div><div class="ben-panel-body">' + buildBenefitsDonutHtml(txs, quotaRef) + '</div></div>'
+    + '</select></div><div class="ben-panel-body">' + buildBenefitsDonutHtml(txs, quotaRef, benefitsSpendFilter) + '</div></div>'
     + '<div class="ben-panel" style="margin-bottom:0;"><div class="ben-panel-head"><span class="ben-panel-title">Quota vs Used</span>'
     + '<div class="ben-legend-inline"><span><i class="ben-dot-sm" style="background:#CBD5E1;"></i>Quota</span><span><i class="ben-dot-sm" style="background:var(--teal);"></i>Used</span></div></div>'
     + '<div class="ben-panel-body" style="padding-top:10px;">' + qvuHtml + '</div></div>'
@@ -8444,32 +8675,235 @@ function openTxModalForClaim(){
   }
 }
 
-function populateTxAllowanceSelect(selectedId, txDateStr, excludeTxId){
-  setTimeout(function(){ if(typeof onTxAllowanceChange === 'function') onTxAllowanceChange(); }, 50);
-  var sel = document.getElementById('tx-allowance');
-  if(!sel) return;
+var selectedTxBenefitIds = [];
+var txBenefitAmounts = {};
+var txBenefitPersonalAmount = '';
+var txEditingCustomClaimable = null;
+
+function openBenefitLimitPopup(benefitName){
+  var msgEl = document.getElementById('benefit-limit-popup-msg');
+  if(msgEl){
+    msgEl.innerHTML = '<strong>' + escapeHtml(benefitName || 'This benefit') + '</strong> limit has been reached &mdash; ' + fmt(0) + ' remaining for this cycle.';
+  }
+  var bd = document.getElementById('benefit-limit-popup-backdrop');
+  if(bd) bd.classList.remove('hidden');
+}
+
+function closeBenefitLimitPopup(){
+  var bd = document.getElementById('benefit-limit-popup-backdrop');
+  if(bd) bd.classList.add('hidden');
+}
+
+function parseTxBenefitNumber(raw){
+  var s = String(raw === undefined || raw === null ? '' : raw).trim().replace(/,/g, '');
+  if(!s) return 0;
+  if(/^[0-9\.\s\+\-\*\/]+$/.test(s) && /[\+\-\*\/]/.test(s)){
+    try {
+      var calc = Function("'use strict'; return (" + s + ");")();
+      if(typeof calc === 'number' && !isNaN(calc) && isFinite(calc)) return Math.round(calc * 100) / 100;
+    } catch(err){}
+  }
+  var n = parseFloat(s);
+  return isNaN(n) ? 0 : n;
+}
+
+function updateTxBenefitTriggerLabel(){
+  var labelEl = document.getElementById('tx-benefit-dd-label');
+  var hiddenEl = document.getElementById('tx-allowance');
+  var clearBtn = document.getElementById('tx-benefit-dd-clear');
+  var ids = Array.isArray(selectedTxBenefitIds) ? selectedTxBenefitIds : [];
+  if(hiddenEl) hiddenEl.value = ids.length ? ids[0] : '';
+  if(clearBtn) clearBtn.style.visibility = ids.length ? 'visible' : 'hidden';
+  if(!labelEl) return;
+  if(ids.length === 0){
+    labelEl.textContent = 'None';
+  } else if(ids.length === 1){
+    var acc = (getAllowanceAccounts ? getAllowanceAccounts() : []).find(function(a){ return a.id === ids[0]; });
+    labelEl.textContent = acc ? acc.name : 'Company Benefit';
+  } else {
+    labelEl.textContent = ids.length + ' Benefits';
+  }
+}
+
+function renderTxBenefitDropdownList(txDateStr, excludeTxId){
+  var listEl = document.getElementById('tx-benefit-dd-list');
+  if(!listEl) return;
   var dateStr = txDateStr || document.getElementById('tx-date')?.value || ymd(new Date());
   var exId = excludeTxId !== undefined ? excludeTxId : (typeof editingTxId !== 'undefined' ? editingTxId : null);
+  var selSet = new Set(selectedTxBenefitIds || []);
 
-  var accounts = getAllowanceAccounts().filter(function(a){
-    if(selectedId && a.id === selectedId) return true;
-    if(!isAllowanceActiveOnDate(a, dateStr)) return false;
-    return computeAllowanceAvailable(a, dateStr, exId) > 0;
+  var accounts = (getAllowanceAccounts ? getAllowanceAccounts() : []).filter(function(a){
+    if(selSet.has(a.id)) return true;
+    return typeof isAllowanceActiveOnDate === 'function' ? isAllowanceActiveOnDate(a, dateStr) : (a.active !== false);
   });
 
-  var html = '<option value="">None</option>';
-  accounts.forEach(function(a){
-    var avail = computeAllowanceAvailable(a, dateStr, exId);
-    var suffix = avail <= 0 ? ' (Quota Full)' : (' (' + fmt(avail) + ' left)');
-    html += '<option value="' + escapeHtml(a.id) + '" ' + (a.id === selectedId ? 'selected' : '') + '>'
-      + escapeHtml(a.name + suffix) + '</option>';
-  });
-  sel.innerHTML = html;
-  if(selectedId && accounts.some(function(a){ return a.id === selectedId; })){
-    sel.value = selectedId;
-  } else {
-    sel.value = '';
+  if(!accounts.length){
+    listEl.innerHTML = '<div style="padding:12px 10px; font-size:12px; color:var(--muted); text-align:center;">No active benefits</div>';
+    return;
   }
+
+  listEl.innerHTML = accounts.map(function(a){
+    var avail = typeof computeAllowanceAvailable === 'function' ? computeAllowanceAvailable(a, dateStr, exId) : (a.limit || 0);
+    var isSelected = selSet.has(a.id);
+    var isExhausted = !isSelected && avail <= 0;
+    var jsId = String(a.id).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    var checkSvg = isSelected
+      ? '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'
+      : '';
+    var rightBadge = isExhausted
+      ? '<span class="tx-ben-dd-full">Limit Reached</span>'
+      : '<span class="tx-ben-dd-avail">' + escapeHtml(fmt(Math.max(0, avail))) + ' left</span>';
+    return '<button type="button" class="tx-ben-dd-item' + (isSelected ? ' selected' : '') + (isExhausted ? ' exhausted' : '') + '" onclick="toggleTxBenefitOption(\'' + jsId + '\')">'
+      + '<span class="tx-ben-dd-left">'
+      + '<span class="tx-ben-dd-chk">' + checkSvg + '</span>'
+      + '<span class="tx-ben-dd-name" title="' + escapeHtml(a.name) + '">' + escapeHtml(a.name) + '</span>'
+      + '</span>'
+      + rightBadge
+      + '</button>';
+  }).join('');
+}
+
+function toggleTxBenefitDropdown(e){
+  if(e) e.stopPropagation();
+  var panel = document.getElementById('tx-benefit-dd-panel');
+  var trigger = document.getElementById('tx-benefit-dd-trigger');
+  if(!panel) return;
+  var willOpen = panel.classList.contains('hidden');
+  if(typeof closeExcelFilter === 'function'){
+    closeExcelFilter('tx-modal-subcategory');
+    closeExcelFilter('tx-modal-payment');
+  }
+  if(willOpen){
+    renderTxBenefitDropdownList();
+    panel.classList.remove('hidden');
+    if(trigger){
+      trigger.classList.add('open');
+      trigger.setAttribute('aria-expanded', 'true');
+    }
+  } else {
+    closeTxBenefitDropdown();
+  }
+}
+
+function closeTxBenefitDropdown(){
+  var panel = document.getElementById('tx-benefit-dd-panel');
+  var trigger = document.getElementById('tx-benefit-dd-trigger');
+  if(panel) panel.classList.add('hidden');
+  if(trigger){
+    trigger.classList.remove('open');
+    trigger.setAttribute('aria-expanded', 'false');
+  }
+}
+
+function toggleTxBenefitOption(accId){
+  var dateStr = document.getElementById('tx-date')?.value || ymd(new Date());
+  var exId = typeof editingTxId !== 'undefined' ? editingTxId : null;
+  var acc = (getAllowanceAccounts ? getAllowanceAccounts() : []).find(function(a){ return a.id === accId; });
+  if(!acc) return;
+
+  var idx = selectedTxBenefitIds.indexOf(accId);
+  if(idx !== -1){
+    selectedTxBenefitIds.splice(idx, 1);
+    delete txBenefitAmounts[accId];
+    if(selectedTxBenefitIds.length === 0){
+      txBenefitPersonalAmount = '';
+    }
+  } else {
+    if(typeof isAllowanceActiveOnDate === 'function' && !isAllowanceActiveOnDate(acc, dateStr)){
+      showToast(acc.name + ' is not active on this date', 'warning');
+      return;
+    }
+    var avail = typeof computeAllowanceAvailable === 'function' ? computeAllowanceAvailable(acc, dateStr, exId) : (acc.limit || 0);
+    if(avail <= 0){
+      openBenefitLimitPopup(acc.name);
+      return;
+    }
+    selectedTxBenefitIds.push(accId);
+    if(txBenefitAmounts[accId] === undefined) txBenefitAmounts[accId] = '';
+  }
+
+  updateTxBenefitTriggerLabel();
+  renderTxBenefitDropdownList(dateStr, exId);
+  if(typeof onTxAllowanceChange === 'function') onTxAllowanceChange(true);
+}
+
+function removeTxSelectedBenefit(accId){
+  var idx = selectedTxBenefitIds.indexOf(accId);
+  if(idx !== -1){
+    selectedTxBenefitIds.splice(idx, 1);
+  }
+  delete txBenefitAmounts[accId];
+  if(selectedTxBenefitIds.length === 0){
+    txBenefitPersonalAmount = '';
+  }
+  updateTxBenefitTriggerLabel();
+  renderTxBenefitDropdownList();
+  if(typeof onTxAllowanceChange === 'function') onTxAllowanceChange(true);
+}
+
+function clearTxBenefitSelection(){
+  selectedTxBenefitIds = [];
+  txBenefitAmounts = {};
+  txBenefitPersonalAmount = '';
+  updateTxBenefitTriggerLabel();
+  renderTxBenefitDropdownList();
+  if(typeof onTxAllowanceChange === 'function') onTxAllowanceChange(true);
+  closeTxBenefitDropdown();
+}
+
+document.addEventListener('click', function(e){
+  var wrap = document.getElementById('tx-benefit-dd-wrap');
+  var panel = document.getElementById('tx-benefit-dd-panel');
+  if(panel && !panel.classList.contains('hidden') && wrap && !wrap.contains(e.target)){
+    closeTxBenefitDropdown();
+  }
+});
+
+function populateTxAllowanceSelect(selectedIdsOrId, txDateStr, excludeTxId){
+  var dateStr = txDateStr || document.getElementById('tx-date')?.value || ymd(new Date());
+  var exId = excludeTxId !== undefined ? excludeTxId : (typeof editingTxId !== 'undefined' ? editingTxId : null);
+  var accounts = getAllowanceAccounts ? getAllowanceAccounts() : [];
+
+  var incomingIds = [];
+  if(Array.isArray(selectedIdsOrId)){
+    selectedIdsOrId.forEach(function(item){
+      if(typeof item === 'string' && item.trim()){
+        incomingIds.push(item.trim());
+      } else if(item && typeof item === 'object' && item.allowanceId){
+        incomingIds.push(item.allowanceId);
+        if(item.amount !== undefined && item.amount !== null){
+          txBenefitAmounts[item.allowanceId] = String(item.amount);
+        }
+      }
+    });
+  } else if(typeof selectedIdsOrId === 'string' && selectedIdsOrId.trim()){
+    incomingIds.push(selectedIdsOrId.trim());
+  }
+
+  // Filter out invalid IDs; in Add mode also drop benefits inactive or exhausted on the selected date
+  var deduped = [];
+  incomingIds.forEach(function(id){
+    if(deduped.indexOf(id) !== -1) return;
+    var acc = accounts.find(function(a){ return a.id === id; });
+    if(!acc) return;
+    if(!exId){
+      var isAct = typeof isAllowanceActiveOnDate === 'function' ? isAllowanceActiveOnDate(acc, dateStr) : (acc.active !== false);
+      var avail = typeof computeAllowanceAvailable === 'function' ? computeAllowanceAvailable(acc, dateStr, exId) : (acc.limit || 0);
+      if(!isAct || avail <= 0) return;
+    }
+    deduped.push(id);
+    if(txBenefitAmounts[id] === undefined) txBenefitAmounts[id] = '';
+  });
+
+  selectedTxBenefitIds = deduped;
+  if(selectedTxBenefitIds.length === 0){
+    txBenefitAmounts = {};
+    txBenefitPersonalAmount = '';
+  }
+
+  updateTxBenefitTriggerLabel();
+  renderTxBenefitDropdownList(dateStr, exId);
+  if(typeof onTxAllowanceChange === 'function') onTxAllowanceChange(true);
 }
 
 function triggerImportFinancesJSON(){
@@ -14437,24 +14871,40 @@ function renderTransactions(){
     let benefitBadge = '';
     let amountBreakdownHtml = '';
     if(t.companyCovered){
-      const allwAcc = (DB.allowanceAccounts || []).find(a => a.id === t.allowanceId);
-      const benefitName = allwAcc ? allwAcc.name : 'Company Benefit';
-      const covAmt = t.companyCoveredAmount !== undefined ? t.companyCoveredAmount : (t.amount || 0);
-      const persAmt = t.personalShare !== undefined ? t.personalShare : Math.max(0, (t.amount || 0) - covAmt);
-      
-      benefitBadge = `<span class="badge" style="background:rgba(124,58,237,0.12); color:#7C3AED; border:1px solid rgba(124,58,237,0.25); font-size:11px; font-weight:600; margin-right:4px; display:inline-flex; align-items:center; gap:4px;" title="Paid with ${escapeHtml(benefitName)}">
-        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 21h18"/><path d="M3 7v14"/><path d="M21 7v14"/><path d="M6 10h4"/><path d="M6 14h4"/><path d="M6 18h4"/><path d="M14 10h4"/><path d="M14 14h4"/><path d="M14 18h4"/><path d="M9 3h6v4H9z"/></svg>
-        ${escapeHtml(benefitName)}
-      </span>`;
+      const allwList = (DB.allowanceAccounts || []);
+      const allocs = typeof getTxBenefitAllocations === 'function' ? getTxBenefitAllocations(t) : [];
+      const covAmt = t.companyCoveredAmount !== undefined
+        ? (parseFloat(t.companyCoveredAmount) || 0)
+        : (allocs.length ? allocs.reduce((s, a) => s + a.amount, 0) : (t.amount || 0));
+      const persAmt = t.personalShare !== undefined ? (parseFloat(t.personalShare) || 0) : Math.max(0, (t.amount || 0) - covAmt);
+      const resolvedAllocs = allocs.length
+        ? allocs.map(a => {
+            const acc = allwList.find(x => x.id === a.allowanceId);
+            return { name: acc ? acc.name : 'Company Benefit', amount: a.amount };
+          })
+        : [{ name: (allwList.find(x => x.id === t.allowanceId)?.name || 'Company Benefit'), amount: covAmt }];
+
+      benefitBadge = resolvedAllocs.map(item =>
+        `<span class="badge" style="background:rgba(124,58,237,0.12); color:#7C3AED; border:1px solid rgba(124,58,237,0.25); font-size:11px; font-weight:600; margin-right:4px; margin-bottom:2px; display:inline-flex; align-items:center; gap:4px;" title="Paid with ${escapeHtml(item.name)} (${fmt(item.amount)})">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 21h18"/><path d="M3 7v14"/><path d="M21 7v14"/><path d="M6 10h4"/><path d="M6 14h4"/><path d="M6 18h4"/><path d="M14 10h4"/><path d="M14 14h4"/><path d="M14 18h4"/><path d="M9 3h6v4H9z"/></svg>
+          ${escapeHtml(item.name)}
+        </span>`
+      ).join('');
+
+      const covPartsHtml = resolvedAllocs.map(item =>
+        `<span style="color:#7C3AED;" title="Company Covered">${escapeHtml(item.name)}: ${fmt(item.amount)}</span>`
+      ).join('<span style="color:var(--muted); margin:0 2px;">&bull;</span>');
 
       if(persAmt > 0){
-        amountBreakdownHtml = `<div style="font-size:10.5px; font-weight:600; line-height:1.2; margin-top:2px; white-space:nowrap;">
-          <span style="color:#7C3AED;" title="Company Covered">${escapeHtml(benefitName)}: ${fmt(covAmt)}</span>
+        amountBreakdownHtml = `<div style="font-size:10.5px; font-weight:600; line-height:1.25; margin-top:2px; white-space:nowrap;">
+          ${covPartsHtml}
           <span style="color:var(--muted); margin:0 2px;">&bull;</span>
           <span style="color:var(--rose);" title="Your Personal Share">Personal: ${fmt(persAmt)}</span>
         </div>`;
+      } else if(resolvedAllocs.length === 1){
+        amountBreakdownHtml = `<div style="font-size:10.5px; font-weight:600; line-height:1.2; margin-top:2px; color:#7C3AED; white-space:nowrap;">100% ${escapeHtml(resolvedAllocs[0].name)}</div>`;
       } else {
-        amountBreakdownHtml = `<div style="font-size:10.5px; font-weight:600; line-height:1.2; margin-top:2px; color:#7C3AED; white-space:nowrap;">100% ${escapeHtml(benefitName)}</div>`;
+        amountBreakdownHtml = `<div style="font-size:10.5px; font-weight:600; line-height:1.25; margin-top:2px; white-space:nowrap;">${covPartsHtml}</div>`;
       }
     }
 
@@ -15082,10 +15532,13 @@ function clearTxSubcatItemizedAmounts(){
   inputs.forEach(inp => { inp.value = ''; });
   const totalNote = document.getElementById('tx-subcat-itemized-total-note');
   if(totalNote) totalNote.textContent = '';
-  const allwSelVal = document.getElementById('tx-allowance')?.value;
-  if(!allwSelVal){
+  const totalLbl = document.getElementById('tx-subcat-itemized-total-label');
+  if(totalLbl) totalLbl.textContent = 'Itemized Total: ' + fmt(0);
+  const hasBenefitsSelected = Array.isArray(selectedTxBenefitIds) && selectedTxBenefitIds.length > 0;
+  if(!hasBenefitsSelected){
     const amtInput = document.getElementById('tx-amount');
     if(amtInput) amtInput.value = '';
+    if(typeof onTxAllowanceChange === 'function') onTxAllowanceChange();
   }
 }
 
@@ -15103,6 +15556,7 @@ function onTxSubcatItemizedAmountChange(){
   });
 
   const totalNote = document.getElementById('tx-subcat-itemized-total-note');
+  const totalLbl = document.getElementById('tx-subcat-itemized-total-label');
   if(hasAny && sum > 0){
     if(totalNote){
       totalNote.innerHTML = `
@@ -15110,32 +15564,18 @@ function onTxSubcatItemizedAmountChange(){
         <span class="muted" style="font-weight:normal; font-size:11px;">(Auto-synced)</span>
       `;
     }
-    
-    // Auto-update total transaction amount
-    const allwSelVal = document.getElementById('tx-allowance')?.value;
-    if(!allwSelVal){
+    if(totalLbl) totalLbl.textContent = 'Itemized Total: ' + fmt(sum);
+
+    // Sync total transaction amount only when no Company Benefits are manually allocated
+    const hasBenefitsSelected = Array.isArray(selectedTxBenefitIds) && selectedTxBenefitIds.length > 0;
+    if(!hasBenefitsSelected){
       const amtInput = document.getElementById('tx-amount');
       if(amtInput) amtInput.value = sum;
-    } else {
-      // If company benefit is selected, update company covered / personal share accordingly
-      const acc = (getAllowanceAccounts ? getAllowanceAccounts() : []).find(a => a.id === allwSelVal);
-      const dateVal = document.getElementById('tx-date')?.value || ymd(new Date());
-      const avail = acc && computeAllowanceAvailable ? computeAllowanceAvailable(acc, dateVal, editingTxId) : 0;
-      const covInput = document.getElementById('tx-allowance-covered-input');
-      const persInput = document.getElementById('tx-allowance-personal-input');
-      if(covInput && persInput){
-        if(sum <= avail){
-          covInput.value = sum;
-          persInput.value = '0';
-        } else {
-          covInput.value = avail;
-          persInput.value = (sum - avail).toFixed(2).replace(/\.00$/, '');
-        }
-        if(typeof onTxAllowanceAmountChange === 'function') onTxAllowanceAmountChange();
-      }
+      if(typeof onTxAllowanceChange === 'function') onTxAllowanceChange();
     }
   } else {
     if(totalNote) totalNote.textContent = '';
+    if(totalLbl) totalLbl.textContent = 'Itemized Total: ' + fmt(0);
   }
 }
 
@@ -15151,15 +15591,44 @@ function populateTxTagSelect(selectedTag = ''){
   onTxTagChange();
 }
 
-function onTxTagChange(){
+function updateTxReimbInlineNote(){
   const tagSel = document.getElementById('tx-tag');
   const claimWrap = document.getElementById('tx-claimable-wrap');
+  const inlineText = document.getElementById('tx-reimb-inline-text');
   const claimInput = document.getElementById('tx-claimable-amount');
   if(!tagSel || !claimWrap) return;
   const val = tagSel.value;
   const isReimb = Boolean(val && txType === 'expense' && (typeof isTagReimbursable === 'function' ? isTagReimbursable(val) : true));
-  if(isReimb){
+  const hasBenefitsSelected = Array.isArray(selectedTxBenefitIds) && selectedTxBenefitIds.length > 0;
+
+  // When 1+ Company Benefits are selected, reimbursement note is shown inside the benefit summary line
+  if(isReimb && !hasBenefitsSelected){
     claimWrap.classList.remove('hidden');
+    const amt = typeof parseTxBenefitNumber === 'function'
+      ? parseTxBenefitNumber(document.getElementById('tx-amount')?.value)
+      : (parseFloat(document.getElementById('tx-amount')?.value) || 0);
+    let effectiveClaim = amt;
+    if(editingTxId && txEditingCustomClaimable && Math.abs(amt - txEditingCustomClaimable.origBill) < 0.001){
+      effectiveClaim = Math.min(amt, txEditingCustomClaimable.claimable);
+    }
+    if(claimInput) claimInput.value = effectiveClaim > 0 ? String(effectiveClaim) : '';
+    if(inlineText){
+      inlineText.innerHTML = effectiveClaim > 0
+        ? ('<span>' + fmt(effectiveClaim) + ' &rarr; ' + escapeHtml(val) + ' Reimbursements</span>')
+        : ('<span>Amount will auto-sync to ' + escapeHtml(val) + ' Reimbursements</span>');
+    }
+  } else {
+    claimWrap.classList.add('hidden');
+    if(!isReimb && claimInput) claimInput.value = '';
+  }
+}
+
+function onTxTagChange(){
+  const tagSel = document.getElementById('tx-tag');
+  if(!tagSel) return;
+  const val = tagSel.value;
+  const isReimb = Boolean(val && txType === 'expense' && (typeof isTagReimbursable === 'function' ? isTagReimbursable(val) : true));
+  if(isReimb){
     // For OPD/IPD medical claims in Add mode, auto-select Health & Medical if no subcategories are chosen yet
     if(!editingTxId && /^(opd|ipd)$/i.test(val) && (!selectedModalSubcategories || selectedModalSubcategories.length === 0)){
       const catSel = document.getElementById('tx-category');
@@ -15171,9 +15640,10 @@ function onTxTagChange(){
         }
       }
     }
-  } else {
-    claimWrap.classList.add('hidden');
-    if(claimInput) claimInput.value = '';
+  }
+  updateTxReimbInlineNote();
+  if(Array.isArray(selectedTxBenefitIds) && selectedTxBenefitIds.length > 0 && typeof onTxAllowanceAmountChange === 'function'){
+    onTxAllowanceAmountChange();
   }
 }
 
@@ -15299,6 +15769,16 @@ function handleConfirmRecovery(e){
     const newDeducted = Math.min(origBill, prevDeducted + amt);
     origTx.deductedAmount = newDeducted;
     origTx.amount = Math.max(0, Math.round((origBill - newDeducted) * 100) / 100);
+    // Keep company benefit quota untouched while reducing personal share on split transactions
+    if(origTx.companyCovered){
+      const origPersonal = (origTx.originalPersonalShare !== undefined && origTx.originalPersonalShare !== null)
+        ? (parseFloat(origTx.originalPersonalShare) || 0)
+        : (origTx.personalShare !== undefined ? (parseFloat(origTx.personalShare) || 0) : Math.max(0, origBill - (parseFloat(origTx.companyCoveredAmount) || 0)));
+      if(origTx.originalPersonalShare === undefined || origTx.originalPersonalShare === null){
+        origTx.originalPersonalShare = origPersonal;
+      }
+      origTx.personalShare = Math.max(0, Math.round((origPersonal - Math.min(origPersonal, newDeducted)) * 100) / 100);
+    }
   } else if(destination === 'next_income'){
     // Record recovered amount as next month's income with proper tag, description & note
     const claimTag = origTx.tag || 'OPD';
@@ -15346,9 +15826,12 @@ function undoReimbursementRecovery(txId){
   const tx = (DB.transactions || []).find(t => t.id === txId);
   if(!tx) return;
 
-  // Restore original bill amount if deducted
+  // Restore original bill amount (and personalShare for split benefit transactions) if deducted
   if(tx.originalBillAmount !== undefined && tx.originalBillAmount !== null){
     tx.amount = parseFloat(tx.originalBillAmount) || tx.amount;
+  }
+  if(tx.companyCovered && tx.originalPersonalShare !== undefined && tx.originalPersonalShare !== null){
+    tx.personalShare = parseFloat(tx.originalPersonalShare) || 0;
   }
   tx.deductedAmount = 0;
 
@@ -15374,6 +15857,12 @@ function undoReimbursementRecovery(txId){
 
 function openTxModal(editId = null){
   editingTxId = editId || null;
+  selectedTxBenefitIds = [];
+  txBenefitAmounts = {};
+  txBenefitPersonalAmount = '';
+  txEditingCustomClaimable = null;
+  if(typeof closeTxBenefitDropdown === 'function') closeTxBenefitDropdown();
+
   const modalTitle = document.getElementById('tx-modal-title');
   const modalSubmit = document.getElementById('tx-modal-submit');
   document.getElementById('tx-modal-backdrop').classList.remove('hidden');
@@ -15385,21 +15874,53 @@ function openTxModal(editId = null){
       if(modalSubmit) modalSubmit.textContent = 'Update Transaction';
       document.getElementById('tx-date').value = tx.date || ymd(new Date());
       setTxType(tx.type || 'expense');
-      document.getElementById('tx-category').value = tx.category || '';
-      
+
+      const catSel = document.getElementById('tx-category');
+      if(catSel){
+        if(tx.category && !Array.from(catSel.options).some(o => o.value === tx.category)){
+          const opt = document.createElement('option');
+          opt.value = tx.category;
+          opt.textContent = tx.category;
+          catSel.insertBefore(opt, catSel.firstChild);
+        }
+        catSel.value = tx.category || '';
+      }
+
       const subVals = tx.subCategory ? tx.subCategory.split(',').map(s => s.trim()).filter(Boolean) : [];
       renderModalSubcategories(subVals);
       renderTxModalSubcatItemizedFields(tx.subCategoryBreakdown || null);
 
       const payVals = tx.paymentMethod ? tx.paymentMethod.split(',').map(s => s.trim()).filter(Boolean) : ['Cash'];
       renderModalPaymentMethods(payVals);
-      populateTxAllowanceSelect(tx.allowanceId || '', tx.date || ymd(new Date()), editingTxId);
+
+      // Restore single- or multi-benefit allocations & optional personal cost
+      if(tx.type === 'expense'){
+        const txAllocs = typeof getTxBenefitAllocations === 'function' ? getTxBenefitAllocations(tx) : [];
+        if(txAllocs.length > 0){
+          txAllocs.forEach(a => { txBenefitAmounts[a.allowanceId] = String(a.amount); });
+          const pShare = tx.personalShare !== undefined ? (parseFloat(tx.personalShare) || 0) : 0;
+          txBenefitPersonalAmount = pShare > 0 ? String(pShare) : '';
+          populateTxAllowanceSelect(txAllocs, tx.date || ymd(new Date()), editingTxId);
+        } else if(tx.allowanceId && tx.companyCovered){
+          const covVal = tx.companyCoveredAmount !== undefined ? (parseFloat(tx.companyCoveredAmount) || 0) : (parseFloat(tx.amount) || 0);
+          txBenefitAmounts[tx.allowanceId] = covVal > 0 ? String(covVal) : '';
+          const pShare = tx.personalShare !== undefined ? (parseFloat(tx.personalShare) || 0) : 0;
+          txBenefitPersonalAmount = pShare > 0 ? String(pShare) : '';
+          populateTxAllowanceSelect([tx.allowanceId], tx.date || ymd(new Date()), editingTxId);
+        } else {
+          populateTxAllowanceSelect([], tx.date || ymd(new Date()), editingTxId);
+        }
+      } else {
+        populateTxAllowanceSelect([], tx.date || ymd(new Date()), editingTxId);
+      }
 
       const savingInEl = document.getElementById('tx-saving-in');
       if(savingInEl) savingInEl.value = tx.savingIn || 'Bank Account';
 
       document.getElementById('tx-description').value = tx.description || '';
-      document.getElementById('tx-amount').value = (tx.type === 'investment' && tx.invAction === 'sell' && tx.grossProceeds) ? tx.grossProceeds : (tx.amount !== undefined ? tx.amount : '');
+      if(!(tx.type === 'expense' && selectedTxBenefitIds.length > 0)){
+        document.getElementById('tx-amount').value = (tx.type === 'investment' && tx.invAction === 'sell' && tx.grossProceeds) ? tx.grossProceeds : (tx.amount !== undefined ? tx.amount : '');
+      }
       if(tx.type === 'investment'){
         setTxInvAction(tx.invAction === 'sell' ? 'sell' : 'buy');
         const holdSel = document.getElementById('tx-inv-holding');
@@ -15427,6 +15948,16 @@ function openTxModal(editId = null){
         onTxInvHoldingChange();
         onTxInvCalcChange();
       }
+
+      // Preserve any legacy custom partial claimable amount on non-benefit claims during edit
+      if(!tx.companyCovered && tx.isReimbursable && tx.claimableAmount !== undefined && tx.claimableAmount !== null){
+        const origBill = (tx.originalBillAmount !== undefined && tx.originalBillAmount !== null) ? (parseFloat(tx.originalBillAmount) || 0) : (parseFloat(tx.amount) || 0);
+        const cAmt = parseFloat(tx.claimableAmount) || 0;
+        if(cAmt > 0 && Math.abs(cAmt - origBill) > 0.001){
+          txEditingCustomClaimable = { claimable: cAmt, origBill: origBill };
+        }
+      }
+
       populateTxTagSelect(tx.tag || '');
       const claimInput = document.getElementById('tx-claimable-amount');
       if(claimInput) claimInput.value = (tx.claimableAmount !== undefined && tx.claimableAmount !== null) ? tx.claimableAmount : '';
@@ -15443,7 +15974,7 @@ function openTxModal(editId = null){
   setTxType('expense');
   renderModalSubcategories([]);
   renderModalPaymentMethods(['Cash']);
-  populateTxAllowanceSelect('', ymd(new Date()), null);
+  populateTxAllowanceSelect([], ymd(new Date()), null);
   populateTxTagSelect('');
   const claimInput = document.getElementById('tx-claimable-amount');
   if(claimInput) claimInput.value = '';
@@ -15455,9 +15986,24 @@ function closeTxModal(){
   editingTxId = null;
   selectedModalSubcategories = [];
   selectedModalPaymentMethods = ['Cash'];
+  selectedTxBenefitIds = [];
+  txBenefitAmounts = {};
+  txBenefitPersonalAmount = '';
+  txEditingCustomClaimable = null;
   closeExcelFilter('tx-modal-subcategory');
   closeExcelFilter('tx-modal-payment');
+  if(typeof closeTxBenefitDropdown === 'function') closeTxBenefitDropdown();
   clearTxSubcatItemizedAmounts();
+  const amtInput = document.getElementById('tx-amount');
+  if(amtInput){
+    amtInput.readOnly = false;
+    amtInput.classList.remove('tx-amount-auto');
+    amtInput.setAttribute('required', 'required');
+  }
+  const allwBox = document.getElementById('tx-allowance-details-box');
+  if(allwBox) allwBox.classList.add('hidden');
+  const claimWrap = document.getElementById('tx-claimable-wrap');
+  if(claimWrap) claimWrap.classList.add('hidden');
   const itemWrap = document.getElementById('tx-subcat-itemized-wrap');
   if(itemWrap) itemWrap.classList.add('hidden');
   document.getElementById('tx-modal-backdrop').classList.add('hidden');
@@ -15524,9 +16070,8 @@ function onTxDateChange(){
   if(typeof txType !== 'undefined' && txType === 'savings'){
     setTxType('savings');
   } else if(typeof txType !== 'undefined' && txType === 'expense'){
-    const curSel = document.getElementById('tx-allowance')?.value || '';
     const dtVal = document.getElementById('tx-date')?.value || ymd(new Date());
-    populateTxAllowanceSelect(curSel, dtVal, editingTxId);
+    populateTxAllowanceSelect(Array.isArray(selectedTxBenefitIds) ? selectedTxBenefitIds.slice() : [], dtVal, editingTxId);
   }
 }
 
@@ -15562,25 +16107,49 @@ function setTxInvAction(act){
 function syncTxInvHoldingDropdown(){
   const cat = document.getElementById('tx-category')?.value || '';
   const sel = document.getElementById('tx-inv-holding');
+  const holdingCol = document.getElementById('tx-inv-holding-col');
+  const grid = document.getElementById('tx-inv-inputs-grid');
   if(!sel) return;
   const curVal = sel.value;
   const matches = (DB.investments || []).filter(h => resolveInvestmentCategory(h.category || h.assetType).toLowerCase() === cat.toLowerCase());
-  const opts = matches.map(h => '<option value="' + escapeHtml(h.id) + '">' + escapeHtml(h.name) + '</option>');
-  if(txInvAction === 'buy'){
-    opts.push('<option value="__NEW__">Create New Holding</option>');
-  }
-  sel.innerHTML = opts.length ? opts.join('') : '<option value="">No active holdings in category</option>';
-  if(curVal && Array.from(sel.options).some(o => o.value === curVal)){
-    sel.value = curVal;
+
+  if(txInvAction === 'buy' && matches.length === 0){
+    // Hide redundant Holding dropdown when no holdings exist yet; keep internal __NEW__ value
+    sel.innerHTML = '<option value="__NEW__" selected>New Holding</option>';
+    sel.value = '__NEW__';
+    if(holdingCol) holdingCol.classList.add('hidden');
+    if(grid){
+      grid.classList.add('mode-no-holdings-buy');
+      grid.classList.remove('mode-has-holdings-new');
+    }
+  } else {
+    if(holdingCol) holdingCol.classList.remove('hidden');
+    if(grid) grid.classList.remove('mode-no-holdings-buy');
+    const opts = matches.map(h => '<option value="' + escapeHtml(h.id) + '">' + escapeHtml(h.name) + '</option>');
+    if(txInvAction === 'buy'){
+      opts.push('<option value="__NEW__">+ New Holding</option>');
+    }
+    sel.innerHTML = opts.length ? opts.join('') : '<option value="">No holdings</option>';
+    if(curVal && Array.from(sel.options).some(o => o.value === curVal)){
+      sel.value = curVal;
+    }
   }
   onTxInvHoldingChange();
 }
 
 function onTxInvHoldingChange(){
   const selVal = document.getElementById('tx-inv-holding')?.value || '';
-  const newWrap = document.getElementById('tx-inv-new-wrap');
+  const holdingCol = document.getElementById('tx-inv-holding-col');
+  const newNameCol = document.getElementById('tx-inv-new-name-col');
+  const newPlatformCol = document.getElementById('tx-inv-new-platform-col');
+  const grid = document.getElementById('tx-inv-inputs-grid');
   const isNew = txType === 'investment' && txInvAction === 'buy' && selVal === '__NEW__';
-  if(newWrap) newWrap.classList.toggle('hidden', !isNew);
+  if(newNameCol) newNameCol.classList.toggle('hidden', !isNew);
+  if(newPlatformCol) newPlatformCol.classList.toggle('hidden', !isNew);
+  if(grid){
+    const hasHoldingColVisible = holdingCol && !holdingCol.classList.contains('hidden');
+    grid.classList.toggle('mode-has-holdings-new', Boolean(isNew && hasHoldingColVisible));
+  }
   const newNameEl = document.getElementById('tx-inv-new-name');
   if(newNameEl) newNameEl.required = isNew;
   onTxInvSaleModeChange();
@@ -15641,8 +16210,8 @@ function onTxInvCalcChange(){
 
 function setTxType(t){
   txType = t;
-  const labels={income:'Income',expense:'Expense',savings:'Savings Goal',investment:'Investment'};
-  document.getElementById('tx-type-chips').innerHTML = ['income','expense','savings','investment'].map(x => `<button type="button" class="btn-chip ${x===txType?'active':''}" style="border:1px solid var(--line);" onclick="setTxType('${x}')">${labels[x]}</button>`).join('');
+  const labels={income:'Income',expense:'Expense',savings:'Savings',investment:'Investment'};
+  document.getElementById('tx-type-chips').innerHTML = ['income','expense','savings','investment'].map(x => `<button type="button" class="btn-chip ${x===txType?'active':''}" onclick="setTxType('${x}')">${labels[x]}</button>`).join('');
   document.getElementById('tx-category-label').textContent = t==='income' ? 'Income Category' : t==='expense' ? 'Expense Category' : t==='savings' ? 'Goal Name' : 'Investment Category';
   if(t==='income'){
     const cats = DB.categories.income || [];
@@ -15651,12 +16220,11 @@ function setTxType(t){
     const txDateVal = document.getElementById('tx-date')?.value;
     const activeGoals = getTxActiveGoals(txDateVal);
     if(activeGoals.length){
-      document.getElementById('tx-category').innerHTML = activeGoals.map(g => {
-        const catBadge = g.category ? ` (${g.category})` : '';
-        return `<option value="${escapeHtml(g.name)}">${escapeHtml(g.name)}${escapeHtml(catBadge)}</option>`;
-      }).join('');
+      document.getElementById('tx-category').innerHTML = activeGoals.map(g =>
+        `<option value="${escapeHtml(g.name)}">${escapeHtml(g.name)}</option>`
+      ).join('');
     } else {
-      document.getElementById('tx-category').innerHTML = '<option value="">No active goals in selected month</option>';
+      document.getElementById('tx-category').innerHTML = '<option value="">No active goals</option>';
     }
   } else if(t==='investment'){
     const cats = typeof getInvestmentCategories === 'function' ? getInvestmentCategories() : (DB.categories.investments || []);
@@ -15675,12 +16243,25 @@ function setTxType(t){
   const catRow = document.getElementById('tx-cat-subcat-row');
   const catFieldWrap = document.getElementById('tx-category-field-wrap');
   const amtLbl = document.getElementById('tx-modal-amount-label');
+  const amtInput = document.getElementById('tx-amount');
+  const payStar = document.getElementById('tx-modal-payment-req-star');
 
   if(invWrap) invWrap.classList.toggle('hidden', t !== 'investment');
   if(tagBenRow) tagBenRow.classList.toggle('hidden', t !== 'expense');
   if(t !== 'expense'){
     if(claimWrap) claimWrap.classList.add('hidden');
     if(allwBox) allwBox.classList.add('hidden');
+    if(typeof closeTxBenefitDropdown === 'function') closeTxBenefitDropdown();
+    selectedTxBenefitIds = [];
+    txBenefitAmounts = {};
+    txBenefitPersonalAmount = '';
+    if(amtInput){
+      amtInput.readOnly = false;
+      amtInput.classList.remove('tx-amount-auto');
+      amtInput.setAttribute('required', 'required');
+      amtInput.placeholder = '0.00';
+    }
+    if(payStar) payStar.style.display = '';
   }
   if(amtLbl){
     amtLbl.innerHTML = ((t === 'investment' && txInvAction === 'sell') ? 'Selling Amount' : 'Amount') + ' <span style="color:var(--rose);">*</span>';
@@ -15706,11 +16287,12 @@ function setTxType(t){
   const allwWrap = document.getElementById('tx-allowance-field-wrap');
   if(t === 'expense'){
     if(allwWrap) allwWrap.classList.remove('hidden');
-    populateTxAllowanceSelect(document.getElementById('tx-allowance')?.value || '');
+    populateTxAllowanceSelect(Array.isArray(selectedTxBenefitIds) ? selectedTxBenefitIds.slice() : [], document.getElementById('tx-date')?.value || ymd(new Date()), editingTxId);
   } else {
     if(allwWrap) allwWrap.classList.add('hidden');
     const allwSel = document.getElementById('tx-allowance');
     if(allwSel) allwSel.value = '';
+    if(typeof updateTxBenefitTriggerLabel === 'function') updateTxBenefitTriggerLabel();
   }
 
   if(t === 'investment'){
@@ -15741,130 +16323,252 @@ function onTxCategoryChange(){
 }
 
 
-function onTxAllowanceChange(){
+function renderTxBenefitAllocRows(){
+  const rowsEl = document.getElementById('tx-benefit-alloc-rows');
+  if(!rowsEl) return;
+  const ids = Array.isArray(selectedTxBenefitIds) ? selectedTxBenefitIds : [];
+  const accounts = getAllowanceAccounts ? getAllowanceAccounts() : [];
+  const dateVal = document.getElementById('tx-date')?.value || ymd(new Date());
+  const exId = typeof editingTxId !== 'undefined' ? editingTxId : null;
+
+  const tagVal = document.getElementById('tx-tag')?.value || '';
+  const tagIsReimb = Boolean(tagVal && txType === 'expense' && (typeof isTagReimbursable === 'function' ? isTagReimbursable(tagVal) : true));
+
+  let html = '';
+  ids.forEach(function(accId){
+    const acc = accounts.find(function(a){ return a.id === accId; });
+    if(!acc) return;
+    const avail = typeof computeAllowanceAvailable === 'function' ? computeAllowanceAvailable(acc, dateVal, exId) : (acc.limit || 0);
+    const valStr = txBenefitAmounts[accId] !== undefined ? String(txBenefitAmounts[accId]) : '';
+    const jsId = String(accId).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    html += '<div class="tx-ben-alloc-row" data-benefit-id="' + escapeHtml(accId) + '">'
+      + '<div class="tx-ben-row-meta">'
+      + '<span class="tx-ben-row-name" title="' + escapeHtml(acc.name) + '">' + escapeHtml(acc.name) + '</span>'
+      + '<span class="tx-ben-row-limit">Limit: ' + escapeHtml(fmt(Math.max(0, avail))) + '</span>'
+      + '</div>'
+      + '<input type="text" inputmode="decimal" class="field-input figure tx-ben-amt-inp" data-benefit-id="' + escapeHtml(accId) + '" value="' + escapeHtml(valStr) + '" placeholder="0" onblur="onTxBenefitAmtBlur(this)" oninput="onTxBenefitAmtInput(this)">'
+      + '<button type="button" class="tx-ben-remove-btn" onclick="removeTxSelectedBenefit(\'' + jsId + '\')" title="Remove ' + escapeHtml(acc.name) + '" aria-label="Remove ' + escapeHtml(acc.name) + '">'
+      + '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>'
+      + '</button>'
+      + '</div>';
+  });
+
+  html += '<div class="tx-ben-alloc-row personal-row">'
+    + '<div class="tx-ben-row-meta">'
+    + '<span class="tx-ben-row-name">Personal Cost <span style="font-weight:500; color:var(--muted);">(Optional)</span></span>'
+    + '<span class="tx-ben-row-limit" id="tx-ben-personal-hint">' + (tagIsReimb ? ('Auto-claims under ' + escapeHtml(tagVal)) : 'Leave empty if 100% benefit') + '</span>'
+    + '</div>'
+    + '<input type="text" inputmode="decimal" id="tx-benefit-personal-input" class="field-input figure tx-ben-amt-inp" value="' + escapeHtml(txBenefitPersonalAmount || '') + '" placeholder="0" onblur="onTxBenefitPersonalBlur(this)" oninput="onTxBenefitPersonalInput(this)">'
+    + '</div>';
+
+  rowsEl.innerHTML = html;
+}
+
+function onTxBenefitAmtInput(inp){
+  if(!inp) return;
+  const accId = inp.getAttribute('data-benefit-id');
+  if(accId) txBenefitAmounts[accId] = inp.value;
+  onTxAllowanceAmountChange();
+}
+
+function onTxBenefitAmtBlur(inp){
+  if(!inp) return;
+  const raw = String(inp.value || '').trim();
+  if(raw !== ''){
+    evaluateTxAmountInput(inp);
+  }
+  const accId = inp.getAttribute('data-benefit-id');
+  if(accId) txBenefitAmounts[accId] = inp.value;
+  onTxAllowanceAmountChange();
+}
+
+function onTxBenefitPersonalInput(inp){
+  if(!inp) return;
+  txBenefitPersonalAmount = inp.value;
+  onTxAllowanceAmountChange();
+}
+
+function onTxBenefitPersonalBlur(inp){
+  if(!inp) return;
+  const raw = String(inp.value || '').trim();
+  if(raw !== ''){
+    evaluateTxAmountInput(inp);
+  }
+  txBenefitPersonalAmount = inp.value;
+  onTxAllowanceAmountChange();
+}
+
+function onTxAllowanceChange(rebuildRows){
   if(txType === 'investment'){
     onTxInvCalcChange();
     return;
   }
-  const sel = document.getElementById('tx-allowance');
   const box = document.getElementById('tx-allowance-details-box');
   const amtCol = document.getElementById('tx-modal-amount-col');
   const payRow = document.getElementById('tx-payment-amount-row');
   const payCol = document.getElementById('tx-modal-payment-col');
   const amtInput = document.getElementById('tx-amount');
-  if(!sel || !box) return;
+  const payStar = document.getElementById('tx-modal-payment-req-star');
 
-  const allwId = sel.value;
-  if(!allwId){
-    box.classList.add('hidden');
-    if(amtCol) amtCol.style.display = '';
-    if(payRow) payRow.style.gridTemplateColumns = '1fr 1fr';
-    if(payCol) payCol.style.gridColumn = 'auto';
-    if(amtInput) amtInput.setAttribute('required', 'required');
+  // Always keep Payment Method & Amount side-by-side (zero layout jumping)
+  if(amtCol) amtCol.style.display = '';
+  if(payRow) payRow.style.gridTemplateColumns = '1fr 1fr';
+  if(payCol) payCol.style.gridColumn = 'auto';
+
+  const ids = (txType === 'expense' && Array.isArray(selectedTxBenefitIds)) ? selectedTxBenefitIds : [];
+  if(!box || ids.length === 0){
+    if(box) box.classList.add('hidden');
+    if(amtInput){
+      amtInput.readOnly = false;
+      amtInput.classList.remove('tx-amount-auto');
+      amtInput.setAttribute('required', 'required');
+      amtInput.placeholder = '0.00';
+    }
+    if(payStar) payStar.style.display = '';
+    if(typeof updateTxReimbInlineNote === 'function') updateTxReimbInlineNote();
     return;
   }
 
-  const acc = (getAllowanceAccounts ? getAllowanceAccounts() : []).find(a => a.id === allwId);
-  if(!acc){
-    box.classList.add('hidden');
-    if(amtCol) amtCol.style.display = '';
-    if(payRow) payRow.style.gridTemplateColumns = '1fr 1fr';
-    if(payCol) payCol.style.gridColumn = 'auto';
-    if(amtInput) amtInput.setAttribute('required', 'required');
-    return;
-  }
-
-  // Benefit Selected: Hide redundant standard amount, expand Payment Method to full width
   box.classList.remove('hidden');
-  if(amtCol) amtCol.style.display = 'none';
-  if(payRow) payRow.style.gridTemplateColumns = '1fr';
-  if(payCol) payCol.style.gridColumn = '1 / -1';
-  if(amtInput) amtInput.removeAttribute('required');
-
-  const dateVal = document.getElementById('tx-date')?.value || ymd(new Date());
-  const avail = computeAllowanceAvailable ? computeAllowanceAvailable(acc, dateVal, editingTxId) : (acc.limit || 0);
-
-  const nameEl = document.getElementById('tx-allowance-card-name');
-  if(nameEl) nameEl.textContent = acc.name;
-
-  const availEl = document.getElementById('tx-allowance-card-available');
-  if(availEl) availEl.textContent = 'Available: ' + fmt(avail);
-
-  const covInput = document.getElementById('tx-allowance-covered-input');
-  const persInput = document.getElementById('tx-allowance-personal-input');
-  
-  if(editingTxId){
-    const tx = (DB.transactions || []).find(t => t.id === editingTxId);
-    if(tx && tx.allowanceId === allwId){
-      if(covInput && (covInput.value === '' || covInput.dataset.txId !== editingTxId)){
-        covInput.value = tx.companyCoveredAmount !== undefined ? tx.companyCoveredAmount : (tx.amount || 0);
-        covInput.dataset.txId = editingTxId;
-      }
-      if(persInput && (persInput.value === '' || persInput.dataset.txId !== editingTxId)){
-        persInput.value = tx.personalShare !== undefined ? tx.personalShare : 0;
-        persInput.dataset.txId = editingTxId;
-      }
-    }
-  } else {
-    if(covInput && !covInput.value){
-      covInput.value = avail > 0 ? avail : '';
-    }
-    if(persInput && !persInput.value){
-      persInput.value = '0';
-    }
+  if(amtInput){
+    amtInput.readOnly = true;
+    amtInput.classList.add('tx-amount-auto');
+    amtInput.removeAttribute('required');
+    amtInput.placeholder = '0';
   }
+  if(typeof updateTxReimbInlineNote === 'function') updateTxReimbInlineNote();
 
+  const rowsEl = document.getElementById('tx-benefit-alloc-rows');
+  if(rebuildRows === true || !rowsEl || !rowsEl.children.length){
+    renderTxBenefitAllocRows();
+  }
   onTxAllowanceAmountChange();
 }
 
 function onTxAllowanceAmountChange(){
-  const sel = document.getElementById('tx-allowance');
-  const allwId = sel?.value;
-  const acc = (getAllowanceAccounts ? getAllowanceAccounts() : []).find(a => a.id === allwId);
-  if(!acc) return;
-
-  const dateVal = document.getElementById('tx-date')?.value || ymd(new Date());
-  const avail = computeAllowanceAvailable ? computeAllowanceAvailable(acc, dateVal, editingTxId) : (acc.limit || 0);
-
-  const covInput = document.getElementById('tx-allowance-covered-input');
-  const persInput = document.getElementById('tx-allowance-personal-input');
-  const noteEl = document.getElementById('tx-allowance-split-note');
-
-  let cov = parseFloat(covInput?.value) || 0;
-  let personal = parseFloat(persInput?.value) || 0;
-
-  let hasError = false;
-  if(cov > avail){
-    if(noteEl) noteEl.innerHTML = '<span style="color:var(--rose); font-weight:600;">Covered amount exceeds available ' + fmt(avail) + '. Please enter the remaining amount under Your Personal Share.</span>';
-    hasError = true;
+  const ids = (txType === 'expense' && Array.isArray(selectedTxBenefitIds)) ? selectedTxBenefitIds : [];
+  if(ids.length === 0){
+    if(typeof updateTxReimbInlineNote === 'function') updateTxReimbInlineNote();
+    return;
   }
 
-  const total = cov + personal;
+  const accounts = getAllowanceAccounts ? getAllowanceAccounts() : [];
+  const dateVal = document.getElementById('tx-date')?.value || ymd(new Date());
+  const exId = typeof editingTxId !== 'undefined' ? editingTxId : null;
+  const noteEl = document.getElementById('tx-allowance-split-note');
   const amtInput = document.getElementById('tx-amount');
-  if(amtInput) amtInput.value = total > 0 ? total : '';
+  const payStar = document.getElementById('tx-modal-payment-req-star');
 
-  if(!hasError){
-    if(personal === 0 && cov > 0){
-      if(noteEl) noteEl.innerHTML = '<span style="color:var(--teal); font-weight:600;">Total: ' + fmt(cov) + ' &bull; 100% Covered by ' + escapeHtml(acc.name) + '</span>';
-    } else if(personal > 0 && cov > 0){
-      if(noteEl) noteEl.innerHTML = '<span style="color:var(--ink); font-weight:600;">Total: ' + fmt(total) + ' &bull; <span style="color:#7C3AED;">' + escapeHtml(acc.name) + ': ' + fmt(cov) + '</span> &bull; <span style="color:var(--rose);">Personal Share: ' + fmt(personal) + '</span></span>';
-    } else if(cov === 0 && personal > 0){
-      if(noteEl) noteEl.innerHTML = '<span style="color:var(--ink); font-weight:600;">Total: ' + fmt(personal) + ' &bull; 100% Personal Share</span>';
+  const tagVal = document.getElementById('tx-tag')?.value || '';
+  const tagIsReimb = Boolean(tagVal && txType === 'expense' && (typeof isTagReimbursable === 'function' ? isTagReimbursable(tagVal) : true));
+  const persHintEl = document.getElementById('tx-ben-personal-hint');
+  if(persHintEl){
+    persHintEl.textContent = tagIsReimb ? ('Auto-claims under ' + tagVal) : 'Leave empty if 100% benefit';
+  }
+
+  let totalBenefits = 0;
+  let errors = [];
+  let singleAcc = null;
+  let singleAvail = 0;
+  let singleCov = 0;
+
+  ids.forEach(function(accId){
+    const acc = accounts.find(function(a){ return a.id === accId; });
+    if(!acc) return;
+    const avail = typeof computeAllowanceAvailable === 'function' ? computeAllowanceAvailable(acc, dateVal, exId) : (acc.limit || 0);
+    const inp = document.querySelector('#tx-benefit-alloc-rows input.tx-ben-amt-inp[data-benefit-id="' + CSS.escape(accId) + '"]');
+    const rawVal = inp ? inp.value : (txBenefitAmounts[accId] || '');
+    const val = parseTxBenefitNumber(rawVal);
+
+    let isBad = false;
+    if(val < 0){
+      errors.push(acc.name + ' amount cannot be negative');
+      isBad = true;
+    } else if(val > avail){
+      errors.push('Exceeds ' + acc.name + ' limit of ' + fmt(Math.max(0, avail)));
+      isBad = true;
+    }
+    if(inp) inp.classList.toggle('over-limit', isBad);
+
+    if(val > 0) totalBenefits += val;
+    if(ids.length === 1){
+      singleAcc = acc;
+      singleAvail = Math.max(0, avail);
+      singleCov = Math.max(0, val);
+    }
+  });
+
+  const persInp = document.getElementById('tx-benefit-personal-input');
+  const rawPers = persInp ? persInp.value : (txBenefitPersonalAmount || '');
+  const personal = parseTxBenefitNumber(rawPers);
+  if(persInp) persInp.classList.toggle('over-limit', personal < 0);
+  if(personal < 0){
+    errors.push('Personal cost cannot be negative');
+  }
+
+  const safeBenefits = Math.round(totalBenefits * 100) / 100;
+  const safePersonal = Math.max(0, Math.round(personal * 100) / 100);
+  const total = Math.round((safeBenefits + safePersonal) * 100) / 100;
+
+  if(amtInput){
+    amtInput.value = total > 0 ? total : '';
+  }
+  if(payStar){
+    payStar.style.display = (safeBenefits > 0 && safePersonal === 0) ? 'none' : '';
+  }
+
+  if(!noteEl) return;
+  if(errors.length > 0){
+    noteEl.innerHTML = '<span style="color:var(--rose);">' + escapeHtml(errors[0]) + '</span>';
+    return;
+  }
+
+  if(total <= 0){
+    if(singleAcc){
+      noteEl.innerHTML = '<span class="muted">Enter amount from ' + escapeHtml(singleAcc.name) + ' (Limit: ' + escapeHtml(fmt(singleAvail)) + ')</span>';
     } else {
-      if(noteEl) noteEl.textContent = '';
+      noteEl.innerHTML = '<span class="muted">Enter amount for each selected benefit (optional personal cost)</span>';
+    }
+    return;
+  }
+
+  if(safePersonal === 0 && safeBenefits > 0){
+    if(singleAcc){
+      const leftAfter = Math.max(0, Math.round((singleAvail - singleCov) * 100) / 100);
+      noteEl.innerHTML = '<span>Total: ' + fmt(total) + ' &middot; <span style="color:var(--primary);">' + escapeHtml(singleAcc.name) + ': ' + fmt(safeBenefits) + '</span> <span class="muted">(' + fmt(leftAfter) + ' left)</span></span>';
+    } else {
+      noteEl.innerHTML = '<span>Total: ' + fmt(total) + ' &middot; <span style="color:var(--primary);">Benefits: ' + fmt(safeBenefits) + '</span> <span style="color:var(--teal);">(100% Covered)</span></span>';
+    }
+  } else if(safeBenefits > 0 && safePersonal > 0){
+    const benLabel = singleAcc ? escapeHtml(singleAcc.name) : 'Benefits';
+    if(tagIsReimb){
+      noteEl.innerHTML = '<span>Total: ' + fmt(total) + ' &middot; <span style="color:var(--primary);">' + benLabel + ': ' + fmt(safeBenefits) + '</span> &middot; <span style="color:var(--teal);">' + fmt(safePersonal) + ' &rarr; ' + escapeHtml(tagVal) + ' Reimbursements</span></span>';
+    } else {
+      noteEl.innerHTML = '<span>Total: ' + fmt(total) + ' &middot; <span style="color:var(--primary);">' + benLabel + ': ' + fmt(safeBenefits) + '</span> &middot; <span style="color:var(--rose);">Personal: ' + fmt(safePersonal) + '</span></span>';
+    }
+  } else if(safePersonal > 0){
+    if(tagIsReimb){
+      noteEl.innerHTML = '<span>Total: ' + fmt(total) + ' &middot; <span style="color:var(--teal);">' + fmt(safePersonal) + ' &rarr; ' + escapeHtml(tagVal) + ' Reimbursements</span></span>';
+    } else {
+      noteEl.innerHTML = '<span>Total: ' + fmt(total) + ' &middot; <span style="color:var(--rose);">100% Personal</span></span>';
     }
   }
 }
 
 function handleSaveTransaction(e){
   e.preventDefault();
-  const amount = evaluateTxAmountInput(document.getElementById('tx-amount'));
-  if(!amount || amount<=0){
-    showToast('Please enter a valid amount greater than 0', 'error');
-    return;
-  }
   const dateVal = document.getElementById('tx-date').value || ymd(new Date());
   const catVal = document.getElementById('tx-category').value;
+
+  const isMultiBenefitMode = (txType === 'expense' && Array.isArray(selectedTxBenefitIds) && selectedTxBenefitIds.length > 0);
+  let amount = 0;
+  if(!isMultiBenefitMode){
+    amount = evaluateTxAmountInput(document.getElementById('tx-amount'));
+    if(!amount || amount <= 0){
+      showToast('Please enter a valid amount greater than 0', 'error');
+      return;
+    }
+  }
 
   // Dedicated two-way synced Investment Transaction handler
   if(txType === 'investment'){
@@ -15876,6 +16580,25 @@ function handleSaveTransaction(e){
     const rawQty = (document.getElementById('tx-inv-qty')?.value || '').trim();
     const qtyVal = rawQty !== '' ? Number(rawQty) : null;
     const holdSelVal = document.getElementById('tx-inv-holding')?.value || '';
+
+    // Pre-validate before mutating any existing edited transaction
+    if(txInvAction === 'buy'){
+      if(holdSelVal === '__NEW__'){
+        const newNamePre = (document.getElementById('tx-inv-new-name')?.value || '').trim();
+        if(!newNamePre){
+          showToast('Please enter an asset name', 'error');
+          return;
+        }
+      } else if(!(DB.investments || []).some(h => h.id === holdSelVal)){
+        showToast('Select a holding or choose + New Holding', 'error');
+        return;
+      }
+    } else {
+      if(!holdSelVal){
+        showToast('No holdings available to sell in this category', 'error');
+        return;
+      }
+    }
 
     // If editing an existing investment transaction, reverse previous effect first cleanly
     if(editingTxId){
@@ -15919,7 +16642,7 @@ function handleSaveTransaction(e){
       } else {
         targetHolding = (DB.investments || []).find(h => h.id === holdSelVal);
         if(!targetHolding){
-          showToast('Select a holding or choose Create New Holding', 'error');
+          showToast('Select a holding or choose + New Holding', 'error');
           return;
         }
         targetHolding.initialInvested = invRound2(getInvCostBasis(targetHolding) + amount);
@@ -16004,6 +16727,16 @@ function handleSaveTransaction(e){
     }
   }
 
+  // Savings goal validation & goalId linkage
+  let matchedGoal = null;
+  if(txType === 'savings'){
+    if(!catVal){
+      showToast('Please create or select an active savings goal first', 'error');
+      return;
+    }
+    matchedGoal = (DB.savingsGoals || []).find(g => g.name === catVal) || null;
+  }
+
   // Strict validation: Subcategory is mandatory for expense
   let subVal = undefined;
   if(txType === 'expense'){
@@ -16018,38 +16751,65 @@ function handleSaveTransaction(e){
     subVal = selectedModalSubcategories.join(', ');
   }
 
-  // Payment method validation
-  const allwSelVal = (txType === 'expense' ? (document.getElementById('tx-allowance')?.value || '') : '');
-  const allwAcc = allwSelVal ? (getAllowanceAccounts ? getAllowanceAccounts() : []).find(a => a.id === allwSelVal) : null;
-  
+  // Multi-Benefit allocation validation (explicit manual amounts + optional personal cost)
   let finalAmount = amount;
   let finalCoveredAmt = 0;
   let finalPersonalShare = 0;
-  
-  if(txType === 'expense' && allwAcc){
-    if(typeof isAllowanceActiveOnDate === 'function' && !isAllowanceActiveOnDate(allwAcc, dateVal)){
-      showToast(allwAcc.name + ' is not active for ' + dateVal, 'error');
+  let allocations = [];
+
+  if(isMultiBenefitMode){
+    const accounts = getAllowanceAccounts ? getAllowanceAccounts() : [];
+    for(let i = 0; i < selectedTxBenefitIds.length; i++){
+      const accId = selectedTxBenefitIds[i];
+      const acc = accounts.find(a => a.id === accId);
+      if(!acc) continue;
+      if(typeof isAllowanceActiveOnDate === 'function' && !isAllowanceActiveOnDate(acc, dateVal)){
+        showToast(acc.name + ' is not active for ' + dateVal, 'error');
+        return;
+      }
+      const inp = document.querySelector('#tx-benefit-alloc-rows input.tx-ben-amt-inp[data-benefit-id="' + CSS.escape(accId) + '"]');
+      const val = inp ? (String(inp.value || '').trim() !== '' ? evaluateTxAmountInput(inp) : 0) : parseTxBenefitNumber(txBenefitAmounts[accId]);
+      if(val < 0){
+        showToast(acc.name + ' amount cannot be negative', 'error');
+        return;
+      }
+      const avail = typeof computeAllowanceAvailable === 'function' ? computeAllowanceAvailable(acc, dateVal, editingTxId) : (acc.limit || 0);
+      if(val > 0 && avail <= 0){
+        openBenefitLimitPopup(acc.name);
+        return;
+      }
+      if(val > avail){
+        showToast(acc.name + ' amount exceeds available limit of ' + fmt(Math.max(0, avail)), 'error');
+        return;
+      }
+      if(val > 0){
+        const roundedVal = Math.round(val * 100) / 100;
+        allocations.push({ allowanceId: acc.id, amount: roundedVal });
+        finalCoveredAmt += roundedVal;
+      }
+    }
+
+    const persInp = document.getElementById('tx-benefit-personal-input');
+    const persVal = persInp ? (String(persInp.value || '').trim() !== '' ? evaluateTxAmountInput(persInp) : 0) : parseTxBenefitNumber(txBenefitPersonalAmount);
+    if(persVal < 0){
+      showToast('Personal cost cannot be negative', 'error');
       return;
     }
-    const covVal = parseFloat(document.getElementById('tx-allowance-covered-input')?.value) || 0;
-    const persVal = parseFloat(document.getElementById('tx-allowance-personal-input')?.value) || 0;
-    const avail = computeAllowanceAvailable ? computeAllowanceAvailable(allwAcc, dateVal, editingTxId) : (allwAcc.limit || 0);
-    if(covVal > 0 && avail <= 0){
-      showToast(allwAcc.name + ' quota is full for this cycle', 'error');
+
+    finalCoveredAmt = Math.round(finalCoveredAmt * 100) / 100;
+    finalPersonalShare = Math.round(persVal * 100) / 100;
+    if(finalCoveredAmt <= 0 && finalPersonalShare <= 0){
+      showToast('Please enter an amount for a selected benefit or personal cost.', 'error');
       return;
     }
-    if(covVal > avail){
-      showToast('Company covered amount exceeds available ' + fmt(avail), 'error');
-      return;
-    }
-    if(covVal <= 0 && persVal <= 0){
-      showToast('Please enter a valid amount for Company Covered or Personal Share.', 'error');
-      return;
-    }
-    finalCoveredAmt = covVal;
-    finalPersonalShare = persVal;
-    finalAmount = covVal + persVal;
+    finalAmount = Math.round((finalCoveredAmt + finalPersonalShare) * 100) / 100;
+    const amtInputSync = document.getElementById('tx-amount');
+    if(amtInputSync) amtInputSync.value = finalAmount;
   }
+
+  const hasBenefits = (txType === 'expense' && allocations.length > 0 && finalCoveredAmt > 0);
+  const primaryBenefitId = hasBenefits ? allocations[0].allowanceId : undefined;
+  const primaryBenefitAcc = primaryBenefitId ? (getAllowanceAccounts ? getAllowanceAccounts() : []).find(a => a.id === primaryBenefitId) : null;
 
   // Collect Optional Multi-Subcategory Itemized Breakdown
   let subCategoryBreakdown = undefined;
@@ -16073,8 +16833,8 @@ function handleSaveTransaction(e){
   let payVal;
   if(selectedModalPaymentMethods && selectedModalPaymentMethods.length > 0){
     payVal = selectedModalPaymentMethods.join(', ');
-  } else if(allwAcc && finalPersonalShare === 0){
-    payVal = 'Company: ' + allwAcc.name;
+  } else if(hasBenefits && finalPersonalShare === 0){
+    payVal = 'Company: ' + (primaryBenefitAcc ? primaryBenefitAcc.name : 'Company Benefit');
   } else {
     showToast('Please select at least one payment method for this transaction.', 'error');
     const popover = document.getElementById('tx-modal-payment-filter-popover');
@@ -16087,9 +16847,28 @@ function handleSaveTransaction(e){
   const descVal = document.getElementById('tx-description').value.trim() || undefined;
   const tagVal = (txType === 'expense') ? (document.getElementById('tx-tag')?.value || undefined) : undefined;
   const tagIsReimb = Boolean(tagVal && (typeof isTagReimbursable === 'function' ? isTagReimbursable(tagVal) : true));
-  const rawClaimVal = (txType === 'expense' && tagIsReimb) ? parseFloat(document.getElementById('tx-claimable-amount')?.value) : undefined;
-  const claimableVal = tagIsReimb ? ((!isNaN(rawClaimVal) && rawClaimVal > 0) ? rawClaimVal : finalAmount) : undefined;
-  const isReimbursableVal = tagIsReimb;
+
+  // Automatic Reimbursement Sync:
+  // - With Company Benefit(s): ONLY Personal Cost (> 0) goes to Reimbursements
+  // - Without Company Benefits: full Amount goes to Reimbursements (preserving legacy partial claim on unchanged edit)
+  let isReimbursableVal = false;
+  let claimableVal = undefined;
+  if(txType === 'expense' && tagIsReimb){
+    if(hasBenefits){
+      if(finalPersonalShare > 0){
+        isReimbursableVal = true;
+        claimableVal = finalPersonalShare;
+      }
+    } else {
+      isReimbursableVal = true;
+      if(editingTxId && txEditingCustomClaimable && Math.abs(finalAmount - txEditingCustomClaimable.origBill) < 0.001){
+        claimableVal = Math.min(finalAmount, txEditingCustomClaimable.claimable);
+      } else {
+        claimableVal = finalAmount;
+      }
+    }
+  }
+
   if(isReimbursableVal && claimableVal > finalAmount){
     showToast('Claimable amount cannot exceed total bill amount', 'error');
     return;
@@ -16100,6 +16879,10 @@ function handleSaveTransaction(e){
     if(index !== -1){
       const prevTx = DB.transactions[index];
       const prevRec = parseFloat(prevTx?.recoveredAmount) || 0;
+      if(prevRec > 0 && !isReimbursableVal){
+        showToast('This transaction already has ' + fmt(prevRec) + ' recovered. Undo recovery first before removing the claim.', 'error');
+        return;
+      }
       if(isReimbursableVal && claimableVal < prevRec){
         showToast('Claimable amount cannot be lower than already recovered ' + fmt(prevRec), 'error');
         return;
@@ -16110,19 +16893,25 @@ function handleSaveTransaction(e){
       const nextOrigBill = isReimbursableVal
         ? (prevRec > 0 && prevTx.originalBillAmount ? prevTx.originalBillAmount : finalAmount)
         : undefined;
+      const nextOrigPersonal = (hasBenefits && isReimbursableVal)
+        ? (prevRec > 0 && prevTx.originalPersonalShare !== undefined ? prevTx.originalPersonalShare : finalPersonalShare)
+        : undefined;
       let updatedTx = {
         ...prevTx,
         date: dateVal,
         type: txType,
         category: catVal,
+        goalId: (txType === 'savings' ? (matchedGoal ? matchedGoal.id : prevTx.goalId) : undefined),
         subCategory: subVal,
         description: descVal,
         paymentMethod: payVal,
         savingIn: savingInVal,
-        allowanceId: (txType === 'expense' && allwAcc ? allwAcc.id : undefined),
-        companyCovered: Boolean(txType === 'expense' && allwAcc && finalCoveredAmt > 0),
-        companyCoveredAmount: (txType === 'expense' && allwAcc ? finalCoveredAmt : 0),
-        personalShare: (txType === 'expense' && allwAcc ? finalPersonalShare : 0),
+        allowanceId: primaryBenefitId,
+        benefitAllocations: hasBenefits ? allocations : undefined,
+        companyCovered: hasBenefits,
+        companyCoveredAmount: hasBenefits ? finalCoveredAmt : 0,
+        personalShare: hasBenefits ? finalPersonalShare : 0,
+        originalPersonalShare: nextOrigPersonal,
         subCategoryBreakdown: subCategoryBreakdown || undefined,
         amount: finalAmount,
         originalBillAmount: nextOrigBill,
@@ -16143,14 +16932,17 @@ function handleSaveTransaction(e){
       date: dateVal,
       type: txType,
       category: catVal,
+      goalId: (txType === 'savings' && matchedGoal ? matchedGoal.id : undefined),
       subCategory: subVal,
       description: descVal,
       paymentMethod: payVal,
       savingIn: savingInVal,
-      allowanceId: (txType === 'expense' && allwAcc ? allwAcc.id : undefined),
-      companyCovered: Boolean(txType === 'expense' && allwAcc && finalCoveredAmt > 0),
-      companyCoveredAmount: (txType === 'expense' && allwAcc ? finalCoveredAmt : 0),
-      personalShare: (txType === 'expense' && allwAcc ? finalPersonalShare : 0),
+      allowanceId: primaryBenefitId,
+      benefitAllocations: hasBenefits ? allocations : undefined,
+      companyCovered: hasBenefits,
+      companyCoveredAmount: hasBenefits ? finalCoveredAmt : 0,
+      personalShare: hasBenefits ? finalPersonalShare : 0,
+      originalPersonalShare: (hasBenefits && isReimbursableVal) ? finalPersonalShare : undefined,
       subCategoryBreakdown: subCategoryBreakdown || undefined,
       amount: finalAmount,
       originalBillAmount: isReimbursableVal ? finalAmount : undefined,
@@ -21091,10 +21883,17 @@ function handleSaveEditTag(e){
     if(tx.tag === oldName) tx.tag = cleanName;
     if(tx.tag === cleanName && tx.type === 'expense'){
       if(newReimb){
-        tx.isReimbursable = true;
-        if(!tx.originalBillAmount) tx.originalBillAmount = parseFloat(tx.amount) || 0;
-        if(!tx.claimableAmount) tx.claimableAmount = parseFloat(tx.amount) || 0;
-        if(!tx.recoveryStatus) tx.recoveryStatus = 'pending';
+        const persAmt = typeof getTransactionPersonalAmount === 'function' ? getTransactionPersonalAmount(tx) : (parseFloat(tx.amount) || 0);
+        if(persAmt > 0){
+          tx.isReimbursable = true;
+          if(!tx.originalBillAmount) tx.originalBillAmount = parseFloat(tx.amount) || 0;
+          if(!tx.claimableAmount) tx.claimableAmount = persAmt;
+          if(!tx.recoveryStatus) tx.recoveryStatus = 'pending';
+        } else if(!(parseFloat(tx.recoveredAmount) > 0)){
+          tx.isReimbursable = false;
+          tx.claimableAmount = undefined;
+          tx.recoveryStatus = undefined;
+        }
       } else if(!(parseFloat(tx.recoveredAmount) > 0)){
         tx.isReimbursable = false;
         tx.claimableAmount = undefined;
@@ -24187,6 +24986,10 @@ function reverseGoalRollover(rolloverId){
 /* ---------------- init ---------------- */
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
+    const benLimitEl = document.getElementById('benefit-limit-popup-backdrop');
+    if (benLimitEl && !benLimitEl.classList.contains('hidden')) { closeBenefitLimitPopup(); return; }
+    const benDdPanel = document.getElementById('tx-benefit-dd-panel');
+    if (benDdPanel && !benDdPanel.classList.contains('hidden')) { closeTxBenefitDropdown(); return; }
     const confirmEl = document.getElementById('confirm-modal-backdrop');
     if (confirmEl && !confirmEl.classList.contains('hidden')) closeConfirmModal();
     const txEl = document.getElementById('tx-modal-backdrop');
@@ -25233,6 +26036,26 @@ function dispatchDesktopNotification(title, options){
         <button type="submit" class="btn-primary">Save Changes</button>
       </div>
     </form>
+  </div>
+</div>
+
+<!-- Benefit Limit Reached Alert Modal -->
+<div id="benefit-limit-popup-backdrop" class="modal-backdrop hidden" style="z-index:95;" onclick="if(event.target===this) closeBenefitLimitPopup()">
+  <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="benefit-limit-popup-title" style="max-width:360px; padding:20px 22px;">
+    <button class="modal-close" onclick="closeBenefitLimitPopup()" aria-label="Close">✕</button>
+    <div style="display:flex; align-items:center; gap:11px; margin-bottom:12px;">
+      <div style="width:38px; height:38px; border-radius:10px; background:var(--rose-light); color:var(--rose); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      </div>
+      <div>
+        <h2 id="benefit-limit-popup-title" style="margin:0; font-size:17px; color:var(--ink);">Limit Reached</h2>
+        <span class="text-xs muted">Company Benefit Quota</span>
+      </div>
+    </div>
+    <p id="benefit-limit-popup-msg" class="text-sm muted" style="margin:0 0 18px; line-height:1.5;"></p>
+    <div style="display:flex; justify-content:flex-end;">
+      <button type="button" class="btn-primary" style="padding:7px 20px; font-size:13px;" onclick="closeBenefitLimitPopup()">OK</button>
+    </div>
   </div>
 </div>
 
