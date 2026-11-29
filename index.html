@@ -8679,6 +8679,17 @@ var selectedTxBenefitIds = [];
 var txBenefitAmounts = {};
 var txBenefitPersonalAmount = '';
 var txEditingCustomClaimable = null;
+var txBenefitManuallyEdited = false;
+
+function getTxItemizedSubcatTotal(){
+  var inputs = document.querySelectorAll('#tx-subcat-itemized-fields .tx-subcat-amount-input');
+  var sum = 0;
+  inputs.forEach(function(inp){
+    var val = parseTxBenefitNumber(inp.value);
+    if(!isNaN(val) && val > 0) sum += val;
+  });
+  return Math.round(sum * 100) / 100;
+}
 
 function openBenefitLimitPopup(benefitName){
   var msgEl = document.getElementById('benefit-limit-popup-msg');
@@ -8807,6 +8818,7 @@ function toggleTxBenefitOption(accId){
     delete txBenefitAmounts[accId];
     if(selectedTxBenefitIds.length === 0){
       txBenefitPersonalAmount = '';
+      txBenefitManuallyEdited = false;
     }
   } else {
     if(typeof isAllowanceActiveOnDate === 'function' && !isAllowanceActiveOnDate(acc, dateStr)){
@@ -8818,8 +8830,23 @@ function toggleTxBenefitOption(accId){
       openBenefitLimitPopup(acc.name);
       return;
     }
+    var wasEmpty = (selectedTxBenefitIds.length === 0);
+    var priorAmt = 0;
+    if(wasEmpty){
+      var itemTotal = typeof getTxItemizedSubcatTotal === 'function' ? getTxItemizedSubcatTotal() : 0;
+      priorAmt = itemTotal > 0 ? itemTotal : parseTxBenefitNumber(document.getElementById('tx-amount')?.value);
+    }
     selectedTxBenefitIds.push(accId);
-    if(txBenefitAmounts[accId] === undefined) txBenefitAmounts[accId] = '';
+    if(wasEmpty && priorAmt > 0){
+      // Auto-carry the user's already-entered itemized/bill total (never auto-fill full card limit when blank)
+      var cappedCov = Math.round(Math.min(priorAmt, avail) * 100) / 100;
+      var overflowPers = Math.round(Math.max(0, priorAmt - cappedCov) * 100) / 100;
+      txBenefitAmounts[accId] = cappedCov > 0 ? String(cappedCov) : '';
+      txBenefitPersonalAmount = overflowPers > 0 ? String(overflowPers) : '';
+      txBenefitManuallyEdited = false;
+    } else if(txBenefitAmounts[accId] === undefined){
+      txBenefitAmounts[accId] = '';
+    }
   }
 
   updateTxBenefitTriggerLabel();
@@ -8835,6 +8862,7 @@ function removeTxSelectedBenefit(accId){
   delete txBenefitAmounts[accId];
   if(selectedTxBenefitIds.length === 0){
     txBenefitPersonalAmount = '';
+    txBenefitManuallyEdited = false;
   }
   updateTxBenefitTriggerLabel();
   renderTxBenefitDropdownList();
@@ -8845,6 +8873,7 @@ function clearTxBenefitSelection(){
   selectedTxBenefitIds = [];
   txBenefitAmounts = {};
   txBenefitPersonalAmount = '';
+  txBenefitManuallyEdited = false;
   updateTxBenefitTriggerLabel();
   renderTxBenefitDropdownList();
   if(typeof onTxAllowanceChange === 'function') onTxAllowanceChange(true);
@@ -15784,6 +15813,15 @@ function clearTxSubcatItemizedAmounts(){
     const amtInput = document.getElementById('tx-amount');
     if(amtInput) amtInput.value = '';
     if(typeof onTxAllowanceChange === 'function') onTxAllowanceChange();
+  } else if(selectedTxBenefitIds.length === 1 && !txBenefitManuallyEdited){
+    const soloId = selectedTxBenefitIds[0];
+    txBenefitAmounts[soloId] = '';
+    txBenefitPersonalAmount = '';
+    const bInp = document.querySelector('#tx-benefit-alloc-rows input.tx-ben-amt-inp[data-benefit-id="' + CSS.escape(soloId) + '"]');
+    if(bInp) bInp.value = '';
+    const pInp = document.getElementById('tx-benefit-personal-input');
+    if(pInp) pInp.value = '';
+    if(typeof onTxAllowanceAmountChange === 'function') onTxAllowanceAmountChange();
   }
 }
 
@@ -15815,6 +15853,22 @@ function onTxSubcatItemizedAmountChange(preserveExistingAmount = false){
         if(typeof onTxAllowanceChange === 'function') onTxAllowanceChange();
       }
       if(syncHint) syncHint.textContent = 'Auto-synced to Amount';
+    } else if(!preserveExistingAmount && selectedTxBenefitIds.length === 1 && !txBenefitManuallyEdited){
+      // When 1 benefit is selected and not manually overridden, smoothly sync itemized total into that benefit (+ personal overflow if needed)
+      const soloId = selectedTxBenefitIds[0];
+      const acc = (getAllowanceAccounts ? getAllowanceAccounts() : []).find(a => a.id === soloId);
+      const dateVal = document.getElementById('tx-date')?.value || ymd(new Date());
+      const avail = acc && typeof computeAllowanceAvailable === 'function' ? computeAllowanceAvailable(acc, dateVal, editingTxId) : (acc ? (acc.limit || 0) : 0);
+      const cappedCov = Math.round(Math.min(sum, Math.max(0, avail)) * 100) / 100;
+      const overflowPers = Math.round(Math.max(0, sum - cappedCov) * 100) / 100;
+      txBenefitAmounts[soloId] = cappedCov > 0 ? String(cappedCov) : '';
+      txBenefitPersonalAmount = overflowPers > 0 ? String(overflowPers) : '';
+      const bInp = document.querySelector('#tx-benefit-alloc-rows input.tx-ben-amt-inp[data-benefit-id="' + CSS.escape(soloId) + '"]');
+      if(bInp) bInp.value = txBenefitAmounts[soloId];
+      const pInp = document.getElementById('tx-benefit-personal-input');
+      if(pInp) pInp.value = txBenefitPersonalAmount;
+      if(typeof onTxAllowanceAmountChange === 'function') onTxAllowanceAmountChange();
+      if(syncHint) syncHint.textContent = acc ? ('Synced to ' + acc.name) : 'Synced to Benefit';
     } else if(syncHint){
       const curAmt = typeof parseTxBenefitNumber === 'function' ? parseTxBenefitNumber(document.getElementById('tx-amount')?.value) : 0;
       if(curAmt > 0 && Math.abs(sum - curAmt) > 0.01){
@@ -16111,6 +16165,7 @@ function openTxModal(editId = null){
   txBenefitAmounts = {};
   txBenefitPersonalAmount = '';
   txEditingCustomClaimable = null;
+  txBenefitManuallyEdited = false;
   if(typeof closeTxBenefitDropdown === 'function') closeTxBenefitDropdown();
 
   const modalTitle = document.getElementById('tx-modal-title');
@@ -16150,12 +16205,14 @@ function openTxModal(editId = null){
           txAllocs.forEach(a => { txBenefitAmounts[a.allowanceId] = String(a.amount); });
           const pShare = tx.personalShare !== undefined ? (parseFloat(tx.personalShare) || 0) : 0;
           txBenefitPersonalAmount = pShare > 0 ? String(pShare) : '';
+          txBenefitManuallyEdited = true;
           populateTxAllowanceSelect(txAllocs, tx.date || ymd(new Date()), editingTxId);
         } else if(tx.allowanceId && tx.companyCovered){
           const covVal = tx.companyCoveredAmount !== undefined ? (parseFloat(tx.companyCoveredAmount) || 0) : (parseFloat(tx.amount) || 0);
           txBenefitAmounts[tx.allowanceId] = covVal > 0 ? String(covVal) : '';
           const pShare = tx.personalShare !== undefined ? (parseFloat(tx.personalShare) || 0) : 0;
           txBenefitPersonalAmount = pShare > 0 ? String(pShare) : '';
+          txBenefitManuallyEdited = true;
           populateTxAllowanceSelect([tx.allowanceId], tx.date || ymd(new Date()), editingTxId);
         } else {
           populateTxAllowanceSelect([], tx.date || ymd(new Date()), editingTxId);
@@ -16620,6 +16677,7 @@ function renderTxBenefitAllocRows(){
 
 function onTxBenefitAmtInput(inp){
   if(!inp) return;
+  txBenefitManuallyEdited = true;
   const accId = inp.getAttribute('data-benefit-id');
   if(accId) txBenefitAmounts[accId] = inp.value;
   onTxAllowanceAmountChange();
@@ -16638,6 +16696,7 @@ function onTxBenefitAmtBlur(inp){
 
 function onTxBenefitPersonalInput(inp){
   if(!inp) return;
+  txBenefitManuallyEdited = true;
   txBenefitPersonalAmount = inp.value;
   onTxAllowanceAmountChange();
 }
