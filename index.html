@@ -1146,11 +1146,13 @@
   .sim-input-grid{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
   @media(max-width:540px){.sim-input-grid{grid-template-columns:1fr; gap:10px;}}
   .table-responsive{width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch;}
-  #dashboard-trend-scroll-container {
+  #dashboard-trend-scroll-container,
+  #benefits-trend-scroll-container {
     scrollbar-width: none !important;
     -ms-overflow-style: none !important;
   }
-  #dashboard-trend-scroll-container::-webkit-scrollbar {
+  #dashboard-trend-scroll-container::-webkit-scrollbar,
+  #benefits-trend-scroll-container::-webkit-scrollbar {
     display: none !important;
     width: 0 !important;
     height: 0 !important;
@@ -2230,13 +2232,45 @@ table.ben-tbl .num { text-align:right; font-family:var(--font-mono); font-varian
 .ben-vbar-group:hover .ben-vbar-bar { transform:translateY(-2px); box-shadow:0 5px 12px rgba(15,23,42,0.1); }
 .ben-vbar-lbl { font-size:12px; font-weight:600; color:var(--ink); text-align:center; }
 
-.ben-chart-tip { position:fixed; z-index:1200; pointer-events:none; background:#0F172A; color:#F8FAFC; border-radius:10px; padding:10px 13px; min-width:185px; max-width:255px; box-shadow:0 12px 28px rgba(15,23,42,0.28); font-size:12px; opacity:0; transform:translateY(4px); transition:opacity .12s ease, transform .12s ease; }
+.ben-chart-tip { position:fixed; z-index:1200; pointer-events:none; background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:11px; padding:10px 13px; min-width:200px; max-width:270px; box-shadow:0 12px 28px -4px rgba(15,23,42,0.16), 0 4px 10px -2px rgba(15,23,42,0.06); font-size:12px; opacity:0; transform:translateY(4px); transition:opacity .12s ease, transform .12s ease; }
 .ben-chart-tip.show { opacity:1; transform:translateY(0); }
-.ben-tip-title { font-weight:700; font-size:12.5px; margin-bottom:5px; color:#FFFFFF; }
-.ben-tip-row { display:flex; justify-content:space-between; gap:14px; margin-bottom:3px; color:#CBD5E1; }
-.ben-tip-row strong { font-family:var(--font-mono); color:#FFFFFF; font-weight:600; }
-.ben-tip-src { margin-top:6px; padding-top:5px; border-top:1px solid rgba(255,255,255,0.12); font-size:11px; color:#94A3B8; line-height:1.45; }
-.ben-tip-src span { color:#E2E8F0; font-weight:600; }
+.ben-tip-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px; }
+.ben-tip-title { font-weight:700; font-size:12.5px; color:var(--ink); }
+.ben-tip-pct { font-family:var(--font-mono); font-size:11px; font-weight:700; padding:2px 7px; border-radius:99px; background:var(--primary-light); color:var(--primary); white-space:nowrap; }
+.ben-tip-row { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:2px 0; font-size:11.5px; color:var(--muted); }
+.ben-tip-row strong { font-family:var(--font-mono); color:var(--ink); font-weight:700; white-space:nowrap; }
+.ben-tip-divider { height:1px; background:var(--line-soft); margin:6px 0; }
+.ben-tip-sub-lbl { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:var(--muted); margin-bottom:3px; }
+
+.ben-exp-head-left { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.ben-exp-summary-pill { font-family:var(--font-mono); font-size:11.5px; font-weight:600; color:var(--muted); background:var(--surface-2); border:1px solid var(--line-soft); padding:2px 9px; border-radius:99px; }
+.ben-exp-info-ico { width:18px; height:18px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; color:var(--muted-2); cursor:help; transition:color .14s, background .14s; }
+.ben-exp-info-ico:hover { color:var(--ink); background:var(--surface-2); }
+.ben-exp-controls { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.ben-exp-grp-row { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:12px 18px; border-bottom:1px solid var(--line-soft); cursor:pointer; transition:background .14s; }
+.ben-exp-grp-row:last-child { border-bottom:none; }
+.ben-exp-grp-row:hover { background:var(--surface-2); }
+.ben-exp-grp-left { display:flex; align-items:center; gap:10px; min-width:0; flex:1; }
+.ben-exp-grp-chev { font-size:11px; color:var(--muted); width:12px; text-align:center; flex-shrink:0; }
+.ben-exp-grp-dot { width:9px; height:9px; border-radius:3px; flex-shrink:0; }
+.ben-exp-grp-meta { min-width:0; display:flex; flex-direction:column; gap:2px; }
+.ben-exp-grp-title-line { display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
+.ben-exp-grp-name { font-size:13px; font-weight:700; color:var(--ink); }
+.ben-exp-grp-cnt { font-size:11px; font-weight:600; color:var(--muted); background:var(--surface-2); padding:1px 7px; border-radius:99px; }
+.ben-exp-grp-subs { font-size:11.5px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ben-exp-grp-right { display:flex; align-items:center; gap:10px; flex-shrink:0; }
+.ben-exp-grp-amt { font-family:var(--font-mono); font-size:13px; font-weight:700; color:var(--ink); font-variant-numeric:tabular-nums; }
+.ben-exp-grp-pct { font-family:var(--font-mono); font-size:11.5px; font-weight:600; color:var(--muted); min-width:34px; text-align:right; }
+.ben-exp-grp-children { background:var(--surface-2); border-bottom:1px solid var(--line-soft); padding:4px 18px 8px 40px; }
+.ben-exp-grp-children:last-child { border-bottom:none; }
+.ben-exp-sub-item { display:grid; grid-template-columns:86px minmax(0, 1fr) auto auto auto; align-items:center; gap:10px; padding:7px 4px; border-bottom:1px dashed var(--line); font-size:12px; }
+.ben-exp-sub-item:last-child { border-bottom:none; }
+.ben-exp-more-wrap { padding:10px 16px; border-top:1px solid var(--line-soft); display:flex; justify-content:center; background:var(--surface); }
+@media (max-width: 640px) {
+  .ben-exp-grp-children { padding:4px 12px 8px 16px; }
+  .ben-exp-sub-item { grid-template-columns:72px minmax(0, 1fr) auto auto; }
+  .ben-exp-sub-item .ben-exp-sub-badges { display:none; }
+}
 
 .ben-dest-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; }
 .ben-dest-opt { border:1px solid var(--line); border-radius:8px; padding:8px 6px; text-align:center; font-size:12px; font-weight:600; color:var(--muted); background:var(--surface); cursor:pointer; transition:all .14s; }
@@ -7686,10 +7720,72 @@ var benefitsTab = 'allowances';
 var benefitsSelYears = null;
 var benefitsSelMonths = null;
 var benefitsTxFilter = 'ALL';
+var benefitsExpView = 'grouped';
+var benefitsExpCatFilter = 'ALL';
+var benefitsExpExpandedCats = new Set();
+var benefitsExpShowAll = false;
 var benefitsSpendFilter = 'ALL';
 var benefitsHistFilter = 'ALL';
 var benefitsReimbFilter = 'all';
 var _benefitsDonutTips = {};
+var chartBenefitsTrend = null;
+
+function getAllowanceQuotaForMonth(acc, year, month, hasActivityInMonth){
+  if(!acc) return 0;
+  var y = Number(year), m = Number(month);
+  if(!y || !m) return 0;
+  var limit = parseFloat(acc.limit) || 0;
+  if(limit <= 0) return 0;
+  var monthStart = y + '-' + String(m).padStart(2, '0') + '-01';
+  var lastDay = new Date(y, m, 0).getDate();
+  var monthEnd = y + '-' + String(m).padStart(2, '0') + '-' + String(lastDay).padStart(2, '0');
+
+  if(acc.startDate && monthEnd < acc.startDate) return 0;
+  if(acc.endDate && monthStart > acc.endDate) return 0;
+  if(hasActivityInMonth) return limit;
+
+  var now = new Date();
+  var curYm = now.getFullYear() * 12 + (now.getMonth() + 1);
+  var targetYm = y * 12 + m;
+  if(targetYm > curYm) return 0;
+  if(acc.active === false) return 0;
+  if(acc.startDate) return limit;
+
+  var earliestYm = curYm;
+  if(acc.createdAt){
+    var cp = parseTxDate(String(acc.createdAt).slice(0, 10));
+    if(cp.year && cp.month) earliestYm = Math.min(earliestYm, cp.year * 12 + cp.month);
+  }
+  (DB.transactions || []).forEach(function(t){
+    if(!t || !t.date) return;
+    var match = (t.companyCovered && getTxAmountForAllowance(t, acc.id) > 0) || (t.isAllowanceTransfer && t.allowanceId === acc.id);
+    if(match){
+      var pd = parseTxDate(t.date);
+      if(pd.year && pd.month) earliestYm = Math.min(earliestYm, pd.year * 12 + pd.month);
+    }
+  });
+  getBenefitTransfers().forEach(function(tr){
+    if(tr && tr.date && (tr.fromAllowanceId === acc.id || tr.toAllowanceId === acc.id)){
+      var pd = parseTxDate(tr.date);
+      if(pd.year && pd.month) earliestYm = Math.min(earliestYm, pd.year * 12 + pd.month);
+    }
+  });
+  return targetYm >= earliestYm ? limit : 0;
+}
+
+function scrollBenefitsTrend(dir){
+  var scroller = document.getElementById('benefits-trend-scroll-container');
+  if(!scroller) return;
+  var isMob = (typeof window !== 'undefined' && window.innerWidth < 640);
+  var step = isMob ? 176 : 216;
+  scroller.scrollBy({ left: dir * step, behavior: 'smooth' });
+}
+
+function toggleBenefitsExpCat(cat){
+  if(benefitsExpExpandedCats.has(cat)) benefitsExpExpandedCats.delete(cat);
+  else benefitsExpExpandedCats.add(cat);
+  renderBenefitsPage();
+}
 
 function initBenefitsFilters(){
   var now = new Date();
@@ -7934,12 +8030,53 @@ function buildBenefitsDonutHtml(txList, quotaRef, filterAllowanceId){
     });
     var amt = allocs.reduce(function(s, a){ return s + a.amount; }, 0);
     if(amt <= 0) return;
-    if(!map[cat]) map[cat] = { total: 0, subs: new Set(), bens: new Set() };
+    if(!map[cat]) map[cat] = { total: 0, subs: {}, bens: {} };
     map[cat].total += amt;
-    if(t.subCategory) map[cat].subs.add(t.subCategory);
+
+    // Attribute benefit-covered amount cleanly across subcategories (respecting itemized subCategoryBreakdown when present)
+    if(t.subCategory){
+      var parts = String(t.subCategory).split(',').map(function(s){ return s.trim(); }).filter(Boolean);
+      if(parts.length === 1){
+        map[cat].subs[parts[0]] = (map[cat].subs[parts[0]] || 0) + amt;
+      } else if(parts.length > 1){
+        var rawMap = {};
+        if(t.subCategoryBreakdown && typeof t.subCategoryBreakdown === 'object'){
+          Object.entries(t.subCategoryBreakdown).forEach(function(entry){
+            var k = String(entry[0] || '').trim().toLowerCase();
+            var v = parseFloat(entry[1]) || 0;
+            if(k && v > 0) rawMap[k] = (rawMap[k] || 0) + v;
+          });
+        }
+        var assigned = [], unassigned = [], itemSum = 0;
+        parts.forEach(function(sub){
+          var v = rawMap[sub.toLowerCase()] || 0;
+          if(v > 0){ assigned.push({ sub: sub, val: v }); itemSum += v; }
+          else { unassigned.push(sub); }
+        });
+        if(itemSum > 0){
+          var rawBill = Math.max(parseFloat(t.amount) || 0, itemSum);
+          var rawShares = {};
+          assigned.forEach(function(it){ rawShares[it.sub] = (rawShares[it.sub] || 0) + it.val; });
+          if(unassigned.length > 0 && rawBill > itemSum){
+            var rem = (rawBill - itemSum) / unassigned.length;
+            unassigned.forEach(function(sub){ rawShares[sub] = (rawShares[sub] || 0) + rem; });
+          }
+          var rawTot = Object.values(rawShares).reduce(function(s, v){ return s + v; }, 0);
+          var sc = rawTot > 0 ? (amt / rawTot) : 0;
+          Object.entries(rawShares).forEach(function(e){
+            map[cat].subs[e[0]] = (map[cat].subs[e[0]] || 0) + (e[1] * sc);
+          });
+        } else {
+          var per = amt / parts.length;
+          parts.forEach(function(sub){ map[cat].subs[sub] = (map[cat].subs[sub] || 0) + per; });
+        }
+      }
+    }
+
     allocs.forEach(function(al){
       var acc = accounts.find(function(a){ return a.id === al.allowanceId; });
-      if(acc) map[cat].bens.add(acc.name);
+      var bName = acc ? acc.name : 'Benefit';
+      map[cat].bens[bName] = (map[cat].bens[bName] || 0) + al.amount;
     });
   });
   var entries = Object.entries(map).sort(function(a, b){ return b[1].total - a[1].total; });
@@ -7958,14 +8095,28 @@ function buildBenefitsDonutHtml(txList, quotaRef, filterAllowanceId){
     var pct = Math.round(frac * 100);
     var dash = Math.max(0, frac * C - (entries.length > 1 ? 2 : 0));
     var tipKey = 'ben_cat_' + i;
-    var subsArr = Array.from(info.subs);
-    var bensArr = Array.from(info.bens);
-    _benefitsDonutTips[tipKey] = '<div class="ben-tip-title">' + escapeHtml(cat) + '</div>'
-      + '<div class="ben-tip-row"><span>Share</span><strong>' + pct + '%</strong></div>'
-      + '<div class="ben-tip-row"><span>Amount</span><strong>' + fmt(info.total) + '</strong></div>'
-      + '<div class="ben-tip-src">Sources: <span>' + escapeHtml(bensArr.join(', ') || 'Benefit') + '</span>'
-      + (subsArr.length ? '<br>Subcategories: <span>' + escapeHtml(subsArr.join(', ')) + '</span>' : '')
-      + '</div>';
+    var subEntries = Object.entries(info.subs).sort(function(a, b){ return b[1] - a[1]; }).slice(0, 5);
+    var benEntries = Object.entries(info.bens).sort(function(a, b){ return b[1] - a[1]; });
+    var showSources = (!filterAllowanceId || filterAllowanceId === 'ALL') && benEntries.length > 1;
+
+    _benefitsDonutTips[tipKey] = '<div class="ben-tip-head">'
+      + '<span class="ben-tip-title">' + escapeHtml(cat) + '</span>'
+      + '<span class="ben-tip-pct">' + pct + '%</span>'
+      + '</div>'
+      + '<div class="ben-tip-row"><span>Total</span><strong>' + fmt(info.total) + '</strong></div>'
+      + (subEntries.length
+        ? '<div class="ben-tip-divider"></div><div class="ben-tip-sub-lbl">Subcategories</div>'
+          + subEntries.map(function(se){
+              return '<div class="ben-tip-row"><span>' + escapeHtml(se[0]) + '</span><strong>' + fmt(se[1]) + '</strong></div>';
+            }).join('')
+        : '')
+      + (showSources
+        ? '<div class="ben-tip-divider"></div><div class="ben-tip-sub-lbl">Benefits</div>'
+          + benEntries.map(function(be){
+              return '<div class="ben-tip-row"><span>' + escapeHtml(be[0]) + '</span><strong>' + fmt(be[1]) + '</strong></div>';
+            }).join('')
+        : '');
+
     var arc = '<circle class="ben-donut-arc" cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="' + palette[i % palette.length] + '" stroke-width="18" stroke-dasharray="' + dash.toFixed(2) + ' ' + C.toFixed(2) + '" stroke-dashoffset="' + (-offset).toFixed(2) + '" transform="rotate(-90 ' + cx + ' ' + cy + ')" onmouseenter="showBenefitsDonutTip(event,\'' + tipKey + '\')" onmousemove="moveBenefitsDonutTip(event)" onmouseleave="hideBenefitsDonutTip()"/>';
     offset += frac * C;
     return arc;
@@ -8009,6 +8160,11 @@ function renderBenefitsPage(){
   var accounts = getAllowanceAccounts();
   var allStats = accounts.map(function(acc){ return { acc: acc, s: getBenefitsCardStats(acc) }; });
   var periodClaims = (DB.transactions || []).filter(function(t){ return Boolean(t.isReimbursable) && benefitsPeriodMatches(t.date); });
+
+  if(benefitsTab !== 'insights' && chartBenefitsTrend){
+    try { chartBenefitsTrend.destroy(); } catch(e){}
+    chartBenefitsTrend = null;
+  }
 
   if(benefitsTab === 'allowances') renderBenefitsAllowancesTab(ws, allStats, periodClaims);
   else if(benefitsTab === 'reimbursements') renderBenefitsReimbursementsTab(ws, periodClaims);
@@ -8083,7 +8239,7 @@ function renderBenefitsAllowancesTab(ws, allStats, periodClaims){
       + '</div>';
   }).join('') : '<div style="padding:36px 20px; text-align:center; color:var(--muted);">No benefits configured yet.</div>';
 
-  var benTxs = (DB.transactions || []).filter(function(t){
+  var benTxsAll = (DB.transactions || []).filter(function(t){
     if(t.type !== 'expense' || !t.companyCovered) return false;
     var allocs = getTxBenefitAllocations(t);
     if(!allocs.length) return false;
@@ -8092,37 +8248,133 @@ function renderBenefitsAllowancesTab(ws, allStats, periodClaims){
     return true;
   }).sort(function(a, b){ return String(b.date || '').localeCompare(String(a.date || '')); });
 
+  var benCatList = Array.from(new Set(benTxsAll.map(function(t){ return t.category || 'Other'; }))).sort();
+  if(benefitsExpCatFilter !== 'ALL' && benCatList.indexOf(benefitsExpCatFilter) === -1){
+    benefitsExpCatFilter = 'ALL';
+  }
+  var benTxs = benefitsExpCatFilter === 'ALL'
+    ? benTxsAll
+    : benTxsAll.filter(function(t){ return (t.category || 'Other') === benefitsExpCatFilter; });
+
   var benNameMap = {};
   getAllowanceAccounts().forEach(function(a){ benNameMap[a.id] = a.name; });
 
-  var txTableHtml = benTxs.length
-    ? '<div class="ben-tbl-wrap"><table class="ben-tbl"><thead><tr><th>Date</th><th>Benefit</th><th>Category</th><th>Subcategory</th><th class="num">Amount</th></tr></thead><tbody>'
-      + benTxs.map(function(t){
-          var allocs = getTxBenefitAllocations(t).filter(function(a){
-            return benefitsTxFilter === 'ALL' || a.allowanceId === benefitsTxFilter;
-          });
-          var cov = allocs.reduce(function(s, a){ return s + a.amount; }, 0);
-          var badgesHtml = allocs.map(function(a){
+  var getBenRowCov = function(t){
+    var allocs = getTxBenefitAllocations(t).filter(function(a){
+      return benefitsTxFilter === 'ALL' || a.allowanceId === benefitsTxFilter;
+    });
+    return { allocs: allocs, cov: allocs.reduce(function(s, a){ return s + a.amount; }, 0) };
+  };
+
+  var totalBenExpAmt = benTxs.reduce(function(s, t){ return s + getBenRowCov(t).cov; }, 0);
+  var editIconSvg = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>';
+
+  var txBodyHtml = '';
+  if(!benTxs.length){
+    txBodyHtml = '<div style="padding:26px; text-align:center; color:var(--muted); font-size:12.5px;">No benefit expenses in this period.</div>';
+  } else if(benefitsExpView === 'grouped'){
+    var grpMap = {};
+    benTxs.forEach(function(t){
+      var cat = t.category || 'Other';
+      var info = getBenRowCov(t);
+      if(!grpMap[cat]) grpMap[cat] = { cat: cat, total: 0, items: [], subs: new Set() };
+      grpMap[cat].total += info.cov;
+      grpMap[cat].items.push({ tx: t, cov: info.cov, allocs: info.allocs });
+      if(t.subCategory){
+        String(t.subCategory).split(',').map(function(s){ return s.trim(); }).filter(Boolean).forEach(function(s){ grpMap[cat].subs.add(s); });
+      }
+    });
+    var grpList = Object.values(grpMap).sort(function(a, b){ return b.total - a.total; });
+    txBodyHtml = '<div>' + grpList.map(function(g){
+      var isExp = benefitsExpExpandedCats.has(g.cat);
+      var pct = totalBenExpAmt > 0 ? Math.round((g.total / totalBenExpAmt) * 100) : 0;
+      var subsArr = Array.from(g.subs);
+      var subsPreview = subsArr.length <= 3 ? subsArr.join(', ') : (subsArr.slice(0, 3).join(', ') + ' +' + (subsArr.length - 3) + ' more');
+      var jsCat = String(g.cat).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      var catCol = typeof getCategoryColor === 'function' ? getCategoryColor(g.cat, 'expense') : '#7C3AED';
+      var childrenHtml = '';
+      if(isExp){
+        childrenHtml = '<div class="ben-exp-grp-children">' + g.items.map(function(it){
+          var t = it.tx;
+          var badgesHtml = it.allocs.map(function(a){
+            return '<span class="badge" style="background:var(--primary-light); color:var(--primary); font-size:10.5px; padding:1.5px 7px; margin-right:3px;">' + escapeHtml(benNameMap[a.allowanceId] || 'Benefit') + '</span>';
+          }).join('');
+          var subTxt = t.subCategory ? escapeHtml(t.subCategory) : '<span style="color:var(--muted-2);">General</span>';
+          var noteSub = t.description ? (' <span style="color:var(--muted-2);">&middot; ' + escapeHtml(t.description) + '</span>') : '';
+          return '<div class="ben-exp-sub-item">'
+            + '<span style="color:var(--muted); white-space:nowrap;">' + escapeHtml(formatBenefitsDateShort(t.date)) + '</span>'
+            + '<div style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ink); font-weight:500;">' + subTxt + noteSub + '</div>'
+            + '<div class="ben-exp-sub-badges">' + badgesHtml + '</div>'
+            + '<span class="figure" style="font-weight:700; color:var(--ink); white-space:nowrap;">' + fmt(it.cov) + '</span>'
+            + '<button type="button" class="icon-btn icon-btn-edit" style="width:24px; height:24px;" title="Edit transaction" onclick="event.stopPropagation(); openTxModal(\'' + escapeHtml(t.id) + '\')">' + editIconSvg + '</button>'
+            + '</div>';
+        }).join('') + '</div>';
+      }
+      return '<div class="ben-exp-grp-row" onclick="toggleBenefitsExpCat(\'' + jsCat + '\')">'
+        + '<div class="ben-exp-grp-left">'
+        + '  <span class="ben-exp-grp-chev">' + (isExp ? '&#9662;' : '&#9656;') + '</span>'
+        + '  <span class="ben-exp-grp-dot" style="background:' + catCol + ';"></span>'
+        + '  <div class="ben-exp-grp-meta">'
+        + '    <div class="ben-exp-grp-title-line"><span class="ben-exp-grp-name">' + escapeHtml(g.cat) + '</span><span class="ben-exp-grp-cnt">' + g.items.length + ' item' + (g.items.length === 1 ? '' : 's') + '</span></div>'
+        + (subsPreview ? '<span class="ben-exp-grp-subs">' + escapeHtml(subsPreview) + '</span>' : '')
+        + '  </div>'
+        + '</div>'
+        + '<div class="ben-exp-grp-right">'
+        + '  <span class="ben-exp-grp-amt">' + fmt(g.total) + '</span>'
+        + '  <span class="ben-exp-grp-pct">' + pct + '%</span>'
+        + '</div>'
+        + '</div>'
+        + childrenHtml;
+    }).join('') + '</div>';
+  } else {
+    var visibleTxs = benefitsExpShowAll ? benTxs : benTxs.slice(0, 6);
+    var hiddenCnt = Math.max(0, benTxs.length - visibleTxs.length);
+    txBodyHtml = '<div class="ben-tbl-wrap"><table class="ben-tbl"><thead><tr><th>Date</th><th>Benefit</th><th>Category</th><th class="num">Amount</th><th style="width:42px;"></th></tr></thead><tbody>'
+      + visibleTxs.map(function(t){
+          var info = getBenRowCov(t);
+          var badgesHtml = info.allocs.map(function(a){
             return '<span class="badge" style="background:var(--primary-light); color:var(--primary); font-size:11px; padding:2px 8px; margin-right:4px;">' + escapeHtml(benNameMap[a.allowanceId] || 'Benefit') + '</span>';
           }).join('');
+          var catCol = typeof getCategoryColor === 'function' ? getCategoryColor(t.category || 'Other', 'expense') : '#7C3AED';
           return '<tr>'
             + '<td style="color:var(--muted); white-space:nowrap;">' + escapeHtml(formatBenefitsDateShort(t.date)) + '</td>'
             + '<td>' + badgesHtml + '</td>'
-            + '<td><strong>' + escapeHtml(t.category || 'Other') + '</strong></td>'
-            + '<td style="color:var(--muted);">' + escapeHtml(t.subCategory || '') + '</td>'
-            + '<td class="num">' + fmt(cov) + '</td>'
+            + '<td><div style="display:flex; align-items:center; gap:7px;"><span class="ben-exp-grp-dot" style="background:' + catCol + ';"></span><div><strong>' + escapeHtml(t.category || 'Other') + '</strong>' + (t.subCategory ? '<div style="font-size:11px; color:var(--muted);">' + escapeHtml(t.subCategory) + '</div>' : '') + '</div></div></td>'
+            + '<td class="num">' + fmt(info.cov) + '</td>'
+            + '<td style="text-align:right;"><button type="button" class="icon-btn icon-btn-edit" style="width:26px; height:26px;" title="Edit transaction" onclick="openTxModal(\'' + escapeHtml(t.id) + '\')">' + editIconSvg + '</button></td>'
             + '</tr>';
         }).join('')
       + '</tbody></table></div>'
-    : '<div style="padding:26px; text-align:center; color:var(--muted); font-size:12.5px;">No benefit expenses in this period.</div>';
+      + (benTxs.length > 6
+        ? '<div class="ben-exp-more-wrap"><button type="button" class="btn-ghost btn-small" onclick="benefitsExpShowAll=!benefitsExpShowAll; renderBenefitsPage()">'
+          + (benefitsExpShowAll ? 'Show Less' : ('Show All (' + hiddenCnt + ' more)'))
+          + '</button></div>'
+        : '');
+  }
 
   ws.innerHTML = kpiHtml
     + '<div class="ben-panel"><div class="ben-panel-head"><span class="ben-panel-title">Active Allowances</span></div><div>' + rowsHtml + '</div></div>'
-    + '<div class="ben-panel"><div class="ben-panel-head"><div><span class="ben-panel-title">Benefit Expenses</span><span class="ben-panel-sub">Excluded from personal expenses</span></div>'
-    + '<select class="ben-select-sm" onchange="benefitsTxFilter=this.value; renderBenefitsPage()">'
-    + '<option value="ALL"' + (benefitsTxFilter === 'ALL' ? ' selected' : '') + '>All Benefits</option>'
+    + '<div class="ben-panel"><div class="ben-panel-head">'
+    + '<div class="ben-exp-head-left">'
+    + '  <span class="ben-panel-title">Benefit Expenses</span>'
+    + (benTxs.length ? '<span class="ben-exp-summary-pill">' + fmt(totalBenExpAmt) + ' &middot; ' + benTxs.length + ' item' + (benTxs.length === 1 ? '' : 's') + '</span>' : '')
+    + '  <span class="ben-exp-info-ico" title="Excluded from personal expenses &amp; budgets">' + miniIcon('info') + '</span>'
+    + '</div>'
+    + '<div class="ben-exp-controls">'
+    + '  <div class="ben-pill-group">'
+    + '    <button type="button" class="ben-pill-btn ' + (benefitsExpView === 'grouped' ? 'active' : '') + '" onclick="benefitsExpView=\'grouped\'; renderBenefitsPage()">By Category</button>'
+    + '    <button type="button" class="ben-pill-btn ' + (benefitsExpView === 'list' ? 'active' : '') + '" onclick="benefitsExpView=\'list\'; benefitsExpShowAll=false; renderBenefitsPage()">All Entries</button>'
+    + '  </div>'
+    + (benCatList.length > 1
+      ? '<select class="ben-select-sm" onchange="benefitsExpCatFilter=this.value; benefitsExpShowAll=false; renderBenefitsPage()"><option value="ALL"' + (benefitsExpCatFilter === 'ALL' ? ' selected' : '') + '>All Categories</option>'
+        + benCatList.map(function(c){ return '<option value="' + escapeHtml(c) + '"' + (benefitsExpCatFilter === c ? ' selected' : '') + '>' + escapeHtml(c) + '</option>'; }).join('')
+        + '</select>'
+      : '')
+    + '  <select class="ben-select-sm" onchange="benefitsTxFilter=this.value; benefitsExpShowAll=false; renderBenefitsPage()">'
+    + '    <option value="ALL"' + (benefitsTxFilter === 'ALL' ? ' selected' : '') + '>All Benefits</option>'
     + getAllowanceAccounts().map(function(a){ return '<option value="' + escapeHtml(a.id) + '"' + (benefitsTxFilter === a.id ? ' selected' : '') + '>' + escapeHtml(a.name) + '</option>'; }).join('')
-    + '</select></div>' + txTableHtml + '</div>';
+    + '  </select>'
+    + '</div></div>' + txBodyHtml + '</div>';
 }
 
 function renderBenefitsReimbursementsTab(ws, periodClaims){
@@ -8206,7 +8458,7 @@ function renderBenefitsInsightsTab(ws, allStats){
 
   var maxBar = Math.max.apply(null, allStats.map(function(x){ return Math.max(x.s.effLimit, x.s.used); }).concat([1]));
 
-  // Build selected month keys
+  // Build selected month keys for Monthly Benefit History
   var selectedKeys = [];
   getBenefitsActiveYearList().forEach(function(y){
     getBenefitsActiveMonthList().forEach(function(m){
@@ -8220,47 +8472,76 @@ function renderBenefitsInsightsTab(ws, allStats){
     });
   });
 
-  // Trend months: if 1 month selected, show previous, current, next month for comparison; else up to last 6 selected months
-  var trendSource = selectedKeys.length > 1 ? selectedKeys.slice(-6) : (function(){
-    var base = selectedKeys[0] || { year: new Date().getFullYear(), month: new Date().getMonth() + 1 };
-    var out = [];
-    for(var d = -1; d <= 1; d++){
-      var dt = new Date(base.year, base.month - 1 + d, 1);
-      var yy = dt.getFullYear(), mm = dt.getMonth() + 1;
-      out.push({ year: yy, month: mm, key: yy + '-' + String(mm).padStart(2, '0'), short: shortM[mm - 1] + ' ' + yy, full: MONTH_NAMES[mm - 1] + ' ' + yy });
-    }
-    return out;
-  })();
+  // 12-month full timeline for active year (matching Dashboard Cash Flow Trend structure)
+  var activeYearsList = getBenefitsActiveYearList();
+  var trendYear = Number(activeYearsList[activeYearsList.length - 1]) || new Date().getFullYear();
+  var activeMonthsList = getBenefitsActiveMonthList();
+  var activeTrendMonth = (activeMonthsList.length === 1) ? activeMonthsList[0] : (new Date().getMonth() + 1);
 
-  var trendMonths = trendSource.map(function(m){
-    var bens = accounts.filter(function(a){ return (benefitsSpendFilter === 'ALL' || a.id === benefitsSpendFilter) && a.active !== false; });
-    var quota = bens.reduce(function(s, a){ return s + (parseFloat(a.limit) || 0); }, 0);
-    var spent = (DB.transactions || []).filter(function(t){
+  var trendPoints = [];
+  for(var mNum = 1; mNum <= 12; mNum++){
+    var monthSpent = (DB.transactions || []).filter(function(t){
       if(t.type !== 'expense' || !t.companyCovered) return false;
       var pd = parseTxDate(t.date);
-      return pd.year === m.year && pd.month === m.month;
+      return pd.year === trendYear && pd.month === mNum;
     }).reduce(function(s, t){
       var allocs = getTxBenefitAllocations(t).filter(function(al){
         return benefitsSpendFilter === 'ALL' || al.allowanceId === benefitsSpendFilter;
       });
       return s + allocs.reduce(function(sum, al){ return sum + al.amount; }, 0);
     }, 0);
-    var trTx = (DB.transactions || []).filter(function(t){
+
+    var monthTrTx = (DB.transactions || []).filter(function(t){
       if(!t.isAllowanceTransfer || !t.allowanceId) return false;
       if(benefitsSpendFilter !== 'ALL' && t.allowanceId !== benefitsSpendFilter) return false;
       var pd = parseTxDate(getTxAllowanceEffectiveDate(t));
-      return pd.year === m.year && pd.month === m.month;
+      return pd.year === trendYear && pd.month === mNum;
     }).reduce(function(s, t){ return s + (parseFloat(t.amount) || 0); }, 0);
-    var trBen = getBenefitTransfers().filter(function(tr){
+
+    var monthTrBen = getBenefitTransfers().filter(function(tr){
       if(benefitsSpendFilter !== 'ALL' && tr.fromAllowanceId !== benefitsSpendFilter) return false;
       var pd = parseTxDate(tr.date);
-      return pd.year === m.year && pd.month === m.month;
+      return pd.year === trendYear && pd.month === mNum;
     }).reduce(function(s, tr){ return s + (parseFloat(tr.amount) || 0); }, 0);
-    return { short: m.short, quota: quota, spent: spent, transferred: trTx + trBen };
-  });
-  var maxTrend = Math.max.apply(null, trendMonths.map(function(x){ return Math.max(x.quota, x.spent + x.transferred); }).concat([1]));
 
-  // Monthly Benefit History rows (defaults to current selected month, expands when multi-selected!)
+    var monthQuota = accounts.filter(function(a){
+      return benefitsSpendFilter === 'ALL' || a.id === benefitsSpendFilter;
+    }).reduce(function(s, a){
+      var accSp = (DB.transactions || []).some(function(t){
+        if(t.type !== 'expense' || !t.companyCovered) return false;
+        if(getTxAmountForAllowance(t, a.id) <= 0) return false;
+        var pd = parseTxDate(t.date);
+        return pd.year === trendYear && pd.month === mNum;
+      });
+      var accTrOut = (DB.transactions || []).some(function(t){
+        if(!t.isAllowanceTransfer || t.allowanceId !== a.id) return false;
+        var pd = parseTxDate(getTxAllowanceEffectiveDate(t));
+        return pd.year === trendYear && pd.month === mNum;
+      }) || getBenefitTransfers().some(function(tr){
+        if(tr.fromAllowanceId !== a.id) return false;
+        var pd = parseTxDate(tr.date);
+        return pd.year === trendYear && pd.month === mNum;
+      });
+      var accTrIn = getBenefitTransfers().filter(function(tr){
+        if(tr.toAllowanceId !== a.id) return false;
+        var pd = parseTxDate(tr.date);
+        return pd.year === trendYear && pd.month === mNum;
+      }).reduce(function(sumIn, tr){ return sumIn + (parseFloat(tr.amount) || 0); }, 0);
+      var qBase = getAllowanceQuotaForMonth(a, trendYear, mNum, accSp || accTrOut || accTrIn > 0);
+      return s + qBase + accTrIn;
+    }, 0);
+
+    trendPoints.push({
+      mIdx: mNum,
+      label: shortM[mNum - 1],
+      fullLabel: MONTH_NAMES[mNum - 1] + ' ' + trendYear,
+      quota: Math.round(monthQuota * 100) / 100,
+      spent: Math.round(monthSpent * 100) / 100,
+      transferred: Math.round((monthTrTx + monthTrBen) * 100) / 100
+    });
+  }
+
+  // Monthly Benefit History rows (respects actual per-month active quota — zero phantom months)
   var nowKey = new Date().getFullYear() + '-' + String(new Date().getMonth() + 1).padStart(2, '0');
   var histRows = [];
   selectedKeys.slice().reverse().forEach(function(hm){
@@ -8289,8 +8570,9 @@ function renderBenefitsInsightsTab(ws, allStats){
         return pd.year === hm.year && pd.month === hm.month;
       }).reduce(function(s, tr){ return s + (parseFloat(tr.amount) || 0); }, 0);
       var trTotal = trTx + trBen;
-      var qLimit = (parseFloat(a.limit) || 0) + trIn;
-      if(selectedKeys.length <= 6 || sp > 0 || trTotal > 0 || hm.key === nowKey){
+      var baseQuota = getAllowanceQuotaForMonth(a, hm.year, hm.month, sp > 0 || trTotal > 0 || trIn > 0);
+      var qLimit = baseQuota + trIn;
+      if(qLimit > 0 || sp > 0 || trTotal > 0 || (hm.key === nowKey && a.active !== false)){
         histRows.push({ month: hm.full, name: a.name, quota: qLimit, spent: sp, transferred: trTotal, unused: Math.max(0, qLimit - sp - trTotal) });
       }
     });
@@ -8306,13 +8588,34 @@ function renderBenefitsInsightsTab(ws, allStats){
       }).join('') + '</div>'
     : '<div style="padding:26px; text-align:center; color:var(--muted);">No benefits configured.</div>';
 
-  var trendHtml = '<div class="ben-vbar-stage" style="height:158px;">' + trendMonths.map(function(m){
-    return '<div class="ben-vbar-group"><div class="ben-vbar-sticks" style="height:106px;">'
-      + '<div class="ben-vbar-col"><span class="ben-vbar-num">' + Math.round(m.quota).toLocaleString() + '</span><div class="ben-vbar-bar" style="height:' + Math.max(8, Math.round((m.quota / maxTrend) * 84)) + 'px; background:#E2E8F0;"></div></div>'
-      + '<div class="ben-vbar-col"><span class="ben-vbar-num" style="color:var(--primary);">' + Math.round(m.spent).toLocaleString() + '</span><div class="ben-vbar-bar" style="height:' + Math.max(4, Math.round((m.spent / maxTrend) * 84)) + 'px; background:var(--primary);"></div></div>'
-      + '<div class="ben-vbar-col"><span class="ben-vbar-num" style="color:var(--teal);">' + Math.round(m.transferred).toLocaleString() + '</span><div class="ben-vbar-bar" style="height:' + Math.max(3, Math.round((m.transferred / maxTrend) * 84)) + 'px; background:var(--teal);"></div></div>'
-      + '</div><span class="ben-vbar-lbl">' + escapeHtml(m.short) + '</span></div>';
-  }).join('') + '</div>';
+  var trendPanelHtml = '<div class="ben-panel">'
+    + '<div class="ben-panel-head" style="padding:14px 18px;">'
+    + '  <div><span class="ben-panel-title">Monthly Utilization Trend</span><span class="ben-panel-sub">Monthly benefit usage (' + trendYear + ')</span></div>'
+    + '  <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap;">'
+    + '    <div class="ben-legend-inline" style="font-size:12px; font-weight:700; color:var(--ink);">'
+    + '      <span><i class="ben-dot-sm" style="width:10px; height:10px; background:#94A3B8;"></i>Quota</span>'
+    + '      <span><i class="ben-dot-sm" style="width:10px; height:10px; background:#7C3AED;"></i>Spent</span>'
+    + '      <span><i class="ben-dot-sm" style="width:10px; height:10px; background:#0D9488;"></i>Transferred</span>'
+    + '    </div>'
+    + '    <div style="display:flex; align-items:center; gap:6px;">'
+    + '      <button type="button" class="btn-ghost" id="ben-trend-nav-prev" onclick="scrollBenefitsTrend(-1)" style="width:34px; height:34px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; border:1px solid var(--line); cursor:pointer; background:var(--surface);" title="View earlier months" aria-label="Previous months"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>'
+    + '      <button type="button" class="btn-ghost" id="ben-trend-nav-next" onclick="scrollBenefitsTrend(1)" style="width:34px; height:34px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; border:1px solid var(--line); cursor:pointer; background:var(--surface);" title="View later months" aria-label="Next months"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>'
+    + '    </div>'
+    + '  </div>'
+    + '</div>'
+    + '<div class="ben-panel-body" style="padding:14px 18px 16px;">'
+    + '  <div style="position:relative; width:100%; height:240px;">'
+    + '    <div id="benefits-trend-yaxis-fixed" style="position:absolute; left:0; top:0; bottom:0; width:52px; z-index:5; pointer-events:none; background:linear-gradient(to right, var(--surface) 72%, transparent);">'
+    + '      <canvas id="benefits-trend-yaxis-canvas" style="width:100%; height:100%; display:block;"></canvas>'
+    + '    </div>'
+    + '    <div id="benefits-trend-scroll-container" style="position:relative; width:100%; height:100%; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; -ms-overflow-style:none; -webkit-overflow-scrolling:touch; padding-left:46px;">'
+    + '      <div id="benefits-trend-canvas-wrap" style="position:relative; height:100%;">'
+    + '        <canvas id="benefits-chart-trend"></canvas>'
+    + '      </div>'
+    + '    </div>'
+    + '  </div>'
+    + '</div>'
+    + '</div>';
 
   var histTableHtml = histRows.length
     ? '<div class="ben-tbl-wrap"><table class="ben-tbl"><thead><tr><th>Month</th><th>Benefit</th><th class="num">Quota</th><th class="num">Spent</th><th class="num">Transferred</th><th class="num">Unused</th></tr></thead><tbody>'
@@ -8331,13 +8634,336 @@ function renderBenefitsInsightsTab(ws, allStats){
     + '<div class="ben-legend-inline"><span><i class="ben-dot-sm" style="background:#CBD5E1;"></i>Quota</span><span><i class="ben-dot-sm" style="background:var(--teal);"></i>Used</span></div></div>'
     + '<div class="ben-panel-body" style="padding-top:10px;">' + qvuHtml + '</div></div>'
     + '</div>'
-    + '<div class="ben-panel"><div class="ben-panel-head"><span class="ben-panel-title">Monthly Utilization Trend</span>'
-    + '<div class="ben-legend-inline"><span><i class="ben-dot-sm" style="background:#CBD5E1;"></i>Quota</span><span><i class="ben-dot-sm" style="background:var(--primary);"></i>Spent</span><span><i class="ben-dot-sm" style="background:var(--teal);"></i>Transferred</span></div></div>'
-    + '<div class="ben-panel-body" style="padding-top:8px;">' + trendHtml + '</div></div>'
+    + trendPanelHtml
     + '<div class="ben-panel"><div class="ben-panel-head"><span class="ben-panel-title">Monthly Benefit History</span>'
     + '<select class="ben-select-sm" onchange="benefitsHistFilter=this.value; renderBenefitsPage()"><option value="ALL"' + (benefitsHistFilter === 'ALL' ? ' selected' : '') + '>All Benefits</option>'
     + accounts.map(function(a){ return '<option value="' + escapeHtml(a.id) + '"' + (benefitsHistFilter === a.id ? ' selected' : '') + '>' + escapeHtml(a.name) + '</option>'; }).join('')
     + '</select></div>' + histTableHtml + '</div>';
+
+  renderBenefitsTrendChart(trendPoints, activeTrendMonth, trendYear);
+}
+
+function renderBenefitsTrendChart(trendPoints, activeM, activeY){
+  var canvas = document.getElementById('benefits-chart-trend');
+  if(!canvas) return;
+  if(typeof Chart === 'undefined'){
+    window._chartBenRetries = (window._chartBenRetries || 0) + 1;
+    if(window._chartBenRetries < 20){
+      setTimeout(function(){ renderBenefitsTrendChart(trendPoints, activeM, activeY); }, 400);
+    }
+    return;
+  }
+  window._chartBenRetries = 0;
+
+  var scrollContainer = document.getElementById('benefits-trend-scroll-container');
+  var canvasWrap = document.getElementById('benefits-trend-canvas-wrap');
+  var isMobile = (typeof window !== 'undefined' && window.innerWidth < 640);
+  var colWidth = isMobile ? 86 : 108;
+  var containerW = scrollContainer ? scrollContainer.clientWidth : 700;
+  var targetTotalWidth = Math.max(containerW, trendPoints.length * colWidth);
+
+  if(canvasWrap){
+    canvasWrap.style.width = targetTotalWidth + 'px';
+    canvasWrap.style.height = '240px';
+  }
+
+  if(chartBenefitsTrend){
+    try { chartBenefitsTrend.destroy(); } catch(e){}
+    chartBenefitsTrend = null;
+  }
+
+  var isDark = document.documentElement.getAttribute('data-theme') === 'dark' || (document.body && document.body.classList.contains('dark'));
+  var axisColor = isDark ? '#CBD5E1' : '#334155';
+  var surfaceColor = themeValue('--surface') || (isDark ? '#1E293B' : '#FFFFFF');
+
+  var ctx = canvas.getContext('2d');
+  var chartHeight = canvas.clientHeight || 200;
+
+  var quotaGrad = ctx.createLinearGradient(0, 0, 0, chartHeight);
+  quotaGrad.addColorStop(0, isDark ? '#64748B' : '#CBD5E1');
+  quotaGrad.addColorStop(1, isDark ? '#475569' : '#94A3B8');
+
+  var spentGrad = ctx.createLinearGradient(0, 0, 0, chartHeight);
+  spentGrad.addColorStop(0, '#A78BFA');
+  spentGrad.addColorStop(1, '#7C3AED');
+
+  var transferGrad = ctx.createLinearGradient(0, 0, 0, chartHeight);
+  transferGrad.addColorStop(0, '#14B8A6');
+  transferGrad.addColorStop(1, '#0D9488');
+
+  var maxBarThickness = isMobile ? 18 : 22;
+
+  var datasets = [
+    {
+      label: 'Quota',
+      data: trendPoints.map(function(t){ return t.quota; }),
+      backgroundColor: quotaGrad,
+      hoverBackgroundColor: isDark ? '#64748B' : '#94A3B8',
+      borderRadius: 6,
+      borderSkipped: false,
+      maxBarThickness: maxBarThickness
+    },
+    {
+      label: 'Spent',
+      data: trendPoints.map(function(t){ return t.spent; }),
+      backgroundColor: spentGrad,
+      hoverBackgroundColor: '#7C3AED',
+      borderRadius: 6,
+      borderSkipped: false,
+      maxBarThickness: maxBarThickness
+    },
+    {
+      label: 'Transferred',
+      data: trendPoints.map(function(t){ return t.transferred; }),
+      backgroundColor: transferGrad,
+      hoverBackgroundColor: '#0D9488',
+      borderRadius: 6,
+      borderSkipped: false,
+      maxBarThickness: maxBarThickness
+    }
+  ];
+
+  var benBarHoverGlowPlugin = {
+    id: 'benBarHoverGlow',
+    afterDatasetsDraw: function(chart){
+      var active = chart.getActiveElements();
+      if(!active || !active.length) return;
+      var c = chart.ctx;
+      active.forEach(function(item){
+        var meta = chart.getDatasetMeta(item.datasetIndex);
+        if(!meta || meta.hidden) return;
+        var el = meta.data && meta.data[item.index];
+        if(!el || el.hidden) return;
+        var val = chart.data.datasets[item.datasetIndex].data[item.index];
+        if(!val || val <= 0) return;
+
+        var dsLabel = (chart.data.datasets[item.datasetIndex].label || '').toLowerCase();
+        var glowColor = 'rgba(148, 163, 184, 0.85)';
+        var glowFill = 'rgba(148, 163, 184, 0.2)';
+        if(dsLabel.includes('spent')){
+          glowColor = 'rgba(124, 58, 237, 0.92)';
+          glowFill = 'rgba(124, 58, 237, 0.22)';
+        } else if(dsLabel.includes('transfer')){
+          glowColor = 'rgba(20, 184, 166, 0.95)';
+          glowFill = 'rgba(20, 184, 166, 0.22)';
+        }
+
+        c.save();
+        var w = el.width || maxBarThickness;
+        var x = el.x - w / 2;
+        var y = Math.min(el.y, el.base);
+        var h = Math.abs(el.base - el.y);
+        c.shadowColor = glowColor;
+        c.shadowBlur = 18;
+        c.strokeStyle = glowColor;
+        c.lineWidth = 2.2;
+        c.fillStyle = glowFill;
+        c.beginPath();
+        if(c.roundRect) c.roundRect(x - 1, y - 1, w + 2, h + 1, [6, 6, 0, 0]);
+        else c.rect(x - 1, y - 1, w + 2, h + 1);
+        c.stroke();
+        c.fill();
+        c.restore();
+      });
+    }
+  };
+
+  var benTrendBarLabelsPlugin = {
+    id: 'benTrendBarLabels',
+    afterDatasetsDraw: function(chart){
+      var c = chart.ctx, chartArea = chart.chartArea;
+      if(!chartArea) return;
+      var dsCount = chart.data.datasets.length;
+      if(!dsCount) return;
+
+      var labelColors = isDark
+        ? ['#94A3B8', '#A78BFA', '#2DD4BF']
+        : ['#475569', '#6D28D9', '#0F766E'];
+
+      var labelsCount = chart.data.labels ? chart.data.labels.length : 0;
+      c.save();
+      var fontSize = isMobile ? 9.5 : 10.5;
+      c.font = '700 ' + fontSize + 'px Plus Jakarta Sans, Manrope, sans-serif';
+
+      var allBars = [];
+      for(var mIdx = 0; mIdx < labelsCount; mIdx++){
+        for(var dIdx = 0; dIdx < dsCount; dIdx++){
+          var meta = chart.getDatasetMeta(dIdx);
+          if(!meta || meta.hidden) continue;
+          var val = chart.data.datasets[dIdx].data ? chart.data.datasets[dIdx].data[mIdx] : 0;
+          var el = meta.data && meta.data[mIdx];
+          if(val && val > 0 && el){
+            var formatted = Math.round(val).toLocaleString();
+            var tw = c.measureText(formatted).width;
+            var barW = el.width || maxBarThickness;
+            allBars.push({
+              mIdx: mIdx, dIdx: dIdx, val: val, formatted: formatted, el: el,
+              barW: barW, barTop: el.y, color: labelColors[dIdx] || axisColor,
+              x: el.x, y: el.y - 7, tw: tw
+            });
+          }
+        }
+      }
+      if(!allBars.length){ c.restore(); return; }
+
+      allBars.forEach(function(b){
+        allBars.forEach(function(other){
+          if(other.mIdx !== b.mIdx || other === b) return;
+          if(other.barTop <= b.y){
+            var minClear = 7;
+            var lL = b.x - b.tw / 2, lR = b.x + b.tw / 2;
+            var oL = other.el.x - other.barW / 2, oR = other.el.x + other.barW / 2;
+            if(lL < oR + minClear && lR > oL - minClear){
+              if(b.el.x > other.el.x) b.x = Math.max(b.x, oR + minClear + b.tw / 2);
+              else b.x = Math.min(b.x, oL - minClear - b.tw / 2);
+            }
+          }
+        });
+      });
+
+      allBars.sort(function(a, b){ return a.x - b.x; });
+      var minSepY = fontSize + 7;
+      for(var pass = 0; pass < 8; pass++){
+        var collided = false;
+        for(var i = 0; i < allBars.length; i++){
+          for(var j = i + 1; j < allBars.length; j++){
+            var a = allBars[i], b = allBars[j];
+            if(Math.abs(a.x - b.x) > (a.tw / 2 + b.tw / 2 + 4)) continue;
+            if(Math.abs(a.y - b.y) < minSepY){
+              collided = true;
+              if(a.y <= b.y) a.y = b.y - minSepY;
+              else b.y = a.y - minSepY;
+            }
+          }
+        }
+        if(!collided) break;
+      }
+
+      allBars.forEach(function(b){
+        if(b.y < chartArea.top + fontSize + 4) b.y = chartArea.top + fontSize + 4;
+        c.save();
+        c.textAlign = 'center';
+        c.textBaseline = 'bottom';
+        c.lineWidth = 3.5;
+        c.strokeStyle = surfaceColor;
+        c.fillStyle = b.color;
+        c.strokeText(b.formatted, b.x, b.y);
+        c.fillText(b.formatted, b.x, b.y);
+        c.restore();
+      });
+      c.restore();
+    }
+  };
+
+  var benFixedYAxisPlugin = {
+    id: 'benFixedYAxisRenderer',
+    afterDatasetsDraw: function(chart){
+      var yCanvas = document.getElementById('benefits-trend-yaxis-canvas');
+      if(!yCanvas) return;
+      var yScale = chart.scales.y;
+      if(!yScale || !Array.isArray(yScale.ticks)) return;
+
+      var dpr = window.devicePixelRatio || 1;
+      var rect = yCanvas.getBoundingClientRect();
+      var w = Math.round(rect.width || 52);
+      var h = Math.round(rect.height || 230);
+      if(yCanvas.width !== w * dpr || yCanvas.height !== h * dpr){
+        yCanvas.width = w * dpr;
+        yCanvas.height = h * dpr;
+      }
+
+      var yCtx = yCanvas.getContext('2d');
+      yCtx.save();
+      yCtx.scale(dpr, dpr);
+      yCtx.clearRect(0, 0, w, h);
+      yCtx.font = '600 ' + (isMobile ? 10.5 : 11.5) + 'px JetBrains Mono, monospace';
+      yCtx.textAlign = 'right';
+      yCtx.textBaseline = 'middle';
+
+      yScale.ticks.forEach(function(tick){
+        var yPos = yScale.getPixelForValue(tick.value);
+        if(yPos >= chart.chartArea.top - 6 && yPos <= chart.chartArea.bottom + 6){
+          var v = tick.value;
+          var label = '';
+          if(v === 0){ label = '0'; }
+          else {
+            var abs = Math.abs(v);
+            var sign = v < 0 ? '-' : '';
+            if(abs >= 1000000) label = sign + (abs / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
+            else if(abs >= 1000) label = sign + Math.round(abs / 1000) + 'k';
+            else label = sign + abs;
+          }
+          yCtx.save();
+          yCtx.lineWidth = 3;
+          yCtx.strokeStyle = surfaceColor;
+          yCtx.strokeText(label, 42, yPos);
+          yCtx.fillStyle = axisColor;
+          yCtx.fillText(label, 42, yPos);
+          yCtx.restore();
+        }
+      });
+      yCtx.restore();
+    }
+  };
+
+  chartBenefitsTrend = new Chart(canvas, {
+    type: 'bar',
+    data: {
+      labels: trendPoints.map(function(t){ return t.label; }),
+      datasets: datasets
+    },
+    plugins: [benFixedYAxisPlugin, benBarHoverGlowPlugin, benTrendBarLabelsPlugin],
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      layout: { padding: { top: 8, bottom: 10 } },
+      categoryPercentage: 0.68,
+      barPercentage: 0.78,
+      events: ['mousemove', 'mouseout', 'click', 'touchstart', 'touchmove'],
+      interaction: { mode: 'nearest', intersect: true },
+      plugins: {
+        legend: { display: false },
+        tooltip: { enabled: false }
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          border: { display: false },
+          ticks: {
+            color: axisColor,
+            font: { family: 'Plus Jakarta Sans', size: isMobile ? 11 : 12.5, weight: '700' },
+            autoSkip: false,
+            maxRotation: 0,
+            padding: 8
+          }
+        },
+        y: {
+          grid: { display: false },
+          border: { display: false },
+          grace: '38%',
+          ticks: { display: false }
+        }
+      }
+    }
+  });
+
+  if(scrollContainer && trendPoints.length > 5){
+    var positionBenScroll = function(){
+      if(!scrollContainer) return;
+      var cw = scrollContainer.clientWidth;
+      if(!cw) return;
+      var padLeft = parseFloat(getComputedStyle(scrollContainer).paddingLeft) || 46;
+      var actualColW = targetTotalWidth / trendPoints.length;
+      var targetIdx = (activeM >= 1 && activeM <= 12) ? (activeM - 1) : (new Date().getMonth());
+      var barCenter = padLeft + (targetIdx + 0.5) * actualColW;
+      var maxScroll = Math.max(0, scrollContainer.scrollWidth - cw);
+      var focusRatio = isMobile ? 0.62 : 0.5;
+      scrollContainer.scrollLeft = Math.max(0, Math.min(maxScroll, barCenter - (cw * focusRatio)));
+    };
+    requestAnimationFrame(positionBenScroll);
+    setTimeout(positionBenScroll, 120);
+    setTimeout(positionBenScroll, 320);
+  }
 }
 
 function renderAllowancesSettings(){
@@ -8403,7 +9029,7 @@ function handleSaveAllowance(e){
     if(accE){ accE.name = name; accE.limit = limit; accE.period = period; accE.active = active; accE.startDate = startDate; accE.endDate = endDate; }
   } else {
     var newId = 'allw-' + Date.now().toString(36);
-    DB.allowanceAccounts.push({ id: newId, name: name, limit: limit, period: period, active: active, startDate: startDate, endDate: endDate });
+    DB.allowanceAccounts.push({ id: newId, name: name, limit: limit, period: period, active: active, startDate: startDate, endDate: endDate, createdAt: new Date().toISOString() });
   }
   sanitizePaymentMethods();
   saveDB(true);
@@ -25399,6 +26025,9 @@ window.addEventListener('resize', () => {
   }
   if (currentPage === 'dashboard' && chartDashboardTrend) {
     chartDashboardTrend.resize();
+  }
+  if (currentPage === 'benefits' && chartBenefitsTrend) {
+    chartBenefitsTrend.resize();
   }
   if (!document.getElementById('landing-page').classList.contains('hidden') && chartHeroPreview) {
     chartHeroPreview.resize();
