@@ -3675,6 +3675,22 @@ table.inv-tbl .num { text-align:right; font-family:var(--font-mono); font-varian
         </div>
       </div>
 
+      <!-- Optional Multi-Subcategory Itemized Breakdown (Shown directly below Subcategory when 2+ subcategories checked) -->
+      <div id="tx-subcat-itemized-wrap" class="hidden" style="margin-bottom:8px; background:var(--surface-2); border:1px solid var(--line); border-radius:9px; padding:8px 10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; padding-bottom:5px; border-bottom:1px solid var(--line-soft);">
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span style="font-size:12px; font-weight:700; color:var(--ink);">Itemized Breakdown</span>
+            <span class="badge badge-off" style="font-size:10px; padding:1px 5px; font-weight:500;">Optional</span>
+          </div>
+          <button type="button" class="excel-filter-text-btn" style="font-size:11px;" onclick="clearTxSubcatItemizedAmounts()" title="Clear all itemized amounts">Clear All</button>
+        </div>
+        <div id="tx-subcat-itemized-fields" style="display:flex; flex-direction:column; gap:5px;"></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:7px; padding-top:6px; border-top:1px dashed var(--line-soft); gap:8px;">
+          <span style="font-size:11.5px; font-weight:600; color:var(--teal);" id="tx-subcat-itemized-total-label">Itemized Total: PKR 0</span>
+          <span style="font-size:11px; color:var(--muted);" id="tx-subcat-itemized-sync-hint">Auto-syncs to Amount</span>
+        </div>
+      </div>
+
       <!-- Investment Action & Holding Fields (Shown only when txType === 'investment') -->
       <div id="tx-inv-fields-wrap" class="hidden" style="margin-bottom:8px;">
         <div class="inv-seg-2" style="margin-bottom:8px;">
@@ -3830,25 +3846,9 @@ table.inv-tbl .num { text-align:right; font-family:var(--font-mono); font-varian
       </div>
 
       <!-- Row 5: Note (Optional, Compact) -->
-      <div style="margin-bottom:8px;">
+      <div style="margin-bottom:10px;">
         <label class="field-label" style="margin-bottom:3px;">Note (Optional)</label>
         <input type="text" id="tx-description" placeholder="" class="field-input" style="padding:6px 10px;">
-      </div>
-
-      <!-- Row 6: Itemized Breakdown Container (Collapsible & Compact) -->
-      <div id="tx-subcat-itemized-wrap" class="hidden" style="margin-bottom:10px; background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:10px; box-shadow:0 1px 3px rgba(0,0,0,0.03);">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; padding-bottom:4px; border-bottom:1px solid var(--line-soft);">
-          <div style="display:flex; align-items:center; gap:6px;">
-            <span style="font-size:12px; font-weight:700; color:var(--ink);">Itemized Breakdown</span>
-            <span class="badge badge-off" style="font-size:10px; padding:1px 5px; font-weight:500;">Optional</span>
-          </div>
-          <button type="button" class="excel-filter-text-btn" style="font-size:11px;" onclick="clearTxSubcatItemizedAmounts()" title="Clear all itemized amounts">Clear All</button>
-        </div>
-        <div id="tx-subcat-itemized-fields" style="display:flex; flex-direction:column; gap:6px;"></div>
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; padding-top:6px; border-top:1px dashed var(--line-soft);">
-          <span style="font-size:11.5px; font-weight:600; color:var(--teal);" id="tx-subcat-itemized-total-label">Itemized Total: PKR 0</span>
-          <span style="font-size:11px; color:var(--muted); font-style:italic;">(Auto-synced)</span>
-        </div>
       </div>
 
       <button type="submit" id="tx-modal-submit" class="btn-primary" style="width:100%; padding:9px; font-size:14px; border-radius:8px;">Save Transaction</button>
@@ -9658,6 +9658,70 @@ function getTransactionPersonalAmount(t){
   return Math.max(0, (parseFloat(t.amount) || 0) - cov);
 }
 
+function getTxSubcategoryShares(t){
+  const shares = {};
+  if(!t || t.type !== 'expense') return shares;
+  const personalAmt = getTransactionPersonalAmount(t);
+  if(personalAmt <= 0 || !t.subCategory) return shares;
+  const parts = String(t.subCategory).split(',').map(s => s.trim()).filter(Boolean);
+  if(!parts.length) return shares;
+
+  if(parts.length === 1){
+    shares[parts[0]] = personalAmt;
+    return shares;
+  }
+
+  if(t.subCategoryBreakdown && typeof t.subCategoryBreakdown === 'object'){
+    const rawMap = {};
+    Object.entries(t.subCategoryBreakdown).forEach(([k, v]) => {
+      const cleanK = String(k || '').trim().toLowerCase();
+      const num = parseFloat(v);
+      if(cleanK && !isNaN(num) && num > 0){
+        rawMap[cleanK] = (rawMap[cleanK] || 0) + num;
+      }
+    });
+
+    const assigned = [];
+    const unassigned = [];
+    let itemizedSum = 0;
+    parts.forEach(sub => {
+      const v = rawMap[sub.toLowerCase()] || 0;
+      if(v > 0){
+        assigned.push({ sub, val: v });
+        itemizedSum += v;
+      } else {
+        unassigned.push(sub);
+      }
+    });
+
+    if(itemizedSum > 0){
+      const rawBill = Math.max(parseFloat(t.amount) || 0, itemizedSum);
+      const rawShares = {};
+      assigned.forEach(item => {
+        rawShares[item.sub] = (rawShares[item.sub] || 0) + item.val;
+      });
+      if(unassigned.length > 0 && rawBill > itemizedSum){
+        const remPerSub = (rawBill - itemizedSum) / unassigned.length;
+        unassigned.forEach(sub => {
+          rawShares[sub] = (rawShares[sub] || 0) + remPerSub;
+        });
+      }
+      const rawTotal = Object.values(rawShares).reduce((s, v) => s + v, 0);
+      const scale = rawTotal > 0 ? (personalAmt / rawTotal) : 0;
+      Object.entries(rawShares).forEach(([sub, v]) => {
+        shares[sub] = Math.round(v * scale * 100) / 100;
+      });
+      return shares;
+    }
+  }
+
+  const perSub = personalAmt / parts.length;
+  parts.forEach(sub => {
+    shares[sub] = (shares[sub] || 0) + Math.round(perSub * 100) / 100;
+  });
+  return shares;
+}
+
 function sumByType(txs, type){
   if(type === 'expense'){
     return txs.filter(t => t.type === type).reduce((s, t) => s + getTransactionPersonalAmount(t), 0);
@@ -9701,23 +9765,18 @@ function spentFor(txs, month, year, category, subCategory){
     }
     return true;
   }).reduce((s,t)=>{
-    if(subCategory && t.subCategoryBreakdown && typeof t.subCategoryBreakdown === 'object'){
-      const budgetedSubs = subCategory.split(',').map(s => s.trim().toLowerCase());
+    if(subCategory){
+      const shares = getTxSubcategoryShares(t);
+      const budgetedSubs = subCategory.split(',').map(x => x.trim().toLowerCase());
       let matchedAmt = 0;
       let hasMatch = false;
-      Object.entries(t.subCategoryBreakdown).forEach(([k, v]) => {
+      Object.entries(shares).forEach(([k, v]) => {
         if(budgetedSubs.includes(k.trim().toLowerCase())){
-          matchedAmt += (parseFloat(v) || 0);
+          matchedAmt += v;
           hasMatch = true;
         }
       });
-      if(hasMatch){
-        if(t.companyCovered && t.amount > 0){
-          const personal = getTransactionPersonalAmount(t);
-          return s + (matchedAmt * (personal / t.amount));
-        }
-        return s + matchedAmt;
-      }
+      if(hasMatch) return s + matchedAmt;
     }
     return s + getTransactionPersonalAmount(t);
   }, 0);
@@ -10189,17 +10248,17 @@ function reportCategoryRows(month, year, customTxs, customBudgets){
     const actual = catExpenses.reduce((s, t) => s + getTransactionPersonalAmount(t), 0);
     const budget = effectiveCatBudget[category] || 0;
 
-    // Group subcategory spend without double-counting multi-tag bills (keep combined label intact so sub-rows reconcile 100% to parent actual)
+    // Group subcategory spend using exact itemized breakdown (reconciles 100% to parent actual)
     const subSpendMap = new Map();
     const subCountMap = new Map();
     catExpenses.forEach(t => {
-      const pAmt = getTransactionPersonalAmount(t);
-      if(pAmt <= 0 || !t.subCategory) return;
-      const parts = t.subCategory.split(',').map(s => s.trim()).filter(Boolean);
-      if(!parts.length) return;
-      const key = parts.join(', ');
-      subSpendMap.set(key, (subSpendMap.get(key) || 0) + pAmt);
-      subCountMap.set(key, (subCountMap.get(key) || 0) + 1);
+      const shares = typeof getTxSubcategoryShares === 'function' ? getTxSubcategoryShares(t) : {};
+      Object.entries(shares).forEach(([subName, val]) => {
+        if(val > 0){
+          subSpendMap.set(subName, (subSpendMap.get(subName) || 0) + val);
+          subCountMap.set(subName, (subCountMap.get(subName) || 0) + 1);
+        }
+      });
     });
 
     const subBudgetMap = new Map();
@@ -10273,13 +10332,12 @@ function getReportAggregate(yearChoice, monthSet){
       if(pAmt > 0){
         expByCat[cat] = (expByCat[cat] || 0) + pAmt;
         if(!subByCat[cat]) subByCat[cat] = {};
-        if(t.subCategory){
-          const parts = t.subCategory.split(',').map(s => s.trim()).filter(Boolean);
-          const splitAmt = parts.length > 1 ? (pAmt / parts.length) : pAmt;
-          parts.forEach(sub => {
-            subByCat[cat][sub] = (subByCat[cat][sub] || 0) + splitAmt;
-          });
-        }
+        const shares = typeof getTxSubcategoryShares === 'function' ? getTxSubcategoryShares(t) : {};
+        Object.entries(shares).forEach(([sub, shareAmt]) => {
+          if(shareAmt > 0){
+            subByCat[cat][sub] = (subByCat[cat][sub] || 0) + shareAmt;
+          }
+        });
       }
       if(t.isReimbursable){
         const cl = parseFloat(t.claimableAmount !== undefined && t.claimableAmount !== null && t.claimableAmount !== '' ? t.claimableAmount : t.amount) || 0;
@@ -10328,16 +10386,43 @@ function getReportAggregate(yearChoice, monthSet){
     return b.actual - a.actual;
   });
 
+  const topSubcategories = [];
+  Object.entries(subByCat).forEach(([cat, subsObj]) => {
+    Object.entries(subsObj || {}).forEach(([sub, amt]) => {
+      if(amt > 0){
+        topSubcategories.push({
+          category: cat,
+          subCategory: sub,
+          amount: amt,
+          share: expense > 0 ? Math.round((amt / expense) * 1000) / 10 : 0
+        });
+      }
+    });
+  });
+  topSubcategories.sort((a, b) => b.amount - a.amount);
+
   const net = income - expense;
   const savingsRate = income > 0 ? Math.round((Math.max(0, net) / income) * 1000) / 10 : 0;
   return {
     periodLabel: formatReportPeriodLabel(yearChoice, monthSet),
     periodTxs, periodBudgets,
     income, expense, net, savings, savingsRate,
-    incomeBySource, expByCat, subByCat,
+    incomeBySource, expByCat, subByCat, topSubcategories,
     budgetTotal, budgetRows,
     claimable, recovered, pending
   };
+}
+
+function openReportSubcategoryAnalysis(cat, sub){
+  reportCatName = cat || '';
+  reportCatSub = sub || 'ALL';
+  reportBudgetMode = 'category';
+  if(reportSelYear !== 'ALL'){
+    reportCatYear = Number(reportSelYear) || new Date().getFullYear();
+  }
+  setReportTab('budgets');
+  const ws = document.getElementById('report-workspace');
+  if(ws) ws.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function renderRepKpiCard({ label, amount, badge, tone = 'neu', accent = 'primary', icon = 'wallet', onclick = '' }){
@@ -10734,7 +10819,8 @@ function renderReportCashFlowTab(ws, agg){
                 <div class="rep-cf-sublist" onclick="event.stopPropagation()">
                   ${subs.map(([sName, sVal]) => {
                     const sPct = amt > 0 ? Math.round((sVal / amt) * 100) : 0;
-                    return `<div class="rep-cf-subrow"><span>${escapeHtml(sName)}</span><span>${fmt(sVal)} <span class="muted" style="font-weight:400;">(${sPct}%)</span></span></div>`;
+                    const safeSub = sName.replace(/'/g, "\\'");
+                    return `<div class="rep-cf-subrow" style="cursor:pointer;" onclick="openReportSubcategoryAnalysis('${safeCat}','${safeSub}')" title="View ${escapeHtml(sName)} trend"><span>${escapeHtml(sName)}</span><span>${fmt(sVal)} <span class="muted" style="font-weight:400;">(${sPct}%)</span></span></div>`;
                   }).join('')}
                 </div>
               ` : ''}
@@ -10743,6 +10829,35 @@ function renderReportCashFlowTab(ws, agg){
         }).join('') : `<p class="muted text-xs" style="margin:24px 0; text-align:center;">No expenses logged for this period.</p>`}
       </div>
     </div>
+
+    ${(agg.topSubcategories && agg.topSubcategories.length) ? `
+      <div class="rep-card" style="margin-top:18px;">
+        <div class="rep-card-head">
+          <div><h2 class="rep-card-title">Top Spending Subcategories</h2><p class="rep-card-sub">Highest individual spending sources &middot; ${escapeHtml(agg.periodLabel)}</p></div>
+          <button type="button" class="btn-ghost btn-small" onclick="setReportBudgetMode('category'); setReportTab('budgets');">Category Analysis</button>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:10px 22px;">
+          ${agg.topSubcategories.slice(0, 8).map((item, idx) => {
+            const safeCat = item.category.replace(/'/g, "\\'");
+            const safeSub = item.subCategory.replace(/'/g, "\\'");
+            const barPct = agg.topSubcategories[0].amount > 0 ? Math.min(100, Math.round((item.amount / agg.topSubcategories[0].amount) * 100)) : 0;
+            return `
+              <div class="rep-row-item clickable" style="border-bottom:1px solid var(--line-soft); padding:8px 0;" onclick="openReportSubcategoryAnalysis('${safeCat}','${safeSub}')">
+                <div style="display:flex; justify-content:space-between; align-items:center; font-size:12.5px; gap:8px;">
+                  <div style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                    <span class="muted" style="font-size:11px; font-weight:700; margin-right:5px;">#${idx + 1}</span>
+                    <strong>${escapeHtml(item.subCategory)}</strong>
+                    <span class="muted" style="font-size:11px;"> &middot; ${escapeHtml(item.category)}</span>
+                  </div>
+                  <span class="figure" style="font-weight:600; white-space:nowrap;">${fmt(item.amount)} <span class="muted" style="font-weight:400;">(${item.share}%)</span></span>
+                </div>
+                <div class="rep-progress-track"><div class="rep-progress-fill" style="width:${barPct}%; background:${getCategoryColor(item.category, 'expense')};"></div></div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    ` : ''}
   `;
 }
 
@@ -10753,23 +10868,31 @@ function toggleReportCrossExpandCat(cat){ if(reportCrossExpandedCats.has(cat)) r
 
 function getReportCategoryMonthlySeries(category, subFilter, yearNum){
   const byMonth = Array.from({ length: 12 }, (_, idx) => ({ m: idx + 1, total: 0, subs: {} }));
+  const subFilterLow = (subFilter && subFilter !== 'ALL') ? String(subFilter).trim().toLowerCase() : null;
   (DB.transactions || []).forEach(t => {
     if(!t || t.type !== 'expense' || t.category !== category) return;
     const pd = parseTxDate(t.date);
     if(pd.year !== Number(yearNum) || !pd.month) return;
-    const amt = Number(t.amount) || 0;
-    const parts = (t.subCategory || '').split(',').map(s => s.trim()).filter(Boolean);
-    if(subFilter && subFilter !== 'ALL'){
-      if(!parts.includes(subFilter)) return;
-      const contrib = parts.length > 1 ? (amt / parts.length) : amt;
-      byMonth[pd.month - 1].total += contrib;
-      byMonth[pd.month - 1].subs[subFilter] = (byMonth[pd.month - 1].subs[subFilter] || 0) + contrib;
+    const pAmt = getTransactionPersonalAmount(t);
+    if(pAmt <= 0) return;
+    const shares = typeof getTxSubcategoryShares === 'function' ? getTxSubcategoryShares(t) : {};
+    const shareEntries = Object.entries(shares);
+
+    if(subFilterLow){
+      let matchedVal = 0;
+      shareEntries.forEach(([sName, val]) => {
+        if(sName.trim().toLowerCase() === subFilterLow) matchedVal += val;
+      });
+      if(matchedVal <= 0) return;
+      byMonth[pd.month - 1].total += matchedVal;
+      byMonth[pd.month - 1].subs[subFilter] = (byMonth[pd.month - 1].subs[subFilter] || 0) + matchedVal;
     } else {
-      byMonth[pd.month - 1].total += amt;
-      if(parts.length){
-        const key = parts.join(', ');
-        byMonth[pd.month - 1].subs[key] = (byMonth[pd.month - 1].subs[key] || 0) + amt;
-      }
+      byMonth[pd.month - 1].total += pAmt;
+      shareEntries.forEach(([sName, val]) => {
+        if(val > 0){
+          byMonth[pd.month - 1].subs[sName] = (byMonth[pd.month - 1].subs[sName] || 0) + val;
+        }
+      });
     }
   });
   return byMonth;
@@ -11039,7 +11162,8 @@ function renderReportBudgetsTab(ws, agg){
     const lifeCatTotals = {};
     (DB.transactions || []).forEach(t => {
       if(t && t.type === 'expense' && t.category){
-        lifeCatTotals[t.category] = (lifeCatTotals[t.category] || 0) + (Number(t.amount) || 0);
+        const pAmt = getTransactionPersonalAmount(t);
+        if(pAmt > 0) lifeCatTotals[t.category] = (lifeCatTotals[t.category] || 0) + pAmt;
       }
     });
     const allCatsList = Object.keys(lifeCatTotals).sort((a, b) => (agg.expByCat[b] || 0) - (agg.expByCat[a] || 0) || (lifeCatTotals[b] - lifeCatTotals[a]));
@@ -11048,12 +11172,13 @@ function renderReportBudgetsTab(ws, agg){
       reportCatSub = 'ALL';
     }
 
-    // Subcategories strictly scoped to the selected category only
+    // Subcategories strictly scoped to the selected category using exact itemized shares
     const subTotalsForCat = {};
     (DB.transactions || []).forEach(t => {
       if(t && t.type === 'expense' && t.category === reportCatName && t.subCategory){
-        t.subCategory.split(',').map(s => s.trim()).filter(Boolean).forEach(sub => {
-          subTotalsForCat[sub] = (subTotalsForCat[sub] || 0) + (Number(t.amount) || 0);
+        const shares = typeof getTxSubcategoryShares === 'function' ? getTxSubcategoryShares(t) : {};
+        Object.entries(shares).forEach(([sub, val]) => {
+          if(val > 0) subTotalsForCat[sub] = (subTotalsForCat[sub] || 0) + val;
         });
       }
     });
@@ -11106,6 +11231,17 @@ function renderReportBudgetsTab(ws, agg){
       const avgSpend = activeMonths.length ? Math.round(yrTotal / activeMonths.length) : 0;
       const peak = activeMonths.slice().sort((a, b) => b.total - a.total)[0] || null;
       const maxVal = Math.max(...activeMonths.map(x => x.total), 1);
+
+      // Ranked subcategory breakdown for the selected category & year (when All Subcategories is active)
+      const yrSubTotals = {};
+      if(reportCatSub === 'ALL'){
+        seriesAll.forEach(pt => {
+          Object.entries(pt.subs || {}).forEach(([sName, sVal]) => {
+            if(sVal > 0) yrSubTotals[sName] = (yrSubTotals[sName] || 0) + sVal;
+          });
+        });
+      }
+      const rankedYrSubs = Object.entries(yrSubTotals).sort((a, b) => b[1] - a[1]);
 
       ws.innerHTML = `
         ${headerModes}
@@ -11187,6 +11323,32 @@ function renderReportBudgetsTab(ws, agg){
             ` : `<p class="muted text-xs" style="margin:28px 0; text-align:center;">No monthly records for ${reportCatYear}.</p>`}
           </div>
         </div>
+
+        ${(reportCatSub === 'ALL' && rankedYrSubs.length) ? `
+          <div class="rep-card" style="margin-top:18px;">
+            <div class="rep-card-head">
+              <div><h2 class="rep-card-title">Subcategory Breakdown &middot; ${escapeHtml(reportCatName)}</h2><p class="rep-card-sub">Ranked highest to lowest in ${reportCatYear} (click any subcategory to filter trend)</p></div>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:10px 22px;">
+              ${rankedYrSubs.map(([sName, sVal], idx) => {
+                const sPct = yrTotal > 0 ? Math.round((sVal / yrTotal) * 100) : 0;
+                const safeSub = sName.replace(/'/g, "\\'");
+                return `
+                  <div class="rep-row-item clickable" style="border-bottom:1px solid var(--line-soft); padding:8px 0;" onclick="reportCatSub='${safeSub}'; renderReports();">
+                    <div style="display:flex; justify-content:space-between; align-items:center; font-size:12.5px; gap:8px;">
+                      <div style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                        <span class="muted" style="font-size:11px; font-weight:700; margin-right:5px;">#${idx + 1}</span>
+                        <strong>${escapeHtml(sName)}</strong>
+                      </div>
+                      <span class="figure" style="font-weight:600; white-space:nowrap;">${fmt(sVal)} <span class="muted" style="font-weight:400;">(${sPct}%)</span></span>
+                    </div>
+                    <div class="rep-progress-track"><div class="rep-progress-fill" style="width:${sPct}%; background:${getCategoryColor(reportCatName, 'expense')};"></div></div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        ` : ''}
       `;
     } else {
       const serA = getReportCategoryMonthlySeries(reportCatName, reportCatSub, reportCatYearA);
@@ -13066,18 +13228,47 @@ function filterTransactionsByDashboardNav(txList){
     const activeCats = (dashSelectedCategories !== null && Array.isArray(dashSelectedCategories))
       ? dashSelectedCategories
       : allCats;
-    return txList.filter(t => {
-      if(t.type !== 'expense') return false;
-      if(!activeCats.includes(t.category)) return false;
-      if(dashSelectedSubcategories !== null && Array.isArray(dashSelectedSubcategories)){
-        const allSubs = getExcelOptions('dash-subcategory').map(o => o.value);
-        if(dashSelectedSubcategories.length < allSubs.length){
-          const tSubs = t.subCategory ? t.subCategory.split(',').map(s => s.trim()) : [];
-          if(!tSubs.some(s => dashSelectedSubcategories.includes(s))) return false;
+    const hasSubFilter = (dashSelectedSubcategories !== null && Array.isArray(dashSelectedSubcategories));
+    const allSubs = hasSubFilter ? getExcelOptions('dash-subcategory').map(o => o.value) : [];
+    const isSubSubset = hasSubFilter && dashSelectedSubcategories.length < allSubs.length;
+    const subSetLow = isSubSubset ? new Set(dashSelectedSubcategories.map(s => String(s).trim().toLowerCase())) : null;
+
+    const out = [];
+    txList.forEach(t => {
+      if(t.type !== 'expense') return;
+      if(!activeCats.includes(t.category)) return;
+      if(isSubSubset){
+        const tSubs = t.subCategory ? t.subCategory.split(',').map(s => s.trim()).filter(Boolean) : [];
+        const matchedSubs = tSubs.filter(s => subSetLow.has(s.toLowerCase()));
+        if(!matchedSubs.length) return;
+        // If multi-subcategory bill is partially matched, project exact itemized share without mutating DB
+        if(tSubs.length > 1 && matchedSubs.length < tSubs.length && typeof getTxSubcategoryShares === 'function'){
+          const shares = getTxSubcategoryShares(t);
+          let matchedAmt = 0;
+          const filteredBreakdown = {};
+          Object.entries(shares).forEach(([k, v]) => {
+            if(subSetLow.has(k.trim().toLowerCase()) && v > 0){
+              matchedAmt += v;
+              filteredBreakdown[k] = v;
+            }
+          });
+          if(matchedAmt > 0){
+            out.push({
+              ...t,
+              amount: Math.round(matchedAmt * 100) / 100,
+              companyCovered: false,
+              companyCoveredAmount: 0,
+              personalShare: Math.round(matchedAmt * 100) / 100,
+              subCategory: matchedSubs.join(', '),
+              subCategoryBreakdown: filteredBreakdown
+            });
+          }
+          return;
         }
       }
-      return true;
+      out.push(t);
     });
+    return out;
   }
   if(dashTypeFilter === 'savings'){
     const allGoals = getExcelOptions('dash-goal').map(o => o.value);
@@ -13316,7 +13507,7 @@ function hideDashVbarTip(){
 if(!window._dashBudgetTipDismissBound){
   window._dashBudgetTipDismissBound = true;
   document.addEventListener('click', e => {
-    if(_activeBudgetTipCol && !e.target.closest('#dash-budget-bars .dash-vbar-col')){
+    if(_activeBudgetTipCol && !e.target.closest('#dash-budget-bars .dash-vbar-col') && !e.target.closest('#dash-top-exp-bars .dash-vbar-col')){
       hideDashVbarTip();
     }
   });
@@ -13407,6 +13598,19 @@ function renderDashboardTopExpenses(periodTxs, totals){
     { grad: 'linear-gradient(180deg, #14B8A6 0%, #0D9488 100%)', glow: 'rgba(20, 184, 166, 0.55)', ring: 'rgba(20, 184, 166, 0.92)' },
     { grad: 'linear-gradient(180deg, #60A5FA 0%, #2563EB 100%)', glow: 'rgba(37, 99, 235, 0.52)', ring: 'rgba(37, 99, 235, 0.90)' }
   ];
+  // Build itemized subcategory breakdown per category for hover/click tooltip
+  const catSubMap = {};
+  (periodTxs || []).forEach(t => {
+    if(!t || t.type !== 'expense' || !t.category) return;
+    const shares = typeof getTxSubcategoryShares === 'function' ? getTxSubcategoryShares(t) : {};
+    Object.entries(shares).forEach(([sub, amt]) => {
+      if(amt > 0){
+        if(!catSubMap[t.category]) catSubMap[t.category] = {};
+        catSubMap[t.category][sub] = (catSubMap[t.category][sub] || 0) + amt;
+      }
+    });
+  });
+
   const maxAmt = Math.max(...categories.map(c => Number(c.amount) || 0), 1);
   const maxBarPx = 114;
   container.innerHTML = `
@@ -13420,8 +13624,17 @@ function renderDashboardTopExpenses(periodTxs, totals){
           ${categories.map((cat, idx) => {
             const barPx = Math.max(12, Math.round(((Number(cat.amount) || 0) / maxAmt) * maxBarPx));
             const style = palette[idx % palette.length];
+            const sharePct = totalExpense > 0 ? Math.round(((Number(cat.amount) || 0) / totalExpense) * 100) : 0;
+            const topSubs = Object.entries(catSubMap[cat.category] || {}).sort((a, b) => b[1] - a[1]).slice(0, 4);
+            const subRowsHtml = topSubs.length
+              ? topSubs.map(([sName, sVal]) => `<div class="dash-btip-row"><span class="dash-btip-lbl">${escapeHtml(sName)}</span><span class="dash-btip-num">${fmt(sVal)}</span></div>`).join('')
+              : `<div class="dash-btip-row"><span class="dash-btip-lbl">Total</span><span class="dash-btip-num">${fmt(cat.amount)}</span></div>`;
+            const tipHtml = `
+              <div class="dash-btip-status" style="background:var(--rose-light); color:var(--rose);">${escapeHtml(cat.category)} &middot; ${sharePct}%</div>
+              ${subRowsHtml}
+            `;
             return `
-              <div class="dash-vbar-col">
+              <div class="dash-vbar-col" data-budget-tip="${escapeHtml(tipHtml)}">
                 <div class="dash-vbar-plot">
                   <span class="dash-vbar-val" style="color:var(--ink);">${fmtPlainNum(cat.amount)}</span>
                   <div class="dash-vbar-bar" style="height:${barPx}px; background:${style.grad}; --bar-glow:${style.glow}; --bar-ring:${style.ring};"></div>
@@ -13436,6 +13649,7 @@ function renderDashboardTopExpenses(periodTxs, totals){
   `;
   fitDashVbars('dash-top-exp-stage');
   requestAnimationFrame(() => fitDashVbars('dash-top-exp-stage'));
+  bindDashBudgetHoverTips(document.getElementById('dash-top-exp-bars'));
 }
 
 function renderDashboardBudgetSummary(period, totals){
@@ -14852,6 +15066,13 @@ function renderTransactions(){
           subcatContent = `<span class="badge-subcat-none" title="Subcategory '${escapeHtml(t.subCategory)}' was deleted"><span class="rect-sign-red"></span>${escapeHtml(t.subCategory)} <span style="font-size:9.5px; opacity:0.85;">(Deleted)</span></span>`;
         } else {
           subcatContent = escapeHtml(t.subCategory);
+          if(t.subCategoryBreakdown && typeof t.subCategoryBreakdown === 'object'){
+            const bEntries = Object.entries(t.subCategoryBreakdown).filter(([, v]) => (parseFloat(v) || 0) > 0);
+            if(bEntries.length > 0){
+              const tipTxt = bEntries.map(([k, v]) => `${k}: ${fmt(v)}`).join(' · ');
+              subcatContent = `<span title="${escapeHtml(tipTxt)}">${escapeHtml(t.subCategory)}</span><div style="font-size:10.5px; color:var(--muted-2); line-height:1.25; margin-top:2px;">${escapeHtml(tipTxt)}</div>`;
+            }
+          }
         }
       } else if(t.type === 'savings'){
         const savingInText = t.savingIn || 'Bank Account';
@@ -15478,46 +15699,70 @@ function onTxSavingsGoalSelectChange(){
 /* --- Optional Multi-Subcategory Itemization Engine --- */
 function renderTxModalSubcatItemizedFields(existingBreakdown = null){
   const wrap = document.getElementById('tx-subcat-itemized-wrap');
-  const list = document.getElementById('tx-subcat-itemized-list');
-  const totalNote = document.getElementById('tx-subcat-itemized-total-note');
+  const list = document.getElementById('tx-subcat-itemized-fields') || document.getElementById('tx-subcat-itemized-list');
+  const totalLbl = document.getElementById('tx-subcat-itemized-total-label');
+  const syncHint = document.getElementById('tx-subcat-itemized-sync-hint');
   if(!wrap || !list) return;
 
-  if(!selectedModalSubcategories || selectedModalSubcategories.length <= 1){
+  if(txType !== 'expense' || !selectedModalSubcategories || selectedModalSubcategories.length <= 1){
     wrap.classList.add('hidden');
     list.innerHTML = '';
-    if(totalNote) totalNote.textContent = '';
+    if(totalLbl) totalLbl.textContent = 'Itemized Total: ' + fmt(0);
+    if(syncHint) syncHint.textContent = 'Auto-syncs to Amount';
     return;
+  }
+
+  // Snapshot already-typed values before re-rendering so adding/removing a 3rd subcategory never erases existing entries
+  const preservedMap = {};
+  if(!existingBreakdown){
+    list.querySelectorAll('.tx-subcat-amount-input').forEach(inp => {
+      const k = inp.getAttribute('data-subcat');
+      if(k && String(inp.value || '').trim() !== ''){
+        preservedMap[k] = inp.value;
+      }
+    });
+  }
+  const sourceMap = existingBreakdown || preservedMap;
+
+  // Build case-insensitive lookup for existing saved breakdown
+  const sourceCi = {};
+  if(sourceMap && typeof sourceMap === 'object'){
+    Object.entries(sourceMap).forEach(([k, v]) => {
+      sourceCi[String(k).trim().toLowerCase()] = v;
+    });
   }
 
   wrap.classList.remove('hidden');
   let html = '';
   selectedModalSubcategories.forEach(sub => {
     let preVal = '';
-    if(existingBreakdown && existingBreakdown[sub] !== undefined){
-      preVal = existingBreakdown[sub];
+    if(sourceMap && sourceMap[sub] !== undefined && sourceMap[sub] !== ''){
+      preVal = sourceMap[sub];
+    } else if(sourceCi[String(sub).trim().toLowerCase()] !== undefined && sourceCi[String(sub).trim().toLowerCase()] !== ''){
+      preVal = sourceCi[String(sub).trim().toLowerCase()];
     }
     const valEscaped = escapeHtml(sub);
     const subJsEscaped = String(sub).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
     html += `
-      <div class="tx-subcat-item-row" style="display:flex; justify-content:space-between; align-items:center; gap:8px; background:var(--surface-2); padding:6px 10px; border-radius:7px; border:1px solid var(--line-soft); transition:background 0.15s ease;">
+      <div class="tx-subcat-item-row" style="display:flex; justify-content:space-between; align-items:center; gap:8px; background:var(--surface); padding:5px 8px; border-radius:7px; border:1px solid var(--line-soft);">
         <div style="display:flex; align-items:center; gap:6px; flex:1; min-width:0;">
           <span style="width:6px; height:6px; border-radius:50%; background:var(--primary); flex-shrink:0;"></span>
-          <span style="font-size:12.5px; font-weight:600; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${valEscaped}">${valEscaped}</span>
+          <span style="font-size:12px; font-weight:600; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${valEscaped}">${valEscaped}</span>
         </div>
-        <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+        <div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
           <div style="position:relative; display:flex; align-items:center;">
-            <span style="position:absolute; left:8px; font-size:11px; color:var(--muted); font-family:var(--font-mono); pointer-events:none;">${currencySymbol()}</span>
-            <input type="text" inputmode="decimal" placeholder="0.00" class="field-input figure tx-subcat-amount-input" data-subcat="${valEscaped}" value="${preVal !== '' ? preVal : ''}" style="width:115px; height:28px; font-size:12px; padding:2px 8px 2px 34px; text-align:right;" onblur="evaluateTxAmountInput(this); onTxSubcatItemizedAmountChange();" oninput="onTxSubcatItemizedAmountChange()">
+            <span style="position:absolute; left:8px; font-size:10.5px; color:var(--muted); font-family:var(--font-mono); pointer-events:none;">${currencySymbol()}</span>
+            <input type="text" inputmode="decimal" placeholder="0" class="field-input figure tx-subcat-amount-input" data-subcat="${valEscaped}" value="${preVal !== '' ? escapeHtml(String(preVal)) : ''}" style="width:112px; height:29px; font-size:12px; padding:2px 8px 2px 34px; text-align:right;" onblur="if(String(this.value||'').trim()!==''){ evaluateTxAmountInput(this); } onTxSubcatItemizedAmountChange();" oninput="onTxSubcatItemizedAmountChange()">
           </div>
-          <button type="button" onclick="removeTxItemizedSubcategory('${subJsEscaped}')" style="width:26px; height:26px; border:none; background:transparent; color:var(--muted-2); cursor:pointer; border-radius:5px; display:inline-flex; align-items:center; justify-content:center; transition:all 0.15s ease;" title="Remove ${valEscaped}" onmouseover="this.style.color='var(--rose)'; this.style.background='rgba(239,68,68,0.1)';" onmouseout="this.style.color='var(--muted-2)'; this.style.background='transparent';">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          <button type="button" class="tx-ben-remove-btn" onclick="removeTxItemizedSubcategory('${subJsEscaped}')" title="Remove ${valEscaped}" aria-label="Remove ${valEscaped}">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"></line></svg>
           </button>
         </div>
       </div>
     `;
   });
   list.innerHTML = html;
-  onTxSubcatItemizedAmountChange();
+  onTxSubcatItemizedAmountChange(Boolean(existingBreakdown));
 }
 
 function removeTxItemizedSubcategory(sub){
@@ -15530,11 +15775,11 @@ function removeTxItemizedSubcategory(sub){
 function clearTxSubcatItemizedAmounts(){
   const inputs = document.querySelectorAll('.tx-subcat-amount-input');
   inputs.forEach(inp => { inp.value = ''; });
-  const totalNote = document.getElementById('tx-subcat-itemized-total-note');
-  if(totalNote) totalNote.textContent = '';
   const totalLbl = document.getElementById('tx-subcat-itemized-total-label');
   if(totalLbl) totalLbl.textContent = 'Itemized Total: ' + fmt(0);
+  const syncHint = document.getElementById('tx-subcat-itemized-sync-hint');
   const hasBenefitsSelected = Array.isArray(selectedTxBenefitIds) && selectedTxBenefitIds.length > 0;
+  if(syncHint) syncHint.textContent = hasBenefitsSelected ? 'Per-subcategory split' : 'Auto-syncs to Amount';
   if(!hasBenefitsSelected){
     const amtInput = document.getElementById('tx-amount');
     if(amtInput) amtInput.value = '';
@@ -15542,40 +15787,45 @@ function clearTxSubcatItemizedAmounts(){
   }
 }
 
-function onTxSubcatItemizedAmountChange(){
+function onTxSubcatItemizedAmountChange(preserveExistingAmount = false){
   const inputs = document.querySelectorAll('.tx-subcat-amount-input');
   let sum = 0;
   let hasAny = false;
   inputs.forEach(inp => {
-    const raw = String(inp.value).trim().replace(/,/g, '');
-    const val = parseFloat(raw);
+    const val = typeof parseTxBenefitNumber === 'function'
+      ? parseTxBenefitNumber(inp.value)
+      : (parseFloat(String(inp.value).trim().replace(/,/g, '')) || 0);
     if(!isNaN(val) && val > 0){
       sum += val;
       hasAny = true;
     }
   });
+  sum = Math.round(sum * 100) / 100;
 
-  const totalNote = document.getElementById('tx-subcat-itemized-total-note');
   const totalLbl = document.getElementById('tx-subcat-itemized-total-label');
-  if(hasAny && sum > 0){
-    if(totalNote){
-      totalNote.innerHTML = `
-        <span>Itemized Total: <strong style="color:var(--teal); font-family:var(--font-mono);">${fmt(sum)}</strong></span>
-        <span class="muted" style="font-weight:normal; font-size:11px;">(Auto-synced)</span>
-      `;
-    }
-    if(totalLbl) totalLbl.textContent = 'Itemized Total: ' + fmt(sum);
+  const syncHint = document.getElementById('tx-subcat-itemized-sync-hint');
+  const hasBenefitsSelected = Array.isArray(selectedTxBenefitIds) && selectedTxBenefitIds.length > 0;
 
-    // Sync total transaction amount only when no Company Benefits are manually allocated
-    const hasBenefitsSelected = Array.isArray(selectedTxBenefitIds) && selectedTxBenefitIds.length > 0;
+  if(hasAny && sum > 0){
+    if(totalLbl) totalLbl.textContent = 'Itemized Total: ' + fmt(sum);
     if(!hasBenefitsSelected){
-      const amtInput = document.getElementById('tx-amount');
-      if(amtInput) amtInput.value = sum;
-      if(typeof onTxAllowanceChange === 'function') onTxAllowanceChange();
+      if(!preserveExistingAmount){
+        const amtInput = document.getElementById('tx-amount');
+        if(amtInput) amtInput.value = sum;
+        if(typeof onTxAllowanceChange === 'function') onTxAllowanceChange();
+      }
+      if(syncHint) syncHint.textContent = 'Auto-synced to Amount';
+    } else if(syncHint){
+      const curAmt = typeof parseTxBenefitNumber === 'function' ? parseTxBenefitNumber(document.getElementById('tx-amount')?.value) : 0;
+      if(curAmt > 0 && Math.abs(sum - curAmt) > 0.01){
+        syncHint.textContent = 'Scales proportionally to ' + fmt(curAmt);
+      } else {
+        syncHint.textContent = 'Per-subcategory split';
+      }
     }
   } else {
-    if(totalNote) totalNote.textContent = '';
     if(totalLbl) totalLbl.textContent = 'Itemized Total: ' + fmt(0);
+    if(syncHint) syncHint.textContent = hasBenefitsSelected ? 'Per-subcategory split' : 'Auto-syncs to Amount';
   }
 }
 
@@ -16251,6 +16501,10 @@ function setTxType(t){
   if(t !== 'expense'){
     if(claimWrap) claimWrap.classList.add('hidden');
     if(allwBox) allwBox.classList.add('hidden');
+    const itemWrap = document.getElementById('tx-subcat-itemized-wrap');
+    if(itemWrap) itemWrap.classList.add('hidden');
+    const itemFields = document.getElementById('tx-subcat-itemized-fields');
+    if(itemFields) itemFields.innerHTML = '';
     if(typeof closeTxBenefitDropdown === 'function') closeTxBenefitDropdown();
     selectedTxBenefitIds = [];
     txBenefitAmounts = {};
@@ -16516,6 +16770,10 @@ function onTxAllowanceAmountChange(){
   if(payStar){
     payStar.style.display = (safeBenefits > 0 && safePersonal === 0) ? 'none' : '';
   }
+  const itemWrapEl = document.getElementById('tx-subcat-itemized-wrap');
+  if(itemWrapEl && !itemWrapEl.classList.contains('hidden') && typeof onTxSubcatItemizedAmountChange === 'function'){
+    onTxSubcatItemizedAmountChange(true);
+  }
 
   if(!noteEl) return;
   if(errors.length > 0){
@@ -16561,6 +16819,22 @@ function handleSaveTransaction(e){
   const catVal = document.getElementById('tx-category').value;
 
   const isMultiBenefitMode = (txType === 'expense' && Array.isArray(selectedTxBenefitIds) && selectedTxBenefitIds.length > 0);
+
+  // Evaluate any math expressions typed inside itemized subcategory inputs before reading total amount
+  if(txType === 'expense' && selectedModalSubcategories && selectedModalSubcategories.length > 1){
+    const itemizedPre = document.querySelectorAll('.tx-subcat-amount-input');
+    let hasItemizedPre = false;
+    itemizedPre.forEach(inp => {
+      if(String(inp.value || '').trim() !== ''){
+        evaluateTxAmountInput(inp);
+        hasItemizedPre = true;
+      }
+    });
+    if(hasItemizedPre && !isMultiBenefitMode && typeof onTxSubcatItemizedAmountChange === 'function'){
+      onTxSubcatItemizedAmountChange();
+    }
+  }
+
   let amount = 0;
   if(!isMultiBenefitMode){
     amount = evaluateTxAmountInput(document.getElementById('tx-amount'));
@@ -16819,9 +17093,9 @@ function handleSaveTransaction(e){
     let hasAnyItemized = false;
     itemizedInputs.forEach(inp => {
       const subName = inp.getAttribute('data-subcat');
-      const val = parseFloat(inp.value);
+      const val = String(inp.value || '').trim() !== '' ? evaluateTxAmountInput(inp) : 0;
       if(subName && !isNaN(val) && val > 0){
-        breakdownMap[subName] = val;
+        breakdownMap[subName] = Math.round(val * 100) / 100;
         hasAnyItemized = true;
       }
     });
@@ -22679,6 +22953,17 @@ function handleSaveEditSubcategory(e){
       });
       if(modified){
         tx.subCategory = newSubs.join(', ');
+        if(tx.subCategoryBreakdown && typeof tx.subCategoryBreakdown === 'object'){
+          const nextBreakdown = {};
+          Object.entries(tx.subCategoryBreakdown).forEach(([bk, bv]) => {
+            if(bk === oldName || bk.toLowerCase() === oldName.toLowerCase()){
+              nextBreakdown[newName] = (nextBreakdown[newName] || 0) + (parseFloat(bv) || 0);
+            } else {
+              nextBreakdown[bk] = bv;
+            }
+          });
+          tx.subCategoryBreakdown = nextBreakdown;
+        }
         updatedTxCount++;
       }
     }
