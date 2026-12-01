@@ -3148,17 +3148,13 @@ table.inv-tbl .num { text-align:right; font-family:var(--font-mono); font-varian
               <span>Download Report</span>
               <svg id="report-download-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="transition:transform 0.15s;"><polyline points="6 9 12 15 18 9"/></svg>
             </button>
-            <div id="report-download-menu" class="hidden" style="position:absolute; right:0; top:calc(100% + 6px); min-width:220px; z-index:70; background:var(--surface); border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow-lg); padding:6px; overflow:hidden;">
-              <button type="button" onclick="triggerScopedReportPDF('monthly')" onmouseover="this.style.background='var(--surface-2)'" onmouseout="this.style.background='transparent'" style="width:100%; padding:9px 12px; border-radius:8px; text-align:left; background:transparent; border:none; display:flex; align-items:center; justify-content:space-between; font-size:12.5px; color:var(--ink); cursor:pointer;">
-                <span style="font-weight:700;">Monthly Statement</span>
-                <span style="font-size:11px; font-weight:700; color:var(--primary);">PDF</span>
-              </button>
-              <button type="button" onclick="triggerScopedReportPDF('whole')" onmouseover="this.style.background='var(--surface-2)'" onmouseout="this.style.background='transparent'" style="width:100%; padding:9px 12px; border-radius:8px; text-align:left; background:transparent; border:none; display:flex; align-items:center; justify-content:space-between; font-size:12.5px; color:var(--ink); cursor:pointer;">
-                <span style="font-weight:700;">Full Statement</span>
+            <div id="report-download-menu" class="hidden" style="position:absolute; right:0; top:calc(100% + 6px); min-width:224px; z-index:70; background:var(--surface); border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow-lg); padding:6px; overflow:hidden;">
+              <button type="button" onclick="triggerScopedReportPDF('monthly')" onmouseover="this.style.background='var(--surface-2)'" onmouseout="this.style.background='transparent'" style="width:100%; padding:10px 12px; border-radius:8px; text-align:left; background:transparent; border:none; display:flex; align-items:center; justify-content:space-between; font-size:12.5px; color:var(--ink); cursor:pointer;">
+                <span style="font-weight:700;">Monthly Report</span>
                 <span style="font-size:11px; font-weight:700; color:var(--primary);">PDF</span>
               </button>
               <div style="height:1px; background:var(--line); margin:4px 0;"></div>
-              <button type="button" onclick="openCustomReportModal()" onmouseover="this.style.background='var(--surface-2)'" onmouseout="this.style.background='transparent'" style="width:100%; padding:9px 12px; border-radius:8px; text-align:left; background:transparent; border:none; display:flex; align-items:center; justify-content:space-between; font-size:12.5px; color:var(--ink); cursor:pointer;">
+              <button type="button" onclick="openCustomReportModal()" onmouseover="this.style.background='var(--surface-2)'" onmouseout="this.style.background='transparent'" style="width:100%; padding:10px 12px; border-radius:8px; text-align:left; background:transparent; border:none; display:flex; align-items:center; justify-content:space-between; font-size:12.5px; color:var(--ink); cursor:pointer;">
                 <span style="font-weight:700;">Custom Report</span>
                 <span style="font-size:11px; font-weight:700; color:var(--teal);">Configure</span>
               </button>
@@ -12592,11 +12588,12 @@ function renderReportSavingsTab(ws, agg){
 
 const CUSTOM_REPORT_MODULE_DEFS = [
   { id: 'overview', label: 'Executive Summary' },
-  { id: 'cashflow', label: 'Cash Flow & Income' },
-  { id: 'budgets', label: 'Budget Variance' },
+  { id: 'cashflow', label: 'Cash Flow & Breakdown' },
+  { id: 'budgets', label: 'Budget vs. Actual' },
   { id: 'savings', label: 'Savings Goals' },
-  { id: 'investments', label: 'Investments Portfolio' },
-  { id: 'reimbursements', label: 'Reimbursements' }
+  { id: 'investments', label: 'Investments' },
+  { id: 'reimbursements', label: 'Benefits & Reimbursements' },
+  { id: 'income_statement', label: 'Income Statement' }
 ];
 let customReportModules = new Set(CUSTOM_REPORT_MODULE_DEFS.map(m => m.id));
 let customReportYears = new Set();
@@ -12730,22 +12727,6 @@ function buildReportPDFScope(scope, customSel){
   const allMods = CUSTOM_REPORT_MODULE_DEFS.map(m => m.id);
   const todayReadable = now.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 
-  if(scope === 'whole'){
-    return {
-      scope: 'whole',
-      isWhole: true,
-      modules: allMods,
-      baseMonth: curM,
-      baseYear: curY,
-      periodLabel: 'Full Statement',
-      periodSub: `Through ${todayReadable}`,
-      filenameTag: `Full_Statement_${todayStr}`,
-      matchTx: t => Boolean(t.date && t.date <= todayStr),
-      matchBudget: b => b.year < curY || (b.year === curY && b.month <= curM),
-      matchGoals: txs => getGoalsForReportPeriod('ALL', null, txs, true)
-    };
-  }
-
   if(scope === 'custom' && customSel){
     const yLabel = customSel.allYears ? 'All Years' : customSel.years.join(', ');
     const mArr = customSel.months || [];
@@ -12759,13 +12740,14 @@ function buildReportPDFScope(scope, customSel){
     const goalMonths = customSel.allMonths ? [1,2,3,4,5,6,7,8,9,10,11,12] : mArr;
     return {
       scope: 'custom',
-      isWhole: false,
+      isWhole: Boolean(customSel.allYears && customSel.allMonths),
+      docTypeLabel: 'Custom Financial Report',
       modules: (Array.isArray(customSel.modules) && customSel.modules.length) ? customSel.modules : allMods,
       baseMonth: mArr[mArr.length - 1] || curM,
       baseYear: customSel.years[customSel.years.length - 1] || curY,
       periodLabel: label,
       periodSub: `Generated ${todayReadable}`,
-      filenameTag: label.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, ''),
+      filenameTag: 'Custom_Report_' + label.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, ''),
       matchTx: t => {
         const d = parseTxDate(t.date);
         if(!d.year) return false;
@@ -12776,19 +12758,20 @@ function buildReportPDFScope(scope, customSel){
     };
   }
 
-  // Monthly / Active Overview Filter scope
+  // Monthly Report (Active Overview Filter scope)
   const activeY = reportSelYear;
   const activeMonths = [...reportSelMonths].sort((a,b)=>a-b);
   const label = formatReportPeriodLabel(activeY, reportSelMonths);
   return {
     scope: 'monthly',
     isWhole: false,
+    docTypeLabel: 'Monthly Financial Report',
     modules: allMods,
     baseMonth: activeMonths[activeMonths.length - 1] || curM,
     baseYear: activeY === 'ALL' ? curY : Number(activeY),
     periodLabel: label,
     periodSub: `Generated ${todayReadable}`,
-    filenameTag: label.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, ''),
+    filenameTag: 'Monthly_Report_' + label.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, ''),
     matchTx: t => {
       const d = parseTxDate(t.date);
       if(!d.year) return false;
@@ -12811,30 +12794,52 @@ function generateReportPDFContent(month, year, scopeObj) {
     if(v === 0) return fmtMoney(0);
     return (v > 0 ? '+' : '-') + fmtMoney(Math.abs(v));
   }
+  function fmtParen(n) {
+    const v = Math.round(n || 0);
+    if(v <= 0) return fmtMoney(0);
+    return '(' + fmtMoney(v) + ')';
+  }
 
   const modSet = new Set((scopeObj && Array.isArray(scopeObj.modules) && scopeObj.modules.length)
     ? scopeObj.modules
     : CUSTOM_REPORT_MODULE_DEFS.map(m => m.id));
   const isWhole = Boolean(scopeObj && scopeObj.isWhole);
   const isSoloModule = modSet.size === 1;
+  const docTypeLabel = (scopeObj && scopeObj.docTypeLabel) ? scopeObj.docTypeLabel : 'Monthly Financial Report';
 
   const txsInPeriod = scopeObj
     ? (DB.transactions || []).filter(scopeObj.matchTx)
     : (DB.transactions || []).filter(t => inMonth(t, month, year));
   txsInPeriod.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
 
+  // Exact reconciled totals: strictly personal expenses (excluding company-covered benefits) & non-rollover savings
   const totals = txsInPeriod.reduce((acc, t) => {
-    const amt = Number(t.amount) || 0;
-    if(t.type === 'income') acc.income += amt;
-    else if(t.type === 'expense') acc.expense += amt;
-    else if(t.type === 'savings') acc.savings += amt;
+    const rawAmt = Number(t.amount) || 0;
+    if(t.type === 'income'){
+      acc.income += rawAmt;
+    } else if(t.type === 'expense'){
+      const pAmt = getTransactionPersonalAmount(t);
+      acc.expense += pAmt;
+      if(t.companyCovered){
+        const covAmt = Math.max(0, rawAmt - pAmt);
+        acc.companyCovered += covAmt;
+      }
+    } else if(t.type === 'savings'){
+      if(!t.isGoalRolloverIn) acc.savings += rawAmt;
+    } else if(t.type === 'investment'){
+      if(t.invAction === 'sell') acc.invProceeds += rawAmt;
+      else acc.invested += rawAmt;
+    }
     return acc;
-  }, { income: 0, expense: 0, savings: 0 });
+  }, { income: 0, expense: 0, savings: 0, invested: 0, invProceeds: 0, companyCovered: 0 });
 
-  const netBalance = totals.income - totals.expense;
-  const expenseRatio = totals.income > 0 ? Math.round((totals.expense / totals.income) * 100) : 0;
-  const savingsRatio = totals.income > 0 ? Math.round((totals.savings / totals.income) * 100) : 0;
-  const retainedPct = totals.income > 0 ? (Math.round((netBalance / totals.income) * 1000) / 10) : 0;
+  const capitalAllocated = totals.savings + totals.invested;
+  const operatingSurplus = totals.income - totals.expense;
+  const netRetained = totals.income - totals.expense - capitalAllocated;
+  const expenseRatio = totals.income > 0 ? Math.round((totals.expense / totals.income) * 1000) / 10 : 0;
+  const capitalRatio = totals.income > 0 ? Math.round((capitalAllocated / totals.income) * 1000) / 10 : 0;
+  const retainedPct = totals.income > 0 ? (Math.round((operatingSurplus / totals.income) * 1000) / 10) : 0;
+  const netMarginPct = totals.income > 0 ? (Math.round((netRetained / totals.income) * 1000) / 10) : 0;
 
   const periodBudgets = scopeObj
     ? (DB.budgets || []).filter(scopeObj.matchBudget)
@@ -12846,14 +12851,61 @@ function generateReportPDFContent(month, year, scopeObj) {
     ? scopeObj.matchGoals(txsInPeriod)
     : getGoalsForReportPeriod(year, new Set([month]), txsInPeriod, false);
 
-  const activeInvs = (DB.investments || []).filter(Boolean);
+  // Strict period-scoped Investments: include ONLY if this period has investment activity, buys/sales, or holdings active in period
+  const periodInvTxs = txsInPeriod.filter(t => t.type === 'investment');
+  const periodInvActs = (DB.investmentActivity || []).filter(a => {
+    if(!a || !a.date) return false;
+    return scopeObj ? scopeObj.matchTx({ date: a.date }) : inMonth({ date: a.date }, month, year);
+  });
   const soldInvs = (DB.soldInvestments || []).filter(inv => {
     if(!inv) return false;
     if(isWhole) return true;
-    if(!inv.sellDate) return false;
-    return scopeObj ? scopeObj.matchTx({ date: inv.sellDate }) : inMonth({ date: inv.sellDate }, month, year);
+    const sDate = inv.saleDate || inv.sellDate || inv.soldDate || inv.date;
+    if(!sDate) return false;
+    return scopeObj ? scopeObj.matchTx({ date: sDate }) : inMonth({ date: sDate }, month, year);
   });
+  const touchedInvIds = new Set();
+  periodInvTxs.forEach(t => { if(t.investmentId) touchedInvIds.add(t.investmentId); });
+  periodInvActs.forEach(a => { if(a.investmentId) touchedInvIds.add(a.investmentId); });
+  const activeInvs = (DB.investments || []).filter(inv => {
+    if(!inv) return false;
+    if(isWhole) return true;
+    if(touchedInvIds.has(inv.id)) return true;
+    const dStr = inv.startDate || (inv.createdAt ? String(inv.createdAt).slice(0, 10) : '');
+    if(dStr && (scopeObj ? scopeObj.matchTx({ date: dStr }) : inMonth({ date: dStr }, month, year))) return true;
+    return false;
+  });
+  const hasPeriodInvestments = activeInvs.length > 0 || soldInvs.length > 0 || periodInvTxs.length > 0 || periodInvActs.length > 0;
 
+  // Company-covered benefits usage in period (tracked cleanly separate from personal outflow)
+  const benUsageMap = new Map();
+  const benAccounts = typeof getAllowanceAccounts === 'function' ? getAllowanceAccounts() : (DB.allowanceAccounts || []);
+  const benAccById = new Map(benAccounts.map(a => [a.id, a]));
+  txsInPeriod.filter(t => t.type === 'expense' && t.companyCovered).forEach(t => {
+    const allocs = typeof getTxBenefitAllocations === 'function' ? getTxBenefitAllocations(t) : [];
+    if(allocs.length){
+      allocs.forEach(al => {
+        if(!al || !(al.amount > 0)) return;
+        const acc = benAccById.get(al.allowanceId);
+        const name = acc ? acc.name : 'Company Benefit';
+        const curEntry = benUsageMap.get(al.allowanceId || name) || { id: al.allowanceId, name, limit: acc ? (parseFloat(acc.limit) || 0) : 0, spent: 0, count: 0 };
+        curEntry.spent += al.amount;
+        curEntry.count += 1;
+        benUsageMap.set(al.allowanceId || name, curEntry);
+      });
+    } else {
+      const covAmt = Math.max(0, (Number(t.amount) || 0) - getTransactionPersonalAmount(t));
+      if(covAmt > 0){
+        const acc = benAccById.get(t.allowanceId);
+        const name = acc ? acc.name : 'Company Benefit';
+        const curEntry = benUsageMap.get(t.allowanceId || name) || { id: t.allowanceId, name, limit: acc ? (parseFloat(acc.limit) || 0) : 0, spent: 0, count: 0 };
+        curEntry.spent += covAmt;
+        curEntry.count += 1;
+        benUsageMap.set(t.allowanceId || name, curEntry);
+      }
+    }
+  });
+  const benefitUsageRows = [...benUsageMap.values()].sort((a, b) => b.spent - a.spent);
   const reimbTxs = txsInPeriod.filter(t => t.isReimbursable);
 
   const incomeMap = {};
@@ -12861,20 +12913,21 @@ function generateReportPDFContent(month, year, scopeObj) {
     const k = t.category || 'Other Income';
     incomeMap[k] = (incomeMap[k] || 0) + (Number(t.amount) || 0);
   });
-  const incomeRows = Object.entries(incomeMap).sort((a,b) => b[1] - a[1]);
+  const incomeRows = Object.entries(incomeMap).sort((a, b) => b[1] - a[1]);
 
-  // Chronological monthly breakdown (for Full Statement & multi-month Custom/Active ranges)
+  // Chronological monthly breakdown (for multi-month Custom reports)
   const monthlyMap = new Map();
   txsInPeriod.forEach(t => {
     const pd = parseTxDate(t.date);
     if(!pd.year || !pd.month) return;
     const key = `${pd.year}-${String(pd.month).padStart(2, '0')}`;
-    if(!monthlyMap.has(key)) monthlyMap.set(key, { key, year: pd.year, month: pd.month, income: 0, expense: 0, savings: 0 });
+    if(!monthlyMap.has(key)) monthlyMap.set(key, { key, year: pd.year, month: pd.month, income: 0, expense: 0, savings: 0, invested: 0 });
     const row = monthlyMap.get(key);
     const amt = Number(t.amount) || 0;
     if(t.type === 'income') row.income += amt;
-    else if(t.type === 'expense') row.expense += amt;
-    else if(t.type === 'savings') row.savings += amt;
+    else if(t.type === 'expense') row.expense += getTransactionPersonalAmount(t);
+    else if(t.type === 'savings' && !t.isGoalRolloverIn) row.savings += amt;
+    else if(t.type === 'investment' && t.invAction !== 'sell') row.invested += amt;
   });
   const monthlyRows = [...monthlyMap.values()].sort((a, b) => a.key.localeCompare(b.key));
 
@@ -12882,9 +12935,9 @@ function generateReportPDFContent(month, year, scopeObj) {
   const periodTitle = scopeObj ? scopeObj.periodLabel : `${MONTH_NAMES[month - 1]} ${year}`;
   const periodSub = (scopeObj && scopeObj.periodSub) ? scopeObj.periodSub : `Generated ${generatedDate}`;
 
-  /* ---- Page Flow & Auto-Pagination Engine (Zero Clipped Rows, Zero Wasted Blank Pages) ---- */
-  const PAGE1_MAX_H = 915;
-  const CONT_MAX_H = 945;
+  /* ---- Page Flow & Smart Auto-Pagination Engine (Zero Clipped Rows, Balanced A4 Pages) ---- */
+  const PAGE1_MAX_H = 890;
+  const CONT_MAX_H = 935;
   const pages = [];
   let curPage = null;
 
@@ -12895,19 +12948,19 @@ function generateReportPDFContent(month, year, scopeObj) {
     return curPage;
   }
   function ensurePage(){ return curPage || startPage(); }
-  function addAtomicBlock(html, estH){
+  function addAtomicBlock(html, estH, forceFresh = false){
     const p = ensurePage();
-    if(p.parts.length > 0 && p.usedH + estH > p.maxH) startPage();
+    if(p.parts.length > 0 && (forceFresh || p.usedH + estH > p.maxH)) startPage();
     curPage.parts.push(html);
     curPage.usedH += estH;
   }
   function addSectionHeaderHtml(title, metaHtml = ''){
-    return `<div class="pdf-sec-head"><h2 class="pdf-sec-title">${title}</h2>${metaHtml ? `<span class="pdf-sec-meta">${metaHtml}</span>` : ''}</div>`;
+    return `<div class="pdf-sec-head"><div class="pdf-sec-title-wrap"><span class="pdf-sec-bar"></span><h2 class="pdf-sec-title">${title}</h2></div>${metaHtml ? `<div class="pdf-sec-meta">${metaHtml}</div>` : ''}</div>`;
   }
-  function addPaginatedTable({ title, metaHtml = '', theadHtml, rows, tfootHtml = '', footerH = 34, minRowsOnStart = 3, blockGap = 22, preferFreshPageIfSplits = false }){
+  function addPaginatedTable({ title, metaHtml = '', theadHtml, rows, tfootHtml = '', footerH = 34, minRowsOnStart = 3, blockGap = 20, preferFreshPageIfSplits = false }){
     if(!rows.length) return;
     const headH = 34;
-    const theadH = 26;
+    const theadH = 28;
     let p = ensurePage();
 
     const totalBodyH = rows.reduce((s, r) => s + r.h, 0);
@@ -12921,7 +12974,7 @@ function generateReportPDFContent(month, year, scopeObj) {
     let isContinuation = false;
     while(idx < rows.length){
       if(isContinuation) p = startPage();
-      const avail = p.maxH - p.usedH - headH - theadH - 12;
+      const avail = p.maxH - p.usedH - headH - theadH - 10;
       const chunk = [];
       let chunkH = 0;
 
@@ -12930,12 +12983,11 @@ function generateReportPDFContent(month, year, scopeObj) {
         const isLastItem = (idx === rows.length - 1);
         const needFooter = (isLastItem && tfootHtml) ? footerH : 0;
 
-        // Keep an entire category + its subcategories together if the group is reasonably sized (<= 8 rows)
         if(r.isGroupHead && chunk.length > 0){
           let gEnd = idx + 1;
           while(gEnd < rows.length && !rows[gEnd].isGroupHead) gEnd++;
           const gCount = gEnd - idx;
-          if(gCount <= 8){
+          if(gCount <= 7){
             const gH = rows.slice(idx, gEnd).reduce((s, item) => s + item.h, 0) + (gEnd === rows.length && tfootHtml ? footerH : 0);
             if(chunkH + gH > avail) break;
           } else if(idx + 1 < rows.length && !rows[idx + 1].isGroupHead){
@@ -12953,11 +13005,13 @@ function generateReportPDFContent(month, year, scopeObj) {
       const tblHtml = `
         <div class="pdf-section">
           ${addSectionHeaderHtml(secTitle, isContinuation ? '' : metaHtml)}
-          <table class="pdf-table">
-            <thead>${theadHtml}</thead>
-            <tbody>${chunk.join('')}</tbody>
-            ${includeFoot ? `<tfoot>${tfootHtml}</tfoot>` : ''}
-          </table>
+          <div class="pdf-card-table">
+            <table class="pdf-table">
+              <thead>${theadHtml}</thead>
+              <tbody>${chunk.join('')}</tbody>
+              ${includeFoot ? `<tfoot>${tfootHtml}</tfoot>` : ''}
+            </table>
+          </div>
         </div>
       `;
       p.parts.push(tblHtml);
@@ -12966,77 +13020,148 @@ function generateReportPDFContent(month, year, scopeObj) {
     }
   }
 
-  /* ---- 1. CASH FLOW SUMMARY + INCOME & SPENDING ---- */
-  const hasCashFlowActivity = totals.income > 0 || totals.expense > 0 || totals.savings > 0;
-  if((modSet.has('overview') || modSet.has('cashflow')) && (hasCashFlowActivity || isSoloModule || (!catRows.length && !periodGoals.length && !activeInvs.length && !reimbTxs.length))){
-    const topCats = catRows.slice(0, 8);
-    const otherCats = catRows.slice(8);
-    const otherSum = otherCats.reduce((s, c) => s + c.actual, 0);
+  /* ---- 1. EXECUTIVE SUMMARY CARDS + CASH FLOW ALLOCATION + BREAKDOWN ---- */
+  const hasCashFlowActivity = totals.income > 0 || totals.expense > 0 || capitalAllocated > 0;
+  if((modSet.has('overview') || modSet.has('cashflow')) && (hasCashFlowActivity || isSoloModule || (!catRows.length && !periodGoals.length && !hasPeriodInvestments && !reimbTxs.length && !benefitUsageRows.length))){
+    const expSegPct = totals.income > 0 ? Math.min(100, Math.round((totals.expense / totals.income) * 1000) / 10) : (totals.expense > 0 ? 100 : 0);
+    const capSegPct = totals.income > 0 ? Math.min(Math.max(0, 100 - expSegPct), Math.round((capitalAllocated / totals.income) * 1000) / 10) : 0;
+    const retSegPct = totals.income > 0 ? Math.max(0, Math.round((100 - expSegPct - capSegPct) * 10) / 10) : 0;
 
-    const incListRows = incomeRows.slice(0, 8).map(([src, amt]) => {
-      const pct = totals.income > 0 ? Math.round((amt / totals.income) * 100) : 0;
-      return `<tr><td>${escapeHtml(src)}</td><td class="num">${fmtMoney(amt)}</td><td class="num muted">${pct}%</td></tr>`;
-    }).join('');
-    const otherIncSum = incomeRows.slice(8).reduce((s, [, amt]) => s + amt, 0);
-
-    const expListRows = topCats.map(c => {
-      const pct = totals.expense > 0 ? Math.round((c.actual / totals.expense) * 100) : 0;
-      return `<tr><td>${escapeHtml(c.category)}</td><td class="num">${fmtMoney(c.actual)}</td><td class="num muted">${pct}%</td></tr>`;
-    }).join('') + (otherSum > 0
-      ? `<tr><td class="muted">Other (${otherCats.length} categories)</td><td class="num">${fmtMoney(otherSum)}</td><td class="num muted">${totals.expense > 0 ? Math.round((otherSum / totals.expense) * 100) : 0}%</td></tr>`
-      : '');
-
-    const summaryBlock = `
+    const kpiBlock = `
       <div class="pdf-section">
-        <div class="pdf-kpi-strip">
-          <div class="pdf-kpi-cell">
-            <div class="pdf-kpi-lbl">Inflow</div>
+        <div class="pdf-kpi-grid">
+          <div class="pdf-kpi-card kpi-emerald">
+            <div class="pdf-kpi-top">
+              <span class="pdf-kpi-lbl">Total Income</span>
+              <span class="pdf-kpi-ico ico-emerald">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#0D7C66" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+              </span>
+            </div>
             <div class="pdf-kpi-val">${fmtMoney(totals.income)}</div>
-            <div class="pdf-kpi-note">${incomeRows.length} source${incomeRows.length === 1 ? '' : 's'}</div>
+            <div class="pdf-kpi-note">${incomeRows.length} active source${incomeRows.length === 1 ? '' : 's'}</div>
           </div>
-          <div class="pdf-kpi-cell">
-            <div class="pdf-kpi-lbl">Outflow</div>
+
+          <div class="pdf-kpi-card kpi-navy">
+            <div class="pdf-kpi-top">
+              <span class="pdf-kpi-lbl">Personal Expenses</span>
+              <span class="pdf-kpi-ico ico-navy">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#1D4E89" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+              </span>
+            </div>
             <div class="pdf-kpi-val">${fmtMoney(totals.expense)}</div>
-            <div class="pdf-kpi-note">${expenseRatio}% of inflow</div>
+            <div class="pdf-kpi-note">${expenseRatio}% of income${totals.companyCovered > 0 ? ' · excl. benefits' : ''}</div>
           </div>
-          <div class="pdf-kpi-cell">
-            <div class="pdf-kpi-lbl">Saved</div>
-            <div class="pdf-kpi-val">${fmtMoney(totals.savings)}</div>
-            <div class="pdf-kpi-note">${savingsRatio}% of inflow</div>
+
+          <div class="pdf-kpi-card kpi-gold">
+            <div class="pdf-kpi-top">
+              <span class="pdf-kpi-lbl">Savings &amp; Invested</span>
+              <span class="pdf-kpi-ico ico-gold">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#B7791F" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+              </span>
+            </div>
+            <div class="pdf-kpi-val">${fmtMoney(capitalAllocated)}</div>
+            <div class="pdf-kpi-note">${capitalRatio}% of income allocated</div>
           </div>
-          <div class="pdf-kpi-cell">
-            <div class="pdf-kpi-lbl">Net Cash Flow</div>
-            <div class="pdf-kpi-val ${netBalance > 0 ? 'tone-pos' : (netBalance < 0 ? 'tone-neg' : '')}">${fmtSigned(netBalance)}</div>
-            <div class="pdf-kpi-note">${totals.income > 0 ? `${retainedPct}% retained` : (netBalance >= 0 ? 'Surplus' : 'Deficit')}</div>
+
+          <div class="pdf-kpi-card ${operatingSurplus >= 0 ? 'kpi-surplus' : 'kpi-deficit'}">
+            <div class="pdf-kpi-top">
+              <span class="pdf-kpi-lbl">Net Cash Flow</span>
+              <span class="pdf-kpi-ico ${operatingSurplus >= 0 ? 'ico-emerald' : 'ico-crimson'}">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="${operatingSurplus >= 0 ? '#0D7C66' : '#BE123C'}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+              </span>
+            </div>
+            <div class="pdf-kpi-val ${operatingSurplus > 0 ? 'tone-pos' : (operatingSurplus < 0 ? 'tone-neg' : '')}">${fmtSigned(operatingSurplus)}</div>
+            <div class="pdf-kpi-note">${totals.income > 0 ? `${retainedPct >= 0 ? '+' : ''}${retainedPct}% ${operatingSurplus >= 0 ? 'surplus' : 'deficit'}` : (operatingSurplus >= 0 ? 'Balanced' : 'Deficit')}</div>
+          </div>
+        </div>
+
+        <div class="pdf-alloc-card">
+          <div class="pdf-alloc-top">
+            <span class="pdf-alloc-title">Cash Flow Distribution</span>
+            ${totals.companyCovered > 0 ? `<span class="pdf-ben-chip">Company Benefits Covered: <strong>${fmtMoney(totals.companyCovered)}</strong> (excluded from personal outflow)</span>` : `<span class="pdf-alloc-sub">Out of ${fmtMoney(totals.income)} inflow</span>`}
+          </div>
+          <div class="pdf-alloc-track">
+            ${expSegPct > 0 ? `<div style="width:${expSegPct}%; background:#1D4E89;"></div>` : ''}
+            ${capSegPct > 0 ? `<div style="width:${capSegPct}%; background:#D4942A;"></div>` : ''}
+            ${retSegPct > 0 ? `<div style="width:${retSegPct}%; background:#0D7C66;"></div>` : ''}
+          </div>
+          <div class="pdf-alloc-legend">
+            <span><i style="background:#1D4E89;"></i>Personal Expenses (${expenseRatio}%)</span>
+            <span><i style="background:#D4942A;"></i>Savings &amp; Investments (${capitalRatio}%)</span>
+            <span><i style="background:#0D7C66;"></i>Net Retained (${netMarginPct >= 0 ? netMarginPct : 0}%)</span>
           </div>
         </div>
       </div>
     `;
-    addAtomicBlock(summaryBlock, 108);
+    addAtomicBlock(kpiBlock, 198);
 
-    if(incomeRows.length || catRows.length){
-      const maxRows = Math.max(Math.min(incomeRows.length, 8) + (otherIncSum > 0 ? 1 : 0), topCats.length + (otherSum > 0 ? 1 : 0), 1);
-      const breakdownH = 34 + 26 + (maxRows * 25) + 32 + 26;
+    // Side-by-side Income Sources & Spending by Category Cards
+    const catPalette = ['#1D4E89', '#0D7C66', '#C27803', '#2B6CB0', '#0F766E', '#B45309', '#3B5998', '#475569'];
+    const topCats = catRows.filter(c => c.actual > 0).slice(0, 8);
+    const otherCats = catRows.filter(c => c.actual > 0).slice(8);
+    const otherSum = otherCats.reduce((s, c) => s + c.actual, 0);
+
+    const incListRows = incomeRows.slice(0, 8).map(([src, amt]) => {
+      const pct = totals.income > 0 ? Math.round((amt / totals.income) * 100) : 0;
+      return `<tr>
+        <td><div class="pdf-cat-inline"><span class="pdf-dot" style="background:#0D7C66;"></span><span>${escapeHtml(src)}</span></div></td>
+        <td class="num cell-strong">${fmtMoney(amt)}</td>
+        <td class="num muted">${pct}%</td>
+      </tr>`;
+    }).join('');
+    const otherIncSum = incomeRows.slice(8).reduce((s, [, amt]) => s + amt, 0);
+
+    const expListRows = topCats.map((c, idx) => {
+      const pct = totals.expense > 0 ? Math.round((c.actual / totals.expense) * 100) : 0;
+      const barW = totals.expense > 0 ? Math.max(3, Math.round((c.actual / totals.expense) * 100)) : 0;
+      const col = catPalette[idx % catPalette.length];
+      return `<tr>
+        <td>
+          <div class="pdf-cat-inline"><span class="pdf-dot" style="background:${col};"></span><span>${escapeHtml(c.category)}</span></div>
+          <div class="pdf-mini-bar-track"><div class="pdf-mini-bar-fill" style="width:${barW}%; background:${col};"></div></div>
+        </td>
+        <td class="num cell-strong">${fmtMoney(c.actual)}</td>
+        <td class="num muted">${pct}%</td>
+      </tr>`;
+    }).join('') + (otherSum > 0
+      ? `<tr>
+          <td><div class="pdf-cat-inline"><span class="pdf-dot" style="background:#94A3B8;"></span><span class="muted">Other (${otherCats.length} categories)</span></div></td>
+          <td class="num">${fmtMoney(otherSum)}</td>
+          <td class="num muted">${totals.expense > 0 ? Math.round((otherSum / totals.expense) * 100) : 0}%</td>
+        </tr>`
+      : '');
+
+    if(incomeRows.length || topCats.length){
+      const expRowCnt = topCats.length + (otherSum > 0 ? 1 : 0);
+      const incRowCnt = Math.min(incomeRows.length, 8) + (otherIncSum > 0 ? 1 : 0);
+      const maxRows = Math.max(expRowCnt, incRowCnt, 1);
+      const breakdownH = 44 + 28 + (maxRows * 30) + 34 + 22;
       const breakdownBlock = `
         <div class="pdf-section pdf-two-col">
-          <div>
-            ${addSectionHeaderHtml('Income Sources', incomeRows.length ? `${incomeRows.length} active` : '')}
+          <div class="pdf-panel-card">
+            <div class="pdf-panel-head">
+              <span class="pdf-panel-title">Income Sources</span>
+              <span class="pdf-panel-badge badge-emerald">${incomeRows.length} active</span>
+            </div>
             <table class="pdf-table pdf-table-compact">
               <thead><tr><th>Source</th><th class="num" style="width:36%;">Amount</th><th class="num" style="width:18%;">Share</th></tr></thead>
               <tbody>
                 ${incomeRows.length ? incListRows + (otherIncSum > 0 ? `<tr><td class="muted">Other</td><td class="num">${fmtMoney(otherIncSum)}</td><td class="num muted">${totals.income > 0 ? Math.round((otherIncSum / totals.income) * 100) : 0}%</td></tr>` : '') : '<tr><td colspan="3" class="pdf-empty-cell">No income recorded</td></tr>'}
               </tbody>
-              ${incomeRows.length ? `<tfoot><tr><td>Total</td><td class="num">${fmtMoney(totals.income)}</td><td class="num">100%</td></tr></tfoot>` : ''}
+              ${incomeRows.length ? `<tfoot><tr><td>Total Income</td><td class="num">${fmtMoney(totals.income)}</td><td class="num">100%</td></tr></tfoot>` : ''}
             </table>
           </div>
-          <div>
-            ${addSectionHeaderHtml('Spending by Category', catRows.length ? `${catRows.length} categories` : '')}
+          <div class="pdf-panel-card">
+            <div class="pdf-panel-head">
+              <span class="pdf-panel-title">Personal Spending by Category</span>
+              <span class="pdf-panel-badge badge-navy">${catRows.filter(c => c.actual > 0).length} ${catRows.filter(c => c.actual > 0).length === 1 ? 'category' : 'categories'}</span>
+            </div>
             <table class="pdf-table pdf-table-compact">
-              <thead><tr><th>Category</th><th class="num" style="width:36%;">Amount</th><th class="num" style="width:18%;">Share</th></tr></thead>
+              <thead><tr><th>Category</th><th class="num" style="width:34%;">Amount</th><th class="num" style="width:16%;">Share</th></tr></thead>
               <tbody>
-                ${catRows.length ? expListRows : '<tr><td colspan="3" class="pdf-empty-cell">No expenses recorded</td></tr>'}
+                ${topCats.length ? expListRows : '<tr><td colspan="3" class="pdf-empty-cell">No personal expenses recorded</td></tr>'}
               </tbody>
-              ${catRows.length ? `<tfoot><tr><td>Total</td><td class="num">${fmtMoney(totals.expense)}</td><td class="num">100%</td></tr></tfoot>` : ''}
+              ${topCats.length ? `<tfoot><tr><td>Total Personal Expenses</td><td class="num">${fmtMoney(totals.expense)}</td><td class="num">100%</td></tr></tfoot>` : ''}
             </table>
           </div>
         </div>
@@ -13044,68 +13169,91 @@ function generateReportPDFContent(month, year, scopeObj) {
       addAtomicBlock(breakdownBlock, breakdownH);
     }
 
-    // Multi-month chronological cash flow ledger (Full Statement or multi-month Custom/Active filter)
+    // Multi-month chronological cash flow ledger (for multi-month Custom reports)
     if((isWhole || monthlyRows.length >= 2) && monthlyRows.length > 0){
       const mTableRows = monthlyRows.map(r => {
+        const cap = r.savings + r.invested;
         const net = r.income - r.expense;
         const ret = r.income > 0 ? `${Math.round((net / r.income) * 100)}%` : '—';
         const mLabel = `${MONTH_NAMES[r.month - 1]} ${r.year}`;
         return {
           h: 26,
-          html: `<tr><td class="cell-strong">${escapeHtml(mLabel)}</td><td class="num">${fmtMoney(r.income)}</td><td class="num">${fmtMoney(r.expense)}</td><td class="num">${fmtMoney(r.savings)}</td><td class="num ${net > 0 ? 'tone-pos' : (net < 0 ? 'tone-neg' : '')}">${fmtSigned(net)}</td><td class="num muted">${ret}</td></tr>`
+          html: `<tr><td class="cell-strong">${escapeHtml(mLabel)}</td><td class="num">${fmtMoney(r.income)}</td><td class="num">${fmtMoney(r.expense)}</td><td class="num">${fmtMoney(cap)}</td><td class="num ${net > 0 ? 'tone-pos' : (net < 0 ? 'tone-neg' : '')}">${fmtSigned(net)}</td><td class="num muted">${ret}</td></tr>`
         };
       });
-      const mFoot = `<tr><td>Total (${monthlyRows.length} mo)</td><td class="num">${fmtMoney(totals.income)}</td><td class="num">${fmtMoney(totals.expense)}</td><td class="num">${fmtMoney(totals.savings)}</td><td class="num ${netBalance > 0 ? 'tone-pos' : (netBalance < 0 ? 'tone-neg' : '')}">${fmtSigned(netBalance)}</td><td class="num">${totals.income > 0 ? `${Math.round((netBalance / totals.income) * 100)}%` : '—'}</td></tr>`;
+      const mFoot = `<tr><td>Total (${monthlyRows.length} mo)</td><td class="num">${fmtMoney(totals.income)}</td><td class="num">${fmtMoney(totals.expense)}</td><td class="num">${fmtMoney(capitalAllocated)}</td><td class="num ${operatingSurplus > 0 ? 'tone-pos-inv' : (operatingSurplus < 0 ? 'tone-neg-inv' : '')}">${fmtSigned(operatingSurplus)}</td><td class="num">${totals.income > 0 ? `${Math.round((operatingSurplus / totals.income) * 100)}%` : '—'}</td></tr>`;
       addPaginatedTable({
         title: 'Monthly Cash Flow History',
-        metaHtml: `${monthlyRows.length} month${monthlyRows.length === 1 ? '' : 's'}`,
-        theadHtml: '<tr><th style="width:24%;">Month</th><th class="num" style="width:16%;">Inflow</th><th class="num" style="width:16%;">Outflow</th><th class="num" style="width:15%;">Saved</th><th class="num" style="width:17%;">Net</th><th class="num" style="width:12%;">Retained</th></tr>',
+        metaHtml: `<span class="pdf-meta-pill">${monthlyRows.length} months</span>`,
+        theadHtml: '<tr><th style="width:24%;">Month</th><th class="num" style="width:16%;">Income</th><th class="num" style="width:16%;">Expenses</th><th class="num" style="width:16%;">Saved / Inv.</th><th class="num" style="width:16%;">Net Flow</th><th class="num" style="width:12%;">Retained</th></tr>',
         rows: mTableRows,
         tfootHtml: mFoot
       });
     }
   }
 
-  /* ---- 2. REIMBURSEMENTS (Compact — packs smoothly on Page 1 when short, omitted when empty) ---- */
-  const renderReimbursements = () => {
+  /* ---- 2. BENEFITS & REIMBURSEMENTS (Compact — Included ONLY if period has benefit usage or claims) ---- */
+  const renderBenefitsAndReimbursements = () => {
     if(!modSet.has('reimbursements')) return;
-    if(!reimbTxs.length){
+    if(!benefitUsageRows.length && !reimbTxs.length){
       if(isSoloModule){
-        addAtomicBlock(`<div class="pdf-section">${addSectionHeaderHtml('Reimbursements')}<p class="pdf-empty-line">No reimbursable claims recorded for this period.</p></div>`, 70);
+        addAtomicBlock(`<div class="pdf-section">${addSectionHeaderHtml('Benefits &amp; Reimbursements')}<p class="pdf-empty-line">No company benefits usage or reimbursable claims recorded for this period.</p></div>`, 70);
       }
       return;
     }
-    const totCl = reimbTxs.reduce((s, t) => s + (parseFloat(t.claimableAmount ?? t.amount) || 0), 0);
-    const totRec = reimbTxs.reduce((s, t) => s + (parseFloat(t.recoveredAmount) || 0), 0);
-    const totPend = reimbTxs.reduce((s, t) => s + (t.recoveryStatus === 'settled' ? 0 : Math.max(0, (parseFloat(t.claimableAmount ?? t.amount) || 0) - (parseFloat(t.recoveredAmount) || 0))), 0);
-    const rRows = reimbTxs.map(t => {
-      const cl = parseFloat(t.claimableAmount ?? t.amount) || 0;
-      const rec = parseFloat(t.recoveredAmount) || 0;
-      const st = t.recoveryStatus === 'settled' ? 'Reimbursed' : (rec > 0 ? 'Partial' : 'Pending');
-      const stCls = st === 'Reimbursed' ? 'tone-pos' : (st === 'Pending' ? 'tone-neg' : 'tone-warn');
-      return {
-        h: 26,
-        html: `<tr><td class="muted num-left">${escapeHtml(t.date || '—')}</td><td class="cell-strong">${escapeHtml(t.category || '—')}</td><td>${escapeHtml(t.tag || '—')}</td><td class="num">${fmtMoney(cl)}</td><td class="num">${fmtMoney(rec)}</td><td class="status-cell ${stCls}">${st}</td></tr>`
-      };
-    });
-    const rFoot = reimbTxs.length > 1
-      ? `<tr><td colspan="3">Total (${reimbTxs.length} claims)</td><td class="num">${fmtMoney(totCl)}</td><td class="num">${fmtMoney(totRec)}</td><td class="status-cell ${totPend > 0 ? 'tone-neg' : 'tone-pos'}">${totPend > 0 ? `${fmtMoney(totPend)} pending` : 'Settled'}</td></tr>`
-      : '';
-    addPaginatedTable({
-      title: 'Reimbursements',
-      metaHtml: `Claimable ${fmtMoney(totCl)} · Recovered ${fmtMoney(totRec)} · Pending ${fmtMoney(totPend)}`,
-      theadHtml: '<tr><th style="width:15%;">Date</th><th style="width:27%;">Category</th><th style="width:16%;">Benefit</th><th class="num" style="width:15%;">Claimable</th><th class="num" style="width:14%;">Recovered</th><th class="status-th" style="width:13%;">Status</th></tr>',
-      rows: rRows,
-      tfootHtml: rFoot,
-      minRowsOnStart: 1
-    });
+
+    if(benefitUsageRows.length){
+      const bRows = benefitUsageRows.map(b => {
+        const pct = b.limit > 0 ? Math.min(100, Math.round((b.spent / b.limit) * 100)) : 0;
+        const left = b.limit > 0 ? Math.max(0, b.limit - b.spent) : 0;
+        return {
+          h: 26,
+          html: `<tr><td class="cell-strong">${escapeHtml(b.name)}</td><td class="num muted">${b.count} item${b.count === 1 ? '' : 's'}</td><td class="num">${b.limit > 0 ? fmtMoney(b.limit) : '—'}</td><td class="num cell-strong">${fmtMoney(b.spent)}</td><td class="num tone-pos">${b.limit > 0 ? fmtMoney(left) : '—'}</td><td class="status-cell"><span class="pdf-pill pill-navy">${b.limit > 0 ? pct + '% Used' : 'Covered'}</span></td></tr>`
+        };
+      });
+      addPaginatedTable({
+        title: 'Company Benefits Utilized',
+        metaHtml: `<span class="pdf-meta-pill">Excluded from personal expenses · ${fmtMoney(totals.companyCovered)} covered</span>`,
+        theadHtml: '<tr><th style="width:28%;">Allowance</th><th class="num" style="width:12%;">Entries</th><th class="num" style="width:16%;">Quota</th><th class="num" style="width:16%;">Covered</th><th class="num" style="width:15%;">Remaining</th><th class="status-th" style="width:13%;">Usage</th></tr>',
+        rows: bRows,
+        minRowsOnStart: 1
+      });
+    }
+
+    if(reimbTxs.length){
+      const totCl = reimbTxs.reduce((s, t) => s + (parseFloat(t.claimableAmount ?? t.amount) || 0), 0);
+      const totRec = reimbTxs.reduce((s, t) => s + (parseFloat(t.recoveredAmount) || 0), 0);
+      const totPend = reimbTxs.reduce((s, t) => s + (t.recoveryStatus === 'settled' ? 0 : Math.max(0, (parseFloat(t.claimableAmount ?? t.amount) || 0) - (parseFloat(t.recoveredAmount) || 0))), 0);
+      const rRows = reimbTxs.map(t => {
+        const cl = parseFloat(t.claimableAmount ?? t.amount) || 0;
+        const rec = parseFloat(t.recoveredAmount) || 0;
+        const st = t.recoveryStatus === 'settled' ? 'Reimbursed' : (rec > 0 ? 'Partial' : 'Pending');
+        const pillCls = st === 'Reimbursed' ? 'pill-emerald' : (st === 'Pending' ? 'pill-gold' : 'pill-navy');
+        return {
+          h: 26,
+          html: `<tr><td class="muted num-left">${escapeHtml(t.date || '—')}</td><td class="cell-strong">${escapeHtml(t.category || '—')}</td><td>${escapeHtml(t.tag || '—')}</td><td class="num">${fmtMoney(cl)}</td><td class="num">${fmtMoney(rec)}</td><td class="status-cell"><span class="pdf-pill ${pillCls}">${st}</span></td></tr>`
+        };
+      });
+      const rFoot = reimbTxs.length > 1
+        ? `<tr><td colspan="3">Total (${reimbTxs.length} claims)</td><td class="num">${fmtMoney(totCl)}</td><td class="num">${fmtMoney(totRec)}</td><td class="status-cell">${totPend > 0 ? `${fmtMoney(totPend)} pending` : 'Settled'}</td></tr>`
+        : '';
+      addPaginatedTable({
+        title: 'Reimbursement Claims',
+        metaHtml: `<span class="pdf-meta-pill">Claimable ${fmtMoney(totCl)}</span><span class="pdf-meta-pill">Pending ${fmtMoney(totPend)}</span>`,
+        theadHtml: '<tr><th style="width:15%;">Date</th><th style="width:27%;">Category</th><th style="width:16%;">Benefit</th><th class="num" style="width:15%;">Claimable</th><th class="num" style="width:14%;">Recovered</th><th class="status-th" style="width:13%;">Status</th></tr>',
+        rows: rRows,
+        tfootHtml: rFoot,
+        minRowsOnStart: 1
+      });
+    }
   };
 
-  // On short monthly reports where Reimbursements fits cleanly under Cash Flow on Page 1, place it before the long Budget table so Page 1 is balanced and Page 2+ is dedicated cleanly to Budget vs. Actual
-  const placeReimbEarly = !isWhole && modSet.has('reimbursements') && reimbTxs.length > 0 && reimbTxs.length <= 5 && curPage && (curPage.usedH + 100 + reimbTxs.length * 26 <= curPage.maxH);
-  if(placeReimbEarly) renderReimbursements();
+  // Pack compact Benefits/Reimbursements cleanly on Page 1 if there is ample space
+  const estBenReimbH = (benefitUsageRows.length ? (84 + benefitUsageRows.length * 26) : 0) + (reimbTxs.length ? (84 + reimbTxs.length * 26) : 0);
+  const placeReimbEarly = !isWhole && modSet.has('reimbursements') && estBenReimbH > 0 && curPage && (curPage.usedH + estBenReimbH <= curPage.maxH);
+  if(placeReimbEarly) renderBenefitsAndReimbursements();
 
-  /* ---- 3. BUDGET VS. ACTUAL (Auto-Paginated, Zero Clipping, Accurate Subcategory Math) ---- */
+  /* ---- 3. BUDGET VS. ACTUAL (Executive Progress Bars, Pills & Exact Reconciliation) ---- */
   if(modSet.has('budgets')){
     if(!catRows.length){
       if(isSoloModule){
@@ -13116,17 +13264,21 @@ function generateReportPDFContent(month, year, scopeObj) {
       catRows.forEach(c => {
         const diff = c.budget > 0 ? (c.budget - c.actual) : 0;
         const isOver = c.budget > 0 && c.actual > c.budget;
+        const utilPct = c.budget > 0 ? Math.min(100, Math.round((c.actual / c.budget) * 100)) : 0;
+        const barCol = isOver ? '#BE123C' : (utilPct >= 85 ? '#C27803' : '#0D7C66');
         const statusHtml = c.budget > 0
-          ? (isOver ? '<span class="tone-neg">Over Limit</span>' : '<span class="tone-pos">On Track</span>')
-          : '<span class="muted">Unbudgeted</span>';
+          ? (isOver ? '<span class="pdf-pill pill-crimson">Over Limit</span>' : '<span class="pdf-pill pill-emerald">On Track</span>')
+          : '<span class="pdf-pill pill-slate">Unbudgeted</span>';
         const varHtml = c.budget > 0
           ? `<span class="${diff < 0 ? 'tone-neg' : 'tone-pos'}">${fmtSigned(diff)}</span>`
           : '<span class="muted">—</span>';
-        const catLines = Math.max(1, Math.ceil((c.category || '').length / 42));
+        const catBarHtml = c.budget > 0
+          ? `<div class="pdf-bud-bar"><div style="width:${utilPct}%; background:${barCol};"></div></div>`
+          : '';
         bRows.push({
           isGroupHead: true,
-          h: 25.5 + (catLines - 1) * 14,
-          html: `<tr class="row-group"><td>${escapeHtml(c.category)}</td><td class="num">${c.budget > 0 ? fmtMoney(c.budget) : '<span class="muted">—</span>'}</td><td class="num">${fmtMoney(c.actual)}</td><td class="num">${varHtml}</td><td class="status-cell">${statusHtml}</td></tr>`
+          h: c.budget > 0 ? 27 : 22.5,
+          html: `<tr class="row-group"><td><div class="pdf-bud-cat-name">${escapeHtml(c.category)}</div>${catBarHtml}</td><td class="num">${c.budget > 0 ? fmtMoney(c.budget) : '<span class="muted">—</span>'}</td><td class="num">${fmtMoney(c.actual)}</td><td class="num">${varHtml}</td><td class="status-cell">${statusHtml}</td></tr>`
         });
 
         (c.subs || []).forEach(s => {
@@ -13136,13 +13288,12 @@ function generateReportPDFContent(month, year, scopeObj) {
             ? `<span class="${sDiff < 0 ? 'tone-neg' : 'tone-pos'}">${fmtSigned(sDiff)}</span>`
             : '<span class="muted">—</span>';
           const sStatusHtml = s.hasBudget
-            ? (sOver ? '<span class="tone-neg">Over Limit</span>' : '<span class="tone-pos">On Track</span>')
+            ? (sOver ? '<span class="pdf-pill pill-crimson">Over</span>' : '<span class="pdf-pill pill-emerald">On Track</span>')
             : '';
-          const subLines = Math.max(1, Math.ceil((s.subCategory || '').length / 42));
           bRows.push({
             isGroupHead: false,
-            h: 20.5 + (subLines - 1) * 13,
-            html: `<tr class="row-sub"><td class="cell-sub">${escapeHtml(s.subCategory)}</td><td class="num">${s.hasBudget ? fmtMoney(s.budget) : '<span class="muted">—</span>'}</td><td class="num">${fmtMoney(s.spent)}</td><td class="num">${sVarHtml}</td><td class="status-cell">${sStatusHtml}</td></tr>`
+            h: 18.5,
+            html: `<tr class="row-sub"><td class="cell-sub"><span class="pdf-sub-bullet"></span>${escapeHtml(s.subCategory)}</td><td class="num">${s.hasBudget ? fmtMoney(s.budget) : '<span class="muted">—</span>'}</td><td class="num">${fmtMoney(s.spent)}</td><td class="num">${sVarHtml}</td><td class="status-cell">${sStatusHtml}</td></tr>`
           });
         });
       });
@@ -13151,21 +13302,21 @@ function generateReportPDFContent(month, year, scopeObj) {
       const totalOver = totalBudgetPlanned > 0 && totals.expense > totalBudgetPlanned;
       const bFoot = `
         <tr>
-          <td>Total</td>
+          <td>Total Budget Performance</td>
           <td class="num">${totalBudgetPlanned > 0 ? fmtMoney(totalBudgetPlanned) : '—'}</td>
           <td class="num">${fmtMoney(totals.expense)}</td>
-          <td class="num ${totalBudgetPlanned > 0 ? (totalVar < 0 ? 'tone-neg' : 'tone-pos') : ''}">${totalBudgetPlanned > 0 ? fmtSigned(totalVar) : '—'}</td>
-          <td class="status-cell ${totalBudgetPlanned > 0 ? (totalOver ? 'tone-neg' : 'tone-pos') : 'muted'}">${totalBudgetPlanned > 0 ? (totalOver ? 'Over Budget' : 'Under Budget') : '—'}</td>
+          <td class="num ${totalBudgetPlanned > 0 ? (totalVar < 0 ? 'tone-neg-inv' : 'tone-pos-inv') : ''}">${totalBudgetPlanned > 0 ? fmtSigned(totalVar) : '—'}</td>
+          <td class="status-cell">${totalBudgetPlanned > 0 ? `<span class="pdf-pill ${totalOver ? 'pill-crimson-inv' : 'pill-emerald-inv'}">${totalOver ? 'Over Budget' : 'Under Budget'}</span>` : '—'}</td>
         </tr>
       `;
       const metaSummary = totalBudgetPlanned > 0
-        ? `Planned ${fmtMoney(totalBudgetPlanned)} · Actual ${fmtMoney(totals.expense)}`
-        : `Actual ${fmtMoney(totals.expense)}`;
+        ? `<span class="pdf-meta-pill">Planned ${fmtMoney(totalBudgetPlanned)}</span><span class="pdf-meta-pill">Actual ${fmtMoney(totals.expense)}</span><span class="pdf-meta-pill ${totalOver ? 'meta-neg' : 'meta-pos'}">Variance ${fmtSigned(totalVar)}</span>`
+        : `<span class="pdf-meta-pill">Actual ${fmtMoney(totals.expense)}</span>`;
 
       addPaginatedTable({
         title: 'Budget vs. Actual',
         metaHtml: metaSummary,
-        theadHtml: '<tr><th style="width:43%;">Category</th><th class="num" style="width:14%;">Budget</th><th class="num" style="width:14%;">Actual</th><th class="num" style="width:15%;">Variance</th><th class="status-th" style="width:14%;">Status</th></tr>',
+        theadHtml: '<tr><th style="width:43%;">Category &amp; Subcategory</th><th class="num" style="width:14%;">Budget</th><th class="num" style="width:14%;">Actual</th><th class="num" style="width:15%;">Variance</th><th class="status-th" style="width:14%;">Status</th></tr>',
         rows: bRows,
         tfootHtml: bFoot,
         minRowsOnStart: 5,
@@ -13174,11 +13325,11 @@ function generateReportPDFContent(month, year, scopeObj) {
     }
   }
 
-  /* ---- 4. SAVINGS GOALS (Strictly Period-Scoped — Omitted When 0 Goals in Period) ---- */
+  /* ---- 4. SAVINGS GOALS (Included ONLY when period has savings goals or deposits) ---- */
   if(modSet.has('savings')){
     if(!periodGoals.length && totals.savings === 0){
       if(isSoloModule){
-        addAtomicBlock(`<div class="pdf-section">${addSectionHeaderHtml('Savings Goals')}<p class="pdf-empty-line">No savings goals active for this period.</p></div>`, 70);
+        addAtomicBlock(`<div class="pdf-section">${addSectionHeaderHtml('Savings Goals')}<p class="pdf-empty-line">No savings goals or deposits recorded for this period.</p></div>`, 70);
       }
     } else if(periodGoals.length){
       const totalTgt = periodGoals.reduce((s, g) => s + (Number(g.targetAmount) || 0), 0);
@@ -13187,26 +13338,30 @@ function generateReportPDFContent(month, year, scopeObj) {
       const gRows = periodGoals.map(g => {
         const tgt = Number(g.targetAmount) || 0;
         const curSav = getGoalAccumulatedDeposits(g);
-        const perSav = getGoalDepositsInTxs(g, txsInPeriod);
         const rem = Math.max(0, tgt - curSav);
         const pct = tgt > 0 ? Math.min(100, Math.round((curSav / tgt) * 100)) : 0;
         const eff = typeof getGoalEffectiveMonthYear === 'function' ? getGoalEffectiveMonthYear(g) : null;
         const when = g.isIndependent ? 'Ongoing' : (eff ? `${MONTH_NAMES[eff.month - 1].slice(0, 3)} ${eff.year}` : (g.deadline || '—'));
         return {
-          h: 26,
-          html: `<tr><td class="cell-strong">${escapeHtml(g.name)}</td><td class="muted">${escapeHtml(when)}</td><td class="num">${fmtMoney(tgt)}</td><td class="num">${fmtMoney(curSav)}</td><td class="num">${fmtMoney(rem)}</td><td class="status-cell ${rem === 0 && tgt > 0 ? 'tone-pos' : ''}">${rem === 0 && tgt > 0 ? 'Completed' : `${pct}%`}</td></tr>`
+          h: 28,
+          html: `<tr>
+            <td class="cell-strong">${escapeHtml(g.name)}<div class="pdf-bud-bar"><div style="width:${pct}%; background:#0D7C66;"></div></div></td>
+            <td class="muted">${escapeHtml(when)}</td>
+            <td class="num">${fmtMoney(tgt)}</td>
+            <td class="num">${fmtMoney(curSav)}</td>
+            <td class="num">${fmtMoney(rem)}</td>
+            <td class="status-cell"><span class="pdf-pill ${rem === 0 && tgt > 0 ? 'pill-emerald' : 'pill-navy'}">${rem === 0 && tgt > 0 ? 'Completed' : `${pct}%`}</span></td>
+          </tr>`
         };
       });
       const gFoot = periodGoals.length > 1
         ? `<tr><td colspan="2">Total (${periodGoals.length} goals)</td><td class="num">${fmtMoney(totalTgt)}</td><td class="num">${fmtMoney(totalSav)}</td><td class="num">${fmtMoney(totalRem)}</td><td class="status-cell">${totalTgt > 0 ? `${Math.min(100, Math.round((totalSav / totalTgt) * 100))}%` : '—'}</td></tr>`
         : '';
-      const meta = isWhole
-        ? `Funded ${fmtMoney(totalSav)} of ${fmtMoney(totalTgt)}`
-        : `Period Deposited ${fmtMoney(totals.savings)} · Funded ${fmtMoney(totalSav)} / ${fmtMoney(totalTgt)}`;
+      const meta = `<span class="pdf-meta-pill">Period Deposited ${fmtMoney(totals.savings)}</span><span class="pdf-meta-pill">Funded ${fmtMoney(totalSav)} / ${fmtMoney(totalTgt)}</span>`;
       addPaginatedTable({
         title: 'Savings Goals',
         metaHtml: meta,
-        theadHtml: '<tr><th style="width:30%;">Goal</th><th style="width:14%;">Period</th><th class="num" style="width:15%;">Target</th><th class="num" style="width:15%;">Saved</th><th class="num" style="width:14%;">Remaining</th><th class="status-th" style="width:12%;">Status</th></tr>',
+        theadHtml: '<tr><th style="width:30%;">Goal</th><th style="width:14%;">Period</th><th class="num" style="width:15%;">Target</th><th class="num" style="width:15%;">Funded</th><th class="num" style="width:14%;">Remaining</th><th class="status-th" style="width:12%;">Progress</th></tr>',
         rows: gRows,
         tfootHtml: gFoot,
         minRowsOnStart: 2
@@ -13214,11 +13369,11 @@ function generateReportPDFContent(month, year, scopeObj) {
     }
   }
 
-  /* ---- 5. INVESTMENTS (Omitted Completely When No Holdings & No Realized Positions) ---- */
+  /* ---- 5. INVESTMENTS (Strictly Period-Scoped — Omitted Completely When Month Has 0 Investment Activity) ---- */
   if(modSet.has('investments')){
-    if(!activeInvs.length && !soldInvs.length){
+    if(!hasPeriodInvestments){
       if(isSoloModule){
-        addAtomicBlock(`<div class="pdf-section">${addSectionHeaderHtml('Investments')}<p class="pdf-empty-line">No investment holdings recorded.</p></div>`, 70);
+        addAtomicBlock(`<div class="pdf-section">${addSectionHeaderHtml('Investments')}<p class="pdf-empty-line">No investment activity or holdings recorded for this period.</p></div>`, 70);
       }
     } else {
       if(activeInvs.length){
@@ -13234,19 +13389,34 @@ function generateReportPDFContent(month, year, scopeObj) {
           const catLbl = resolveInvestmentCategory(i.category || i.assetType);
           return {
             h: 26,
-            html: `<tr><td class="cell-strong">${escapeHtml(i.name)}</td><td class="muted">${escapeHtml(catLbl)}</td><td class="num">${fmtMoney(c)}</td><td class="num">${fmtMoney(v)}</td><td class="num ${g > 0 ? 'tone-pos' : (g < 0 ? 'tone-neg' : '')}">${fmtSigned(g)}</td><td class="status-cell ${g > 0 ? 'tone-pos' : (g < 0 ? 'tone-neg' : '')}">${g >= 0 ? '+' : ''}${r}%</td></tr>`
+            html: `<tr><td class="cell-strong">${escapeHtml(i.name)}</td><td class="muted">${escapeHtml(catLbl)}</td><td class="num">${fmtMoney(c)}</td><td class="num">${fmtMoney(v)}</td><td class="num ${g > 0 ? 'tone-pos' : (g < 0 ? 'tone-neg' : '')}">${fmtSigned(g)}</td><td class="status-cell"><span class="pdf-pill ${g >= 0 ? 'pill-emerald' : 'pill-crimson'}">${g >= 0 ? '+' : ''}${r}%</span></td></tr>`
           };
         });
         const iFoot = activeInvs.length > 1
-          ? `<tr><td colspan="2">Total (${activeInvs.length} holdings)</td><td class="num">${fmtMoney(invCost)}</td><td class="num">${fmtMoney(invVal)}</td><td class="num ${invGain > 0 ? 'tone-pos' : (invGain < 0 ? 'tone-neg' : '')}">${fmtSigned(invGain)}</td><td class="status-cell ${invGain > 0 ? 'tone-pos' : (invGain < 0 ? 'tone-neg' : '')}">${invGain >= 0 ? '+' : ''}${invRoi}%</td></tr>`
+          ? `<tr><td colspan="2">Total (${activeInvs.length} holdings)</td><td class="num">${fmtMoney(invCost)}</td><td class="num">${fmtMoney(invVal)}</td><td class="num ${invGain > 0 ? 'tone-pos-inv' : (invGain < 0 ? 'tone-neg-inv' : '')}">${fmtSigned(invGain)}</td><td class="status-cell">${invGain >= 0 ? '+' : ''}${invRoi}%</td></tr>`
           : '';
         addPaginatedTable({
           title: 'Investment Holdings',
-          metaHtml: `Value ${fmtMoney(invVal)} · Return ${invGain >= 0 ? '+' : ''}${invRoi}%`,
-          theadHtml: '<tr><th style="width:28%;">Asset</th><th style="width:16%;">Category</th><th class="num" style="width:15%;">Cost</th><th class="num" style="width:15%;">Value</th><th class="num" style="width:15%;">Gain / Loss</th><th class="status-th" style="width:11%;">ROI</th></tr>',
+          metaHtml: `<span class="pdf-meta-pill">Period Invested ${fmtMoney(totals.invested)}</span><span class="pdf-meta-pill">Value ${fmtMoney(invVal)}</span><span class="pdf-meta-pill ${invGain >= 0 ? 'meta-pos' : 'meta-neg'}">ROI ${invGain >= 0 ? '+' : ''}${invRoi}%</span>`,
+          theadHtml: '<tr><th style="width:28%;">Asset</th><th style="width:16%;">Category</th><th class="num" style="width:15%;">Cost Basis</th><th class="num" style="width:15%;">Current Value</th><th class="num" style="width:15%;">Gain / Loss</th><th class="status-th" style="width:11%;">ROI</th></tr>',
           rows: iRows,
           tfootHtml: iFoot,
           minRowsOnStart: 2
+        });
+      } else if(periodInvTxs.length){
+        const txRows = periodInvTxs.map(t => {
+          const isSell = t.invAction === 'sell';
+          return {
+            h: 26,
+            html: `<tr><td class="muted num-left">${escapeHtml(t.date || '—')}</td><td class="cell-strong">${escapeHtml(t.subCategory || t.description || t.category || 'Investment')}</td><td class="muted">${escapeHtml(t.category || '—')}</td><td class="num cell-strong">${fmtMoney(t.amount)}</td><td class="status-cell"><span class="pdf-pill ${isSell ? 'pill-emerald' : 'pill-gold'}">${isSell ? 'Sell / Exit' : 'Contribution'}</span></td></tr>`
+          };
+        });
+        addPaginatedTable({
+          title: 'Investment Activity',
+          metaHtml: `<span class="pdf-meta-pill">Invested ${fmtMoney(totals.invested)}</span>${totals.invProceeds > 0 ? `<span class="pdf-meta-pill">Proceeds ${fmtMoney(totals.invProceeds)}</span>` : ''}`,
+          theadHtml: '<tr><th style="width:16%;">Date</th><th style="width:32%;">Asset / Activity</th><th style="width:20%;">Category</th><th class="num" style="width:18%;">Amount</th><th class="status-th" style="width:14%;">Type</th></tr>',
+          rows: txRows,
+          minRowsOnStart: 1
         });
       }
       if(soldInvs.length){
@@ -13258,15 +13428,15 @@ function generateReportPDFContent(month, year, scopeObj) {
           const m = getSoldRecordMetrics(i);
           return {
             h: 26,
-            html: `<tr><td class="cell-strong">${escapeHtml(i.name)}</td><td class="muted num-left">${escapeHtml(m.saleDate || '')}</td><td class="num">${fmtMoney(m.costBasis)}</td><td class="num">${fmtMoney(m.netProceeds)}</td><td class="num muted">${fmtMoney(m.taxAmount + m.chargesAmount)}</td><td class="status-cell ${m.netRealizedGain > 0 ? 'tone-pos' : (m.netRealizedGain < 0 ? 'tone-neg' : '')}">${fmtSigned(m.netRealizedGain)}</td></tr>`
+            html: `<tr><td class="cell-strong">${escapeHtml(i.name)}</td><td class="muted num-left">${escapeHtml(m.saleDate || '')}</td><td class="num">${fmtMoney(m.costBasis)}</td><td class="num">${fmtMoney(m.netProceeds)}</td><td class="num muted">${fmtMoney(m.taxAmount + m.chargesAmount)}</td><td class="status-cell"><span class="pdf-pill ${m.netRealizedGain >= 0 ? 'pill-emerald' : 'pill-crimson'}">${fmtSigned(m.netRealizedGain)}</span></td></tr>`
           };
         });
         const sFoot = soldInvs.length > 1
-          ? `<tr><td colspan="2">Total Realized</td><td class="num">${fmtMoney(sCost)}</td><td class="num">${fmtMoney(sProceeds)}</td><td class="num muted">${fmtMoney(sTax)}</td><td class="status-cell ${sGain > 0 ? 'tone-pos' : (sGain < 0 ? 'tone-neg' : '')}">${fmtSigned(sGain)}</td></tr>`
+          ? `<tr><td colspan="2">Total Realized</td><td class="num">${fmtMoney(sCost)}</td><td class="num">${fmtMoney(sProceeds)}</td><td class="num muted">${fmtMoney(sTax)}</td><td class="status-cell">${fmtSigned(sGain)}</td></tr>`
           : '';
         addPaginatedTable({
-          title: 'Realized Positions',
-          metaHtml: `Net Realized ${fmtSigned(sGain)}`,
+          title: 'Realized Investment Positions',
+          metaHtml: `<span class="pdf-meta-pill ${sGain >= 0 ? 'meta-pos' : 'meta-neg'}">Net Realized ${fmtSigned(sGain)}</span>`,
           theadHtml: '<tr><th style="width:26%;">Asset</th><th style="width:14%;">Sold Date</th><th class="num" style="width:15%;">Cost</th><th class="num" style="width:15%;">Net Proceeds</th><th class="num" style="width:14%;">Tax &amp; Fees</th><th class="status-th" style="width:16%;">Net P&amp;L</th></tr>',
           rows: sRows,
           tfootHtml: sFoot,
@@ -13276,8 +13446,122 @@ function generateReportPDFContent(month, year, scopeObj) {
     }
   }
 
-  /* ---- 6. REIMBURSEMENTS (if not already packed onto Page 1) ---- */
-  if(!placeReimbEarly) renderReimbursements();
+  /* ---- 6. BENEFITS & REIMBURSEMENTS (if not already packed onto Page 1) ---- */
+  if(!placeReimbEarly) renderBenefitsAndReimbursements();
+
+  /* ---- 7. CLOSING PERSONAL INCOME STATEMENT (Formal Executive Accounting Summary) ---- */
+  if(modSet.has('income_statement') && (hasCashFlowActivity || isSoloModule)){
+    const isExpTop = catRows.filter(c => c.actual > 0).slice(0, 8);
+    const isExpOther = catRows.filter(c => c.actual > 0).slice(8);
+    const isExpOtherSum = isExpOther.reduce((s, c) => s + c.actual, 0);
+
+    const revLines = incomeRows.length
+      ? incomeRows.map(([src, amt]) => `<tr class="is-line"><td>${escapeHtml(src)}</td><td class="num">${fmtMoney(amt)}</td><td class="num muted">${totals.income > 0 ? Math.round((amt / totals.income) * 100) + '%' : '—'}</td></tr>`).join('')
+      : `<tr class="is-line"><td class="muted">No income recorded</td><td class="num muted">${fmtMoney(0)}</td><td class="num muted">0%</td></tr>`;
+
+    const expLines = isExpTop.length
+      ? isExpTop.map(c => `<tr class="is-line"><td>${escapeHtml(c.category)}</td><td class="num">${fmtMoney(c.actual)}</td><td class="num muted">${totals.income > 0 ? Math.round((c.actual / totals.income) * 100) + '%' : '—'}</td></tr>`).join('')
+        + (isExpOtherSum > 0 ? `<tr class="is-line"><td class="muted">Other Operating Expenses (${isExpOther.length} categories)</td><td class="num">${fmtMoney(isExpOtherSum)}</td><td class="num muted">${totals.income > 0 ? Math.round((isExpOtherSum / totals.income) * 100) + '%' : '—'}</td></tr>` : '')
+      : `<tr class="is-line"><td class="muted">No personal expenses recorded</td><td class="num muted">${fmtMoney(0)}</td><td class="num muted">0%</td></tr>`;
+
+    const pendingReimbTotal = reimbTxs.reduce((s, t) => s + (t.recoveryStatus === 'settled' ? 0 : Math.max(0, (parseFloat(t.claimableAmount ?? t.amount) || 0) - (parseFloat(t.recoveredAmount) || 0))), 0);
+    const memoItems = [];
+    if(totals.companyCovered > 0){
+      const benNames = benefitUsageRows.map(b => b.name).join(', ');
+      memoItems.push(`<strong>Company-Covered Benefits (Off-Ledger):</strong> ${fmtMoney(totals.companyCovered)}${benNames ? ` via ${escapeHtml(benNames)}` : ''} — paid by employer and excluded from personal expenses above.`);
+    }
+    if(pendingReimbTotal > 0){
+      memoItems.push(`<strong>Pending Reimbursements Receivable:</strong> ${fmtMoney(pendingReimbTotal)} across ${reimbTxs.filter(t => t.recoveryStatus !== 'settled').length} open claim(s).`);
+    }
+
+    const lineCount = Math.max(1, incomeRows.length) + Math.max(1, isExpTop.length + (isExpOtherSum > 0 ? 1 : 0)) + 2;
+    const estIsH = 225 + (lineCount * 22) + (memoItems.length ? (30 + memoItems.length * 18) : 0);
+
+    const incomeStatementBlock = `
+      <div class="pdf-section">
+        <div class="pdf-is-box">
+          <div class="pdf-is-head">
+            <div>
+              <div class="pdf-is-eyebrow">STATEMENT OF PERSONAL INCOME &amp; CASH FLOW</div>
+              <h2 class="pdf-is-title">Income Statement</h2>
+            </div>
+            <div class="pdf-is-period">
+              <div>${escapeHtml(periodTitle)}</div>
+              <span>Amounts in ${escapeHtml(curCode)}</span>
+            </div>
+          </div>
+
+          <table class="pdf-is-table">
+            <thead>
+              <tr>
+                <th style="width:62%;">Line Item</th>
+                <th class="num" style="width:24%;">Amount</th>
+                <th class="num" style="width:14%;">% Income</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="is-sec-row"><td colspan="3">I. Revenue &amp; Inflows</td></tr>
+              ${revLines}
+              <tr class="is-subtotal">
+                <td>Total Revenue (Gross Inflow)</td>
+                <td class="num tone-pos">${fmtMoney(totals.income)}</td>
+                <td class="num">100%</td>
+              </tr>
+
+              <tr class="is-sec-row"><td colspan="3">II. Personal Operating Expenses</td></tr>
+              ${expLines}
+              <tr class="is-subtotal">
+                <td>Total Personal Operating Expenses</td>
+                <td class="num">${fmtParen(totals.expense)}</td>
+                <td class="num">${expenseRatio}%</td>
+              </tr>
+
+              <tr class="is-operating-row">
+                <td>Operating Cash Surplus / (Deficit)</td>
+                <td class="num ${operatingSurplus >= 0 ? 'tone-pos' : 'tone-neg'}">${fmtSigned(operatingSurplus)}</td>
+                <td class="num ${operatingSurplus >= 0 ? 'tone-pos' : 'tone-neg'}">${retainedPct >= 0 ? '+' : ''}${retainedPct}%</td>
+              </tr>
+
+              <tr class="is-sec-row"><td colspan="3">III. Capital Allocations (Savings &amp; Investments)</td></tr>
+              <tr class="is-line">
+                <td>Savings Goal Contributions</td>
+                <td class="num">${fmtMoney(totals.savings)}</td>
+                <td class="num muted">${totals.income > 0 ? Math.round((totals.savings / totals.income) * 100) + '%' : '—'}</td>
+              </tr>
+              <tr class="is-line">
+                <td>Investment Contributions</td>
+                <td class="num">${fmtMoney(totals.invested)}</td>
+                <td class="num muted">${totals.income > 0 ? Math.round((totals.invested / totals.income) * 100) + '%' : '—'}</td>
+              </tr>
+              <tr class="is-subtotal">
+                <td>Total Capital Allocated</td>
+                <td class="num">${fmtParen(capitalAllocated)}</td>
+                <td class="num">${capitalRatio}%</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="pdf-is-netbar">
+            <div class="pdf-is-net-left">
+              <div class="pdf-is-net-lbl">Net Retained Cash Flow</div>
+              <div class="pdf-is-net-sub">Unallocated balance after expenses, savings &amp; investments</div>
+            </div>
+            <div class="pdf-is-net-right">
+              <div class="pdf-is-net-val ${netRetained >= 0 ? 'net-val-pos' : 'net-val-neg'}">${fmtSigned(netRetained)}</div>
+              <span class="pdf-pill ${netRetained >= 0 ? 'pill-emerald-inv' : 'pill-crimson-inv'}">${netMarginPct >= 0 ? '+' : ''}${netMarginPct}% Net Margin</span>
+            </div>
+          </div>
+
+          ${memoItems.length ? `
+            <div class="pdf-is-memo">
+              ${memoItems.map(m => `<div class="pdf-is-memo-line">• ${m}</div>`).join('')}
+            </div>
+          ` : ''}
+        </div>
+      </div>
+    `;
+    addAtomicBlock(incomeStatementBlock, estIsH);
+  }
 
   if(!pages.length){
     addAtomicBlock(`<div class="pdf-section"><p class="pdf-empty-line">No financial records found for ${escapeHtml(periodTitle)}.</p></div>`, 70);
@@ -13288,30 +13572,50 @@ function generateReportPDFContent(month, year, scopeObj) {
   function renderPageHeader(isFirst){
     if(isFirst){
       return `
-        <div class="pdf-masthead">
-          <div class="pdf-brand">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0F172A" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
-            <span class="pdf-brand-name">WealthNest</span>
-            <span class="pdf-brand-sep">/</span>
-            <span class="pdf-brand-doc">Financial Statement</span>
+        <div class="pdf-hero">
+          <svg class="pdf-hero-pattern" width="240" height="106" viewBox="0 0 240 106" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="195" cy="18" r="72" stroke="#D4942A" stroke-opacity="0.18" stroke-width="1.2"/>
+            <circle cx="195" cy="18" r="46" stroke="#14B8A6" stroke-opacity="0.22" stroke-width="1"/>
+            <path d="M120 106 L240 24" stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="1"/>
+            <path d="M150 106 L240 45" stroke="#D4942A" stroke-opacity="0.12" stroke-width="1"/>
+            <circle cx="148" cy="28" r="2.2" fill="#D4942A" fill-opacity="0.45"/>
+            <circle cx="164" cy="28" r="2.2" fill="#D4942A" fill-opacity="0.28"/>
+            <circle cx="148" cy="44" r="2.2" fill="#14B8A6" fill-opacity="0.35"/>
+            <circle cx="164" cy="44" r="2.2" fill="#FFFFFF" fill-opacity="0.18"/>
+          </svg>
+          <div class="pdf-hero-left">
+            <div class="pdf-hero-brand">
+              <div class="pdf-hero-logo">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F8D48B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
+              </div>
+              <div>
+                <div class="pdf-hero-name">WealthNest</div>
+                <div class="pdf-hero-doc">${escapeHtml(docTypeLabel.toUpperCase())}</div>
+              </div>
+            </div>
           </div>
-          <div class="pdf-meta">
-            <div class="pdf-period-title">${escapeHtml(periodTitle)}</div>
-            <div class="pdf-period-sub">${escapeHtml(periodSub)} · ${escapeHtml(curCode)}</div>
+          <div class="pdf-hero-right">
+            <div class="pdf-hero-period">${escapeHtml(periodTitle)}</div>
+            <div class="pdf-hero-sub">${escapeHtml(periodSub)} &middot; ${escapeHtml(curCode)}</div>
           </div>
         </div>
       `;
     }
     return `
       <div class="pdf-running-head">
-        <span>WealthNest · Financial Statement</span>
-        <span>${escapeHtml(periodTitle)}</span>
+        <div class="pdf-running-brand">
+          <span class="pdf-running-accent"></span>
+          <span>WealthNest</span>
+          <span class="pdf-running-sep">&middot;</span>
+          <span class="pdf-running-doc">${escapeHtml(docTypeLabel)}</span>
+        </div>
+        <span class="pdf-running-period">${escapeHtml(periodTitle)}</span>
       </div>
     `;
   }
 
   function renderFooter(pageNumber) {
-    return `<div class="pdf-footer"><span>WealthNest</span><span>Page ${pageNumber} of ${totalPages}</span></div>`;
+    return `<div class="pdf-footer"><span>WealthNest Personal Finance &middot; Confidential Report</span><span>Page ${pageNumber} of ${totalPages}</span></div>`;
   }
 
   const styles = `
@@ -13320,7 +13624,7 @@ function generateReportPDFContent(month, year, scopeObj) {
       .pdf-page {
         width: 794px;
         height: 1120px;
-        padding: 36px 44px 28px;
+        padding: 30px 38px 24px;
         background: #FFFFFF;
         position: relative;
         display: flex;
@@ -13328,142 +13632,368 @@ function generateReportPDFContent(month, year, scopeObj) {
         justify-content: space-between;
         overflow: hidden;
         font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-        color: #0F172A;
+        color: #0F2942;
       }
-      .pdf-masthead {
+
+      /* --- Oxford Navy Executive Hero Masthead (Distinct from App Theme) --- */
+      .pdf-hero {
+        position: relative;
         display: flex;
         justify-content: space-between;
-        align-items: flex-end;
-        border-bottom: 1.5px solid #0F172A;
-        padding-bottom: 12px;
-        margin-bottom: 22px;
+        align-items: center;
+        padding: 18px 22px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #0B1F36 0%, #15395E 65%, #1A4B6E 100%);
+        border-bottom: 3.5px solid #D4942A;
+        margin-bottom: 18px;
+        overflow: hidden;
       }
-      .pdf-brand { display: flex; align-items: center; gap: 8px; }
-      .pdf-brand-name { font-size: 16.5px; font-weight: 800; color: #0F172A; letter-spacing: -0.02em; }
-      .pdf-brand-sep { font-size: 13px; color: #CBD5E1; font-weight: 400; }
-      .pdf-brand-doc { font-size: 11.5px; font-weight: 500; color: #64748B; }
-      .pdf-meta { text-align: right; }
-      .pdf-period-title { font-size: 13.5px; font-weight: 700; color: #0F172A; letter-spacing: -0.01em; line-height: 1.2; }
-      .pdf-period-sub { font-size: 9.5px; color: #64748B; margin-top: 3px; }
+      .pdf-hero-pattern { position: absolute; right: 0; top: 0; pointer-events: none; }
+      .pdf-hero-left { position: relative; z-index: 2; }
+      .pdf-hero-brand { display: flex; align-items: center; gap: 11px; }
+      .pdf-hero-logo {
+        width: 36px; height: 36px; border-radius: 9px;
+        background: rgba(255,255,255,0.10);
+        border: 1px solid rgba(248,212,139,0.35);
+        display: flex; align-items: center; justify-content: center;
+      }
+      .pdf-hero-name { font-size: 18px; font-weight: 800; color: #FFFFFF; letter-spacing: -0.02em; line-height: 1.1; }
+      .pdf-hero-doc { font-size: 9px; font-weight: 700; color: #F2C97D; letter-spacing: 0.12em; margin-top: 3px; }
+      .pdf-hero-right { position: relative; z-index: 2; text-align: right; }
+      .pdf-hero-period {
+        display: inline-block;
+        padding: 4px 12px;
+        border-radius: 999px;
+        background: rgba(255,255,255,0.13);
+        border: 1px solid rgba(255,255,255,0.22);
+        font-size: 13px;
+        font-weight: 800;
+        color: #FFFFFF;
+        letter-spacing: -0.01em;
+      }
+      .pdf-hero-sub { font-size: 9.5px; color: #B8CBE0; margin-top: 5px; font-weight: 500; }
+
+      /* --- Running Header (Page 2+) --- */
       .pdf-running-head {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        border-bottom: 1px solid #E2E8F0;
+        border-bottom: 2px solid #0F2942;
         padding-bottom: 8px;
-        margin-bottom: 18px;
-        font-size: 9.5px;
-        font-weight: 600;
-        color: #64748B;
+        margin-bottom: 16px;
       }
+      .pdf-running-brand { display: flex; align-items: center; gap: 7px; font-size: 10.5px; font-weight: 800; color: #0F2942; }
+      .pdf-running-accent { width: 10px; height: 10px; border-radius: 3px; background: linear-gradient(135deg, #0F2942, #D4942A); display: inline-block; }
+      .pdf-running-sep { color: #CBD5E1; font-weight: 400; }
+      .pdf-running-doc { font-weight: 600; color: #526A84; }
+      .pdf-running-period {
+        font-size: 9.5px; font-weight: 700; color: #0F2942;
+        background: #EAF1F8; border: 1px solid #D3E0EE;
+        padding: 2.5px 10px; border-radius: 999px;
+      }
+
       .pdf-content { flex: 1; display: flex; flex-direction: column; }
-      .pdf-section { margin-bottom: 22px; }
+      .pdf-section { margin-bottom: 18px; }
       .pdf-section:last-child { margin-bottom: 0; }
+
+      /* --- Section Headers --- */
       .pdf-sec-head {
         display: flex;
         justify-content: space-between;
-        align-items: baseline;
-        border-bottom: 1px solid #CBD5E1;
-        padding-bottom: 5px;
-        margin-bottom: 9px;
+        align-items: center;
+        margin-bottom: 8px;
+        gap: 10px;
       }
-      .pdf-page .pdf-sec-title { font-size: 12.5px; font-weight: 700; color: #0F172A; margin: 0; letter-spacing: -0.01em; text-transform: none; }
-      .pdf-page .pdf-sec-cont { font-weight: 500; color: #64748B; font-size: 11px; text-transform: none; }
-      .pdf-sec-meta { font-size: 9.5px; color: #64748B; font-weight: 500; font-variant-numeric: tabular-nums; }
-      .pdf-kpi-strip {
+      .pdf-sec-title-wrap { display: flex; align-items: center; gap: 8px; }
+      .pdf-sec-bar { width: 4px; height: 15px; border-radius: 2px; background: linear-gradient(180deg, #0F2942 0%, #0D7C66 100%); display: inline-block; }
+      .pdf-page .pdf-sec-title { font-size: 12.5px; font-weight: 800; color: #0F2942; margin: 0; letter-spacing: -0.01em; text-transform: none; }
+      .pdf-page .pdf-sec-cont { font-weight: 500; color: #64748B; font-size: 10.5px; }
+      .pdf-sec-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+      .pdf-meta-pill {
+        font-size: 9px; font-weight: 700; color: #334E68;
+        background: #F0F5FA; border: 1px solid #D8E4F0;
+        padding: 2.5px 8px; border-radius: 999px; font-variant-numeric: tabular-nums;
+      }
+      .pdf-meta-pill.meta-pos { background: #ECFDF5; border-color: #A7F3D0; color: #065F46; }
+      .pdf-meta-pill.meta-neg { background: #FFF1F2; border-color: #FECDD3; color: #9F1239; }
+
+      /* --- 4 Color-Coded Executive KPI Cards --- */
+      .pdf-kpi-grid {
         display: grid;
         grid-template-columns: repeat(4, 1fr);
-        border-top: 1px solid #E2E8F0;
-        border-bottom: 1px solid #E2E8F0;
-        padding: 13px 0;
+        gap: 11px;
+        margin-bottom: 12px;
       }
-      .pdf-kpi-cell { padding: 0 14px; border-left: 1px solid #E2E8F0; }
-      .pdf-kpi-cell:first-child { padding-left: 0; border-left: none; }
-      .pdf-kpi-lbl { font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: #64748B; margin-bottom: 5px; }
+      .pdf-kpi-card {
+        background: #FFFFFF;
+        border: 1px solid #DCE5EE;
+        border-radius: 10px;
+        padding: 11px 13px 10px;
+        border-top: 3.5px solid #0F2942;
+        box-shadow: 0 2px 6px rgba(15, 41, 66, 0.04);
+      }
+      .pdf-kpi-card.kpi-emerald { border-top-color: #0D7C66; }
+      .pdf-kpi-card.kpi-navy { border-top-color: #1D4E89; }
+      .pdf-kpi-card.kpi-gold { border-top-color: #D4942A; }
+      .pdf-kpi-card.kpi-surplus { border-top-color: #0D7C66; background: #F3FBF8; border-color: #C6EAE0; }
+      .pdf-kpi-card.kpi-deficit { border-top-color: #BE123C; background: #FFF7F8; border-color: #FAD2D8; }
+      .pdf-kpi-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+      .pdf-kpi-lbl { font-size: 8.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #526A84; }
+      .pdf-kpi-ico { width: 24px; height: 24px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; }
+      .pdf-kpi-ico.ico-emerald { background: #E6F7F2; }
+      .pdf-kpi-ico.ico-navy { background: #E9F1FA; }
+      .pdf-kpi-ico.ico-gold { background: #FEF6E4; }
+      .pdf-kpi-ico.ico-crimson { background: #FDECEF; }
       .pdf-kpi-val {
         font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-        font-size: 15.5px;
-        font-weight: 600;
-        color: #0F172A;
-        letter-spacing: -0.02em;
-        line-height: 1.2;
-        margin-bottom: 3px;
+        font-size: 15px; font-weight: 700; color: #0F2942;
+        letter-spacing: -0.02em; line-height: 1.2; margin-bottom: 3px;
         font-variant-numeric: tabular-nums;
       }
-      .pdf-kpi-note { font-size: 9.5px; color: #64748B; }
-      .pdf-two-col { display: grid; grid-template-columns: 1fr 1.15fr; gap: 28px; align-items: start; }
-      .pdf-table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
+      .pdf-kpi-note { font-size: 9px; color: #64748B; font-weight: 500; }
+
+      /* --- Cash Flow Distribution Bar Card --- */
+      .pdf-alloc-card {
+        background: #F6F9FC;
+        border: 1px solid #DCE5EE;
+        border-radius: 10px;
+        padding: 10px 14px;
+      }
+      .pdf-alloc-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; gap: 8px; }
+      .pdf-alloc-title { font-size: 10px; font-weight: 800; color: #0F2942; text-transform: uppercase; letter-spacing: 0.05em; }
+      .pdf-alloc-sub { font-size: 9.5px; color: #64748B; font-weight: 600; }
+      .pdf-ben-chip {
+        font-size: 9px; color: #0F5144; background: #E6F7F2; border: 1px solid #B7E4D8;
+        padding: 2.5px 9px; border-radius: 999px; font-weight: 600;
+      }
+      .pdf-alloc-track {
+        height: 9px; width: 100%; border-radius: 999px; background: #E2EAF2;
+        overflow: hidden; display: flex; margin-bottom: 7px;
+      }
+      .pdf-alloc-legend { display: flex; gap: 16px; font-size: 9px; color: #486581; font-weight: 600; }
+      .pdf-alloc-legend span { display: inline-flex; align-items: center; gap: 5px; }
+      .pdf-alloc-legend i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+
+      /* --- Framed Two-Column Cards --- */
+      .pdf-two-col { display: grid; grid-template-columns: 0.92fr 1.18fr; gap: 16px; align-items: start; }
+      .pdf-panel-card {
+        background: #FFFFFF;
+        border: 1px solid #DCE5EE;
+        border-radius: 10px;
+        overflow: hidden;
+      }
+      .pdf-panel-head {
+        display: flex; justify-content: space-between; align-items: center;
+        padding: 8px 12px;
+        background: #F1F6FA;
+        border-bottom: 1px solid #DCE5EE;
+      }
+      .pdf-panel-title { font-size: 11px; font-weight: 800; color: #0F2942; }
+      .pdf-panel-badge { font-size: 8.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; }
+      .pdf-panel-badge.badge-emerald { background: #E6F7F2; color: #065F46; }
+      .pdf-panel-badge.badge-navy { background: #E4EEF8; color: #15395E; }
+
+      /* --- Executive Tables --- */
+      .pdf-card-table {
+        border: 1px solid #D5E0EB;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #FFFFFF;
+      }
+      .pdf-table { width: 100%; border-collapse: collapse; font-size: 10px; }
       .pdf-page .pdf-table thead th {
         text-align: left;
-        padding: 5.5px 6px;
-        border-bottom: 1px solid #CBD5E1;
-        font-size: 9px;
-        font-weight: 600;
+        padding: 7px 9px;
+        font-size: 8.5px;
+        font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 0.05em;
-        color: #64748B;
-        background: transparent;
+        letter-spacing: 0.055em;
+        color: #E6EFF8;
+        background: #0F2942;
+        border-bottom: 2px solid #D4942A;
+      }
+      .pdf-page .pdf-panel-card .pdf-table thead th {
+        background: #F8FBFD;
+        color: #526A84;
+        border-bottom: 1px solid #DCE5EE;
+        padding: 5.5px 10px;
       }
       .pdf-page .pdf-table thead th.num,
-      .pdf-page .pdf-table thead th.status-th {
-        text-align: right;
-      }
+      .pdf-page .pdf-table thead th.status-th { text-align: right; }
       .pdf-page .pdf-table td {
-        padding: 5px 6px;
-        border-bottom: 1px solid #F1F5F9;
-        color: #0F172A;
-        vertical-align: top;
-        line-height: 1.32;
+        padding: 5.5px 9px;
+        border-bottom: 1px solid #EEF3F8;
+        color: #0F2942;
+        vertical-align: middle;
+        line-height: 1.3;
       }
-      .pdf-page .pdf-table-compact td, .pdf-page .pdf-table-compact thead th { padding: 4.5px 4px; }
+      .pdf-page .pdf-table-compact td { padding: 5.5px 10px; }
       .pdf-page .pdf-table tr.row-group td {
-        background: #F8FAFC;
+        background: #EEF4FA;
         font-weight: 700;
-        border-top: 1px solid #E2E8F0;
-        border-bottom: 1px solid #E2E8F0;
-        padding: 5.5px 6px;
+        border-top: 1px solid #D6E2EE;
+        border-bottom: 1px solid #D6E2EE;
+        padding: 4px 9px;
       }
       .pdf-page .pdf-table tr.row-sub td {
-        font-size: 9.8px;
-        color: #475569;
-        padding: 4px 6px;
+        font-size: 9.2px;
+        color: #486581;
+        padding: 2.8px 9px;
+        background: #FFFFFF;
       }
-      .pdf-page .pdf-table td.cell-sub { padding-left: 18px; color: #475569; }
-      .pdf-page .pdf-table td.cell-strong { font-weight: 600; color: #0F172A; }
+      .pdf-page .pdf-table td.cell-sub { padding-left: 18px; color: #486581; }
+      .pdf-sub-bullet {
+        display: inline-block; width: 4.5px; height: 4.5px; border-radius: 50%;
+        background: #9FB3C8; margin-right: 7px; vertical-align: middle;
+      }
+      .pdf-page .pdf-table td.cell-strong { font-weight: 700; color: #0F2942; }
       .pdf-page .pdf-table tfoot td {
-        padding: 7px 6px;
-        border-top: 1.5px solid #0F172A;
-        border-bottom: 1px solid #CBD5E1;
-        background: #F8FAFC;
+        padding: 7.5px 9px;
+        background: #0F2942;
+        color: #FFFFFF;
         font-weight: 700;
-        color: #0F172A;
+        border-top: 2px solid #D4942A;
       }
-      .pdf-page .pdf-table td.num {
-        text-align: right;
-        font-variant-numeric: tabular-nums;
-        white-space: nowrap;
+      .pdf-page .pdf-panel-card .pdf-table tfoot td {
+        padding: 6.5px 10px;
+        background: #0F2942;
+        color: #FFFFFF;
       }
+      .pdf-page .pdf-table td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
       .pdf-page .pdf-table td.num-left { font-variant-numeric: tabular-nums; white-space: nowrap; }
-      .pdf-page .pdf-table td.status-cell {
-        text-align: right;
-        font-weight: 600;
-        white-space: nowrap;
+      .pdf-page .pdf-table td.status-cell { text-align: right; white-space: nowrap; }
+
+      .pdf-cat-inline { display: flex; align-items: center; gap: 6px; }
+      .pdf-dot { width: 6.5px; height: 6.5px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
+      .pdf-mini-bar-track { height: 3.5px; background: #E9F0F6; border-radius: 99px; margin-top: 3px; overflow: hidden; }
+      .pdf-mini-bar-fill { height: 100%; border-radius: 99px; }
+
+      .pdf-bud-cat-name { font-weight: 700; color: #0F2942; line-height: 1.25; }
+      .pdf-bud-bar { height: 3.5px; width: 120px; background: #DCE6F0; border-radius: 99px; margin-top: 3px; overflow: hidden; }
+      .pdf-bud-bar > div { height: 100%; border-radius: 99px; }
+
+      /* --- Crisp Status Pills --- */
+      .pdf-pill {
+        display: inline-block;
+        padding: 2px 7px;
+        border-radius: 999px;
+        font-size: 8.5px;
+        font-weight: 700;
+        line-height: 1.2;
       }
-      .tone-pos { color: #0F766E !important; }
-      .tone-neg { color: #BE123C !important; }
-      .tone-warn { color: #B45309 !important; }
+      .pdf-pill.pill-emerald { background: #E6F7F2; color: #065F46; border: 1px solid #A7F3D0; }
+      .pdf-pill.pill-crimson { background: #FFF1F2; color: #9F1239; border: 1px solid #FECDD3; }
+      .pdf-pill.pill-gold { background: #FEF6E4; color: #92400E; border: 1px solid #FCD34D; }
+      .pdf-pill.pill-navy { background: #E8F1FA; color: #15395E; border: 1px solid #C5D9EE; }
+      .pdf-pill.pill-slate { background: #F1F5F9; color: #475569; border: 1px solid #CBD5E1; }
+      .pdf-pill.pill-emerald-inv { background: rgba(20,184,166,0.22); color: #86EFAC; border: 1px solid rgba(134,239,172,0.4); }
+      .pdf-pill.pill-crimson-inv { background: rgba(244,63,94,0.25); color: #FDA4AF; border: 1px solid rgba(253,164,175,0.4); }
+
+      /* --- Closing Formal Personal Income Statement --- */
+      .pdf-is-box {
+        border: 1.5px solid #0F2942;
+        border-radius: 11px;
+        overflow: hidden;
+        background: #FFFFFF;
+        box-shadow: 0 3px 10px rgba(15, 41, 66, 0.06);
+      }
+      .pdf-is-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 13px 18px;
+        background: linear-gradient(135deg, #0B1F36 0%, #15395E 100%);
+        border-bottom: 3px solid #D4942A;
+      }
+      .pdf-is-eyebrow { font-size: 8px; font-weight: 700; letter-spacing: 0.12em; color: #F2C97D; margin-bottom: 2px; }
+      .pdf-is-title { margin: 0; font-size: 15px; font-weight: 800; color: #FFFFFF; letter-spacing: -0.01em; }
+      .pdf-is-period { text-align: right; color: #FFFFFF; font-size: 11.5px; font-weight: 700; }
+      .pdf-is-period span { display: block; font-size: 8.5px; color: #B8CBE0; font-weight: 500; margin-top: 2px; }
+
+      .pdf-is-table { width: 100%; border-collapse: collapse; font-size: 10px; }
+      .pdf-is-table thead th {
+        padding: 6.5px 16px;
+        background: #F1F6FA;
+        border-bottom: 1px solid #D5E0EB;
+        font-size: 8.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #486581;
+        text-align: left;
+      }
+      .pdf-is-table thead th.num, .pdf-is-table td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .pdf-is-table tr.is-sec-row td {
+        padding: 8px 16px 4px;
+        font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
+        color: #15395E; background: #FFFFFF;
+      }
+      .pdf-is-table tr.is-line td {
+        padding: 4.5px 16px 4.5px 28px;
+        color: #243B53;
+        border-bottom: 1px solid #F1F5F9;
+      }
+      .pdf-is-table tr.is-line td.num { padding-left: 16px; }
+      .pdf-is-table tr.is-subtotal td {
+        padding: 6.5px 16px;
+        font-weight: 700; color: #0F2942;
+        background: #F6F9FC;
+        border-top: 1px solid #CBD5E1;
+        border-bottom: 1px solid #CBD5E1;
+      }
+      .pdf-is-table tr.is-operating-row td {
+        padding: 7.5px 16px;
+        font-weight: 800; color: #0F2942;
+        background: #EAF2FA;
+        border-top: 1.5px solid #9FB3C8;
+        border-bottom: 1.5px solid #9FB3C8;
+      }
+      .pdf-is-netbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 13px 18px;
+        background: #0F2942;
+        border-top: 3px solid #D4942A;
+      }
+      .pdf-is-net-lbl { font-size: 12px; font-weight: 800; color: #FFFFFF; letter-spacing: 0.01em; text-transform: uppercase; }
+      .pdf-is-net-sub { font-size: 9px; color: #B8CBE0; margin-top: 2px; }
+      .pdf-is-net-right { text-align: right; display: flex; align-items: center; gap: 10px; }
+      .pdf-is-net-val {
+        font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+        font-size: 16.5px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums;
+      }
+      .pdf-is-net-val.net-val-pos { color: #5EEAD4; }
+      .pdf-is-net-val.net-val-neg { color: #FDA4AF; }
+      .pdf-is-memo {
+        padding: 9px 18px;
+        background: #F8FAFC;
+        border-top: 1px solid #DCE5EE;
+        font-size: 8.8px;
+        color: #526A84;
+        line-height: 1.45;
+      }
+      .pdf-is-memo-line { margin-bottom: 2px; }
+      .pdf-is-memo-line:last-child { margin-bottom: 0; }
+
+      .tone-pos { color: #0D7C66 !important; font-weight: 700; }
+      .tone-neg { color: #BE123C !important; font-weight: 700; }
+      .tone-warn { color: #B7791F !important; font-weight: 700; }
+      .tone-pos-inv { color: #6EE7B7 !important; }
+      .tone-neg-inv { color: #FDA4AF !important; }
       .muted { color: #64748B !important; font-weight: 400; }
       .pdf-empty-cell { text-align: center; color: #94A3B8; padding: 14px 6px; font-size: 10px; }
       .pdf-empty-line { color: #64748B; font-size: 10.5px; margin: 8px 0 0; }
       .pdf-footer {
         display: flex;
         justify-content: space-between;
-        border-top: 1px solid #E2E8F0;
-        padding-top: 9px;
+        align-items: center;
+        flex-shrink: 0;
+        border-top: 1.5px solid #D5E0EB;
+        padding-top: 8px;
+        margin-top: 8px;
         font-size: 9.5px;
-        color: #94A3B8;
-        font-weight: 500;
+        line-height: 1.3;
+        color: #486581;
+        font-weight: 600;
       }
+      .pdf-footer span { color: #486581 !important; font-size: 9.5px !important; display: inline-block !important; visibility: visible !important; opacity: 1 !important; }
     </style>
   `;
 
@@ -13528,18 +14058,18 @@ async function downloadReportPDF(scope = 'monthly', customSel = null) {
     `;
     modalOverlay.innerHTML = `
       <div style="background:#ffffff; border-radius:18px; padding:32px 36px; max-width:440px; width:90%; text-align:center; box-shadow:0 25px 60px -12px rgba(15,23,42,0.45); border:1px solid rgba(226,232,240,0.8); font-family:var(--font-sans, -apple-system, sans-serif);">
-        <div style="width:54px; height:54px; margin:0 auto 16px; background:linear-gradient(135deg, #160D2E 0%, #7C3AED 100%); border-radius:14px; display:flex; align-items:center; justify-content:center; box-shadow:0 8px 20px rgba(124,58,237,0.35);">
-          <svg class="spin-animation" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+        <div style="width:54px; height:54px; margin:0 auto 16px; background:linear-gradient(135deg, #0B1F36 0%, #15395E 100%); border:2px solid #D4942A; border-radius:14px; display:flex; align-items:center; justify-content:center; box-shadow:0 8px 20px rgba(15,41,66,0.32);">
+          <svg class="spin-animation" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#F8D48B" stroke-width="2.5" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
         </div>
-        <h3 style="margin:0 0 6px; font-size:18px; font-weight:800; color:#0F172A; letter-spacing:-0.02em;">Generating Financial Statement</h3>
+        <h3 style="margin:0 0 6px; font-size:18px; font-weight:800; color:#0F2942; letter-spacing:-0.02em;">Generating Financial Report</h3>
         <p id="pdf-modal-status-text" style="margin:0 0 18px; font-size:13px; color:#64748B; line-height:1.5;">Compiling high-resolution PDF report for ${escapeHtml(scopeObj.periodLabel)}...</p>
-        <div style="width:100%; height:6px; background:#F1F5F9; border-radius:99px; overflow:hidden; position:relative;">
-          <div style="width:45%; height:100%; background:linear-gradient(90deg, #7C3AED, #A855F7); border-radius:99px;"></div>
+        <div style="width:100%; height:6px; background:#EBF1F6; border-radius:99px; overflow:hidden; position:relative;">
+          <div style="width:50%; height:100%; background:linear-gradient(90deg, #0F2942, #0D7C66, #D4942A); border-radius:99px;"></div>
         </div>
-        <div style="display:flex; justify-content:space-between; margin-top:14px; font-size:11px; color:#94A3B8; font-weight:600;">
+        <div style="display:flex; justify-content:space-between; margin-top:14px; font-size:11px; color:#627D98; font-weight:600;">
           <span>Cash Flow</span>
           <span>Budgets &amp; Goals</span>
-          <span>Audit Ledger</span>
+          <span>Income Statement</span>
         </div>
       </div>
     `;
@@ -13574,7 +14104,7 @@ async function downloadReportPDF(scope = 'monthly', customSel = null) {
 
     await new Promise(r => setTimeout(r, 300));
 
-    const filename = `WealthNest_Financial_Report_${scopeObj.filenameTag}.pdf`;
+    const filename = `WealthNest_${scopeObj.filenameTag}.pdf`;
     
     const opt = {
       margin: 0,
