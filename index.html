@@ -3934,10 +3934,18 @@ table.inv-tbl .num { text-align:right; font-family:var(--font-mono); font-varian
         <div id="tx-allowance-split-note" class="tx-ben-summary-line"></div>
       </div>
 
-      <!-- Row 5: Note (Optional, Compact) -->
-      <div style="margin-bottom:10px;">
-        <label class="field-label" style="margin-bottom:3px;">Note (Optional)</label>
-        <input type="text" id="tx-description" placeholder="" class="field-input" style="padding:6px 10px;">
+      <!-- Row 5: Note (Optional) + Optional For Month Postpaid Period (Expense Only) -->
+      <div id="tx-note-period-row" style="display:grid; grid-template-columns:1fr 146px; gap:10px; margin-bottom:10px;">
+        <div>
+          <label class="field-label" style="margin-bottom:3px;">Note (Optional)</label>
+          <input type="text" id="tx-description" placeholder="" class="field-input" style="padding:6px 10px;">
+        </div>
+        <div id="tx-service-period-wrap">
+          <label class="field-label" for="tx-service-period" style="margin-bottom:3px;" title="Optional: tag which month's service this postpaid bill covers (cash flow still stays on payment date)">For Month</label>
+          <select id="tx-service-period" class="field-input" style="padding:6px 8px;">
+            <option value="">Same Month</option>
+          </select>
+        </div>
       </div>
 
       <button type="submit" id="tx-modal-submit" class="btn-primary" style="width:100%; padding:9px; font-size:14px; border-radius:8px;">Save Transaction</button>
@@ -8308,6 +8316,15 @@ function buildBenefitsDonutHtml(txList, quotaRef, filterAllowanceId){
     + '</div>';
 }
 
+function getBenefitsPeriodEndStr(){
+  var yrs = getBenefitsActiveYearList();
+  var mos = getBenefitsActiveMonthList();
+  var maxY = Number(yrs[yrs.length - 1]) || new Date().getFullYear();
+  var maxM = Number(mos[mos.length - 1]) || (new Date().getMonth() + 1);
+  var lastDay = new Date(maxY, maxM, 0).getDate();
+  return maxY + '-' + String(maxM).padStart(2, '0') + '-' + String(lastDay).padStart(2, '0');
+}
+
 function renderBenefitsPage(){
   initBenefitsFilters();
   hideBenefitsDonutTip();
@@ -8328,7 +8345,12 @@ function renderBenefitsPage(){
 
   var accounts = getAllowanceAccounts();
   var allStats = accounts.map(function(acc){ return { acc: acc, s: getBenefitsCardStats(acc) }; });
-  var periodClaims = (DB.transactions || []).filter(function(t){ return Boolean(t.isReimbursable) && benefitsPeriodMatches(t.date); });
+  var periodEndStr = getBenefitsPeriodEndStr();
+  var periodClaims = (DB.transactions || []).filter(function(t){
+    if(!t || !t.isReimbursable) return false;
+    if(benefitsPeriodMatches(t.date)) return true;
+    return t.recoveryStatus !== 'settled' && Boolean(t.date && t.date <= periodEndStr);
+  });
 
   if(benefitsTab !== 'insights' && chartBenefitsTrend){
     try { chartBenefitsTrend.destroy(); } catch(e){}
@@ -8417,7 +8439,7 @@ function renderBenefitsAllowancesTab(ws, allStats, periodClaims){
       + '</div>';
   }).join('') : (
     allStats.length > 0 && benefitsAllowancesView === 'active'
-      ? '<div style="padding:32px 20px; text-align:center; color:var(--muted); font-size:13px;">No active allowances in this period. <button type="button" class="ben-link-btn" style="margin-left:4px; color:var(--primary);" onclick="benefitsAllowancesView=\'all\'; renderBenefitsPage()">View All Quotas (' + allStats.length + ')</button></div>'
+      ? '<div style="padding:32px 20px; text-align:center; color:var(--muted); font-size:13px;">No active allowances in this period.</div>'
       : '<div style="padding:36px 20px; text-align:center; color:var(--muted);">No benefits configured yet.</div>'
   );
 
@@ -8534,13 +8556,12 @@ function renderBenefitsAllowancesTab(ws, allStats, periodClaims){
         : '');
   }
 
-  var allQuotasLbl = pastOrInactiveCount > 0 ? ('All Quotas (' + allStats.length + ')') : 'All Quotas';
   ws.innerHTML = kpiHtml
     + '<div class="ben-panel"><div class="ben-panel-head">'
     + '<span class="ben-panel-title">Active Allowances</span>'
     + '<div class="ben-pill-group">'
     + '  <button type="button" id="ben-allowances-view-active" class="ben-pill-btn ' + (benefitsAllowancesView === 'active' ? 'active' : '') + '" onclick="benefitsAllowancesView=\'active\'; renderBenefitsPage()">Active</button>'
-    + '  <button type="button" id="ben-allowances-view-all" class="ben-pill-btn ' + (benefitsAllowancesView === 'all' ? 'active' : '') + '" onclick="benefitsAllowancesView=\'all\'; renderBenefitsPage()">' + allQuotasLbl + '</button>'
+    + '  <button type="button" id="ben-allowances-view-all" class="ben-pill-btn ' + (benefitsAllowancesView === 'all' ? 'active' : '') + '" onclick="benefitsAllowancesView=\'all\'; renderBenefitsPage()">All Quotas</button>'
     + '</div>'
     + '</div><div>' + rowsHtml + '</div></div>'
     + '<div class="ben-panel"><div class="ben-panel-head">'
@@ -8591,10 +8612,18 @@ function renderBenefitsReimbursementsTab(ws, periodClaims){
     var tagBadge = t.tag ? renderTagBadgeHtml(t.tag) : '<span style="color:var(--muted);">None</span>';
     var title = t.description ? escapeHtml(t.description) : escapeHtml(t.category || 'Claim');
     var subMeta = escapeHtml((t.category || '') + (t.subCategory ? (' · ' + t.subCategory) : ''));
+    var isCarriedPrior = !benefitsPeriodMatches(t.date) && !isSettled;
+    var carriedBadgeHtml = '';
+    if(isCarriedPrior){
+      var cPd = parseTxDate(t.date);
+      var cLabel = (cPd.year && cPd.month) ? (SHORT_MONTH_NAMES[cPd.month - 1] + ' ' + cPd.year) : formatBenefitsDateShort(t.date);
+      carriedBadgeHtml = '<span class="badge" style="background:rgba(217,119,6,0.11); color:#B45309; border:1px solid rgba(217,119,6,0.28); font-size:10px; font-weight:600; padding:1px 7px; margin-left:6px; vertical-align:middle;">Carried from ' + escapeHtml(cLabel) + '</span>';
+    }
+    var spBadgeHtml = (typeof renderServicePeriodBadgeHtml === 'function') ? renderServicePeriodBadgeHtml(t) : '';
 
     return '<tr>'
       + '<td style="color:var(--muted); white-space:nowrap;">' + escapeHtml(formatBenefitsDateShort(t.date)) + '</td>'
-      + '<td><strong>' + title + '</strong><div style="font-size:11px; color:var(--muted);">' + subMeta + '</div></td>'
+      + '<td><strong>' + title + '</strong>' + carriedBadgeHtml + spBadgeHtml + '<div style="font-size:11px; color:var(--muted);">' + subMeta + '</div></td>'
       + '<td>' + tagBadge + '</td>'
       + '<td class="num" style="color:var(--muted);">' + fmt(origBill) + '</td>'
       + '<td class="num">' + fmt(claimable) + '</td>'
@@ -8634,38 +8663,39 @@ function renderBenefitsInsightsTab(ws, allStats){
   _benefitsDonutTips = {};
   var accounts = getAllowanceAccounts();
   var shortM = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-
-  var txs = (DB.transactions || []).filter(function(t){
-    if(t.type !== 'expense' || !t.companyCovered || !benefitsPeriodMatches(t.date)) return false;
-    var allocs = getTxBenefitAllocations(t);
-    if(!allocs.length) return false;
-    return benefitsSpendFilter === 'ALL' || allocs.some(function(a){ return a.allowanceId === benefitsSpendFilter; });
-  });
-  var quotaRef = benefitsSpendFilter === 'ALL'
-    ? allStats.filter(function(x){ return x.acc.active !== false && !x.s.isEnded; }).reduce(function(s, x){ return s + x.s.effLimit; }, 0)
-    : ((allStats.find(function(x){ return x.acc.id === benefitsSpendFilter; }) || { s: { effLimit: 0 } }).s.effLimit || 0);
-
-  var maxBar = Math.max.apply(null, allStats.map(function(x){ return Math.max(x.s.effLimit, x.s.used); }).concat([1]));
-
-  // Build selected month keys for Monthly Benefit History
-  var selectedKeys = [];
-  getBenefitsActiveYearList().forEach(function(y){
-    getBenefitsActiveMonthList().forEach(function(m){
-      selectedKeys.push({
-        year: Number(y),
-        month: m,
-        key: y + '-' + String(m).padStart(2, '0'),
-        short: shortM[m - 1] + ' ' + y,
-        full: MONTH_NAMES[m - 1] + ' ' + y
-      });
-    });
-  });
-
-  // 12-month full timeline for active year (matching Dashboard Cash Flow Trend structure)
+  var isAllQuotas = (benefitsAllowancesView === 'all');
   var activeYearsList = getBenefitsActiveYearList();
   var trendYear = Number(activeYearsList[activeYearsList.length - 1]) || new Date().getFullYear();
   var activeMonthsList = getBenefitsActiveMonthList();
   var activeTrendMonth = (activeMonthsList.length === 1) ? activeMonthsList[0] : (new Date().getMonth() + 1);
+
+  var txs = (DB.transactions || []).filter(function(t){
+    if(t.type !== 'expense' || !t.companyCovered) return false;
+    var allocs = getTxBenefitAllocations(t);
+    if(!allocs.length) return false;
+    if(benefitsSpendFilter !== 'ALL' && !allocs.some(function(a){ return a.allowanceId === benefitsSpendFilter; })) return false;
+    if(isAllQuotas){
+      var pd = parseTxDate(t.date);
+      return pd.year && activeYearsList.indexOf(String(pd.year)) !== -1;
+    }
+    return benefitsPeriodMatches(t.date);
+  });
+
+  var qvuItems = isAllQuotas
+    ? allStats.map(function(item){
+        return { acc: item.acc, s: (item.s.isEnded && item.s.cycleStats) ? item.s.cycleStats : item.s };
+      })
+    : allStats.filter(function(x){
+        return (x.acc.active !== false && !x.s.isEnded && !x.s.isNotStarted) || x.s.used > 0;
+      });
+
+  var quotaRef = benefitsSpendFilter === 'ALL'
+    ? qvuItems.reduce(function(s, x){ return s + x.s.effLimit; }, 0)
+    : ((qvuItems.find(function(x){ return x.acc.id === benefitsSpendFilter; }) || { s: { effLimit: 0 } }).s.effLimit || 0);
+
+  var maxBar = Math.max.apply(null, qvuItems.map(function(x){ return Math.max(x.s.effLimit, x.s.used); }).concat([1]));
+
+  // 12-month full timeline for active year (matching Dashboard Cash Flow Trend structure)
 
   var trendPoints = [];
   for(var mNum = 1; mNum <= 12; mNum++){
@@ -8730,52 +8760,52 @@ function renderBenefitsInsightsTab(ws, allStats){
     });
   }
 
-  // Monthly Benefit History rows (respects actual per-month active quota — zero phantom months)
-  var nowKey = new Date().getFullYear() + '-' + String(new Date().getMonth() + 1).padStart(2, '0');
+  // Monthly Benefit History rows (all recorded months in selected year — newest first, zero phantom rows)
   var histRows = [];
-  selectedKeys.slice().reverse().forEach(function(hm){
+  for(var hmMonth = 12; hmMonth >= 1; hmMonth--){
+    var hmFull = MONTH_NAMES[hmMonth - 1] + ' ' + trendYear;
     accounts.filter(function(a){ return benefitsHistFilter === 'ALL' || a.id === benefitsHistFilter; }).forEach(function(a){
       var sp = (DB.transactions || []).filter(function(t){
         if(t.type !== 'expense' || !t.companyCovered) return false;
         if(getTxAmountForAllowance(t, a.id) <= 0) return false;
         var pd = parseTxDate(t.date);
-        return pd.year === hm.year && pd.month === hm.month;
+        return pd.year === trendYear && pd.month === hmMonth;
       }).reduce(function(s, t){
         return s + getTxAmountForAllowance(t, a.id);
       }, 0);
       var trTx = (DB.transactions || []).filter(function(t){
         if(!t.isAllowanceTransfer || t.allowanceId !== a.id) return false;
         var pd = parseTxDate(getTxAllowanceEffectiveDate(t));
-        return pd.year === hm.year && pd.month === hm.month;
+        return pd.year === trendYear && pd.month === hmMonth;
       }).reduce(function(s, t){ return s + (parseFloat(t.amount) || 0); }, 0);
       var trBen = getBenefitTransfers().filter(function(tr){
         if(tr.fromAllowanceId !== a.id) return false;
         var pd = parseTxDate(tr.fromCycleDate || tr.date);
-        return pd.year === hm.year && pd.month === hm.month;
+        return pd.year === trendYear && pd.month === hmMonth;
       }).reduce(function(s, tr){ return s + (parseFloat(tr.amount) || 0); }, 0);
       var trIn = getBenefitTransfers().filter(function(tr){
         if(tr.toAllowanceId !== a.id) return false;
         var pd = parseTxDate(tr.date);
-        return pd.year === hm.year && pd.month === hm.month;
+        return pd.year === trendYear && pd.month === hmMonth;
       }).reduce(function(s, tr){ return s + (parseFloat(tr.amount) || 0); }, 0);
       var trTotal = trTx + trBen;
-      var baseQuota = getAllowanceQuotaForMonth(a, hm.year, hm.month, sp > 0 || trTotal > 0 || trIn > 0);
+      var baseQuota = getAllowanceQuotaForMonth(a, trendYear, hmMonth, sp > 0 || trTotal > 0 || trIn > 0);
       var qLimit = baseQuota + trIn;
-      if(qLimit > 0 || sp > 0 || trTotal > 0 || (hm.key === nowKey && a.active !== false)){
-        histRows.push({ month: hm.full, name: a.name, quota: qLimit, spent: sp, transferred: trTotal, unused: Math.max(0, qLimit - sp - trTotal) });
+      if(qLimit > 0 || sp > 0 || trTotal > 0){
+        histRows.push({ month: hmFull, name: a.name, quota: qLimit, spent: sp, transferred: trTotal, unused: Math.max(0, qLimit - sp - trTotal) });
       }
     });
-  });
+  }
 
-  var qvuHtml = allStats.length
-    ? '<div class="ben-vbar-stage">' + allStats.map(function(item){
+  var qvuHtml = qvuItems.length
+    ? '<div class="ben-vbar-stage">' + qvuItems.map(function(item){
         var acc = item.acc, s = item.s;
         return '<div class="ben-vbar-group"><div class="ben-vbar-sticks">'
           + '<div class="ben-vbar-col"><span class="ben-vbar-num">' + Math.round(s.effLimit).toLocaleString() + '</span><div class="ben-vbar-bar" style="height:' + Math.max(10, Math.round((s.effLimit / maxBar) * 94)) + 'px; background:#CBD5E1;"></div></div>'
           + '<div class="ben-vbar-col"><span class="ben-vbar-num" style="color:' + (s.isFull ? 'var(--rose)' : 'var(--teal)') + ';">' + Math.round(s.used).toLocaleString() + '</span><div class="ben-vbar-bar" style="height:' + Math.max(6, Math.round((s.used / maxBar) * 94)) + 'px; background:' + (s.isFull ? 'var(--rose)' : 'var(--teal)') + ';"></div></div>'
           + '</div><span class="ben-vbar-lbl">' + escapeHtml(acc.name) + '</span></div>';
       }).join('') + '</div>'
-    : '<div style="padding:26px; text-align:center; color:var(--muted);">No benefits configured.</div>';
+    : '<div style="padding:36px 20px; text-align:center; color:var(--muted); font-size:13px;">' + (accounts.length ? 'No active quotas in this period.' : 'No benefits configured.') + '</div>';
 
   var trendPanelHtml = '<div class="ben-panel">'
     + '<div class="ben-panel-head" style="padding:14px 18px;">'
@@ -8820,11 +8850,16 @@ function renderBenefitsInsightsTab(ws, allStats){
     + accounts.map(function(a){ return '<option value="' + escapeHtml(a.id) + '"' + (benefitsSpendFilter === a.id ? ' selected' : '') + '>' + escapeHtml(a.name) + '</option>'; }).join('')
     + '</select></div><div class="ben-panel-body">' + buildBenefitsDonutHtml(txs, quotaRef, benefitsSpendFilter) + '</div></div>'
     + '<div class="ben-panel" style="margin-bottom:0;"><div class="ben-panel-head"><span class="ben-panel-title">Quota vs Used</span>'
-    + '<div class="ben-legend-inline"><span><i class="ben-dot-sm" style="background:#CBD5E1;"></i>Quota</span><span><i class="ben-dot-sm" style="background:var(--teal);"></i>Used</span></div></div>'
+    + '<div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">'
+    + '<div class="ben-legend-inline"><span><i class="ben-dot-sm" style="background:#CBD5E1;"></i>Quota</span><span><i class="ben-dot-sm" style="background:var(--teal);"></i>Used</span></div>'
+    + '<div class="ben-pill-group">'
+    + '  <button type="button" id="ben-insights-view-active" class="ben-pill-btn ' + (benefitsAllowancesView === 'active' ? 'active' : '') + '" onclick="benefitsAllowancesView=\'active\'; renderBenefitsPage()">Active</button>'
+    + '  <button type="button" id="ben-insights-view-all" class="ben-pill-btn ' + (benefitsAllowancesView === 'all' ? 'active' : '') + '" onclick="benefitsAllowancesView=\'all\'; renderBenefitsPage()">All Quotas</button>'
+    + '</div></div></div>'
     + '<div class="ben-panel-body" style="padding-top:10px;">' + qvuHtml + '</div></div>'
     + '</div>'
     + trendPanelHtml
-    + '<div class="ben-panel"><div class="ben-panel-head"><span class="ben-panel-title">Monthly Benefit History</span>'
+    + '<div class="ben-panel"><div class="ben-panel-head"><div><span class="ben-panel-title">Monthly Benefit History</span><span class="ben-panel-sub">All recorded months (' + trendYear + ')</span></div>'
     + '<select class="ben-select-sm" onchange="benefitsHistFilter=this.value; renderBenefitsPage()"><option value="ALL"' + (benefitsHistFilter === 'ALL' ? ' selected' : '') + '>All Benefits</option>'
     + accounts.map(function(a){ return '<option value="' + escapeHtml(a.id) + '"' + (benefitsHistFilter === a.id ? ' selected' : '') + '>' + escapeHtml(a.name) + '</option>'; }).join('')
     + '</select></div>' + histTableHtml + '</div>';
@@ -13473,6 +13508,15 @@ function generateReportPDFContent(month, year, scopeObj) {
     if(pendingReimbTotal > 0){
       memoItems.push(`<strong>Pending Reimbursements Receivable:</strong> ${fmtMoney(pendingReimbTotal)} across ${reimbTxs.filter(t => t.recoveryStatus !== 'settled').length} open claim(s).`);
     }
+    const postpaidTxs = txsInPeriod.filter(t => t && t.type === 'expense' && t.servicePeriod && String(t.date || '').slice(0, 7) !== t.servicePeriod && getTransactionPersonalAmount(t) > 0);
+    if(postpaidTxs.length){
+      const ppList = postpaidTxs.slice(0, 5).map(t => {
+        const lbl = escapeHtml(t.subCategory || t.category || 'Bill');
+        const fp = typeof formatServicePeriodLabel === 'function' ? formatServicePeriodLabel(t.servicePeriod) : t.servicePeriod;
+        return `${lbl} (For ${escapeHtml(fp)}: ${fmtMoney(getTransactionPersonalAmount(t))})`;
+      }).join('; ') + (postpaidTxs.length > 5 ? ` +${postpaidTxs.length - 5} more` : '');
+      memoItems.push(`<strong>Postpaid Bills Paid in Period:</strong> ${ppList}.`);
+    }
 
     const lineCount = Math.max(1, incomeRows.length) + Math.max(1, isExpTop.length + (isExpOtherSum > 0 ? 1 : 0)) + 2;
     const estIsH = 225 + (lineCount * 22) + (memoItems.length ? (30 + memoItems.length * 18) : 0);
@@ -16537,6 +16581,7 @@ function renderTransactions(){
           ${t.type === 'investment' ? `<span class="badge ${t.invAction === 'sell' ? 'badge-ok' : 'badge-primary'}" style="font-size:10px; padding:1px 6px;">${t.invAction === 'sell' ? 'Investment Sale' : 'Investment Buy'}</span>` : ''}
           ${catDeletedBadge}
           ${t.tag ? renderTagBadgeHtml(t.tag, '10px') : ''}
+          ${typeof renderServicePeriodBadgeHtml === 'function' ? renderServicePeriodBadgeHtml(t) : ''}
           ${typeof renderTxAmountWarningBadgesHtml === 'function' ? renderTxAmountWarningBadgesHtml(t) : ''}
           ${t.isReimbursable ? (t.recoveryStatus === 'settled' ? `<span class="badge badge-ok" style="font-size:10px; padding:1px 6px;">Reimbursed</span>` : (t.recoveryStatus === 'partial' || (parseFloat(t.recoveredAmount) || 0) > 0 ? `<span class="badge" style="font-size:10px; padding:1px 6px; cursor:pointer; background:var(--primary-light); color:var(--primary);" onclick="goToCompanyBenefitsClaims()" title="Partial reimbursement claim">Partial Claim</span>` : `<span class="badge badge-warn" style="font-size:10px; padding:1px 6px; cursor:pointer;" onclick="goToCompanyBenefitsClaims()" title="Pending reimbursement claim">Pending Claim</span>`)) : ''}
         </div>
@@ -17584,6 +17629,9 @@ function openTxModal(editId = null){
       if(savingInEl) savingInEl.value = tx.savingIn || 'Bank Account';
 
       document.getElementById('tx-description').value = tx.description || '';
+      if(typeof populateTxServicePeriodSelect === 'function'){
+        populateTxServicePeriodSelect(tx.date || ymd(new Date()), tx.type === 'expense' ? (tx.servicePeriod || '') : '');
+      }
       if(!(tx.type === 'expense' && selectedTxBenefitIds.length > 0)){
         document.getElementById('tx-amount').value = (tx.type === 'investment' && tx.invAction === 'sell' && tx.grossProceeds) ? tx.grossProceeds : (tx.amount !== undefined ? tx.amount : '');
       }
@@ -17642,6 +17690,7 @@ function openTxModal(editId = null){
   renderModalPaymentMethods(['Cash']);
   populateTxAllowanceSelect([], ymd(new Date()), null);
   populateTxTagSelect('');
+  if(typeof populateTxServicePeriodSelect === 'function') populateTxServicePeriodSelect(ymd(new Date()), '');
   const claimInput = document.getElementById('tx-claimable-amount');
   if(claimInput) claimInput.value = '';
   const savingInEl = document.getElementById('tx-saving-in');
@@ -17732,12 +17781,70 @@ function getTxActiveGoals(txDateStr){
   return (DB.savingsGoals || []).filter(g => isGoalActiveInMonthYear(g, m, y));
 }
 
+function formatServicePeriodLabel(ym){
+  if(!ym || typeof ym !== 'string') return '';
+  const m = ym.match(/^(\d{4})-(\d{2})$/);
+  if(!m) return ym;
+  const yr = parseInt(m[1], 10);
+  const mo = parseInt(m[2], 10);
+  if(mo < 1 || mo > 12) return ym;
+  return SHORT_MONTH_NAMES[mo - 1] + ' ' + yr;
+}
+
+function renderServicePeriodBadgeHtml(tx){
+  if(!tx || tx.type !== 'expense' || !tx.servicePeriod) return '';
+  const txYm = tx.date ? String(tx.date).slice(0, 7) : '';
+  if(txYm && tx.servicePeriod === txYm) return '';
+  const lbl = formatServicePeriodLabel(tx.servicePeriod);
+  if(!lbl) return '';
+  return `<span class="badge" style="background:rgba(37,99,235,0.09); color:#1D4ED8; border:1px solid rgba(37,99,235,0.24); font-size:10px; font-weight:600; padding:1px 6px; margin-left:4px; vertical-align:middle;" title="Postpaid / service period: ${escapeHtml(lbl)}">For ${escapeHtml(lbl)}</span>`;
+}
+
+function populateTxServicePeriodSelect(dateStr, selectedVal){
+  const sel = document.getElementById('tx-service-period');
+  if(!sel) return;
+  const ds = dateStr || document.getElementById('tx-date')?.value || ymd(new Date());
+  const pd = parseTxDate(ds);
+  const baseY = pd.year || new Date().getFullYear();
+  const baseM = pd.month || (new Date().getMonth() + 1);
+  const baseYm = baseY + '-' + String(baseM).padStart(2, '0');
+  const keepVal = (selectedVal && selectedVal !== baseYm) ? selectedVal : '';
+
+  const opts = ['<option value="">Same Month</option>'];
+  const seen = new Set(['', baseYm]);
+  // Previous 6 months (most recent first — e.g. Nov 2026 right at top when paying in Dec 2026!)
+  for(let d = -1; d >= -6; d--){
+    const dt = new Date(baseY, baseM - 1 + d, 1);
+    const val = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0');
+    if(!seen.has(val)){
+      seen.add(val);
+      opts.push(`<option value="${val}">${SHORT_MONTH_NAMES[dt.getMonth()]} ${dt.getFullYear()}</option>`);
+    }
+  }
+  // Next 2 months (optional prepaid/advance bills)
+  for(let d = 1; d <= 2; d++){
+    const dt = new Date(baseY, baseM - 1 + d, 1);
+    const val = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0');
+    if(!seen.has(val)){
+      seen.add(val);
+      opts.push(`<option value="${val}">${SHORT_MONTH_NAMES[dt.getMonth()]} ${dt.getFullYear()}</option>`);
+    }
+  }
+  if(keepVal && !seen.has(keepVal)){
+    opts.push(`<option value="${escapeHtml(keepVal)}">${escapeHtml(formatServicePeriodLabel(keepVal))}</option>`);
+  }
+  sel.innerHTML = opts.join('');
+  sel.value = keepVal;
+}
+
 function onTxDateChange(){
   if(typeof txType !== 'undefined' && txType === 'savings'){
     setTxType('savings');
   } else if(typeof txType !== 'undefined' && txType === 'expense'){
     const dtVal = document.getElementById('tx-date')?.value || ymd(new Date());
     populateTxAllowanceSelect(Array.isArray(selectedTxBenefitIds) ? selectedTxBenefitIds.slice() : [], dtVal, editingTxId);
+    const curSp = document.getElementById('tx-service-period')?.value || '';
+    populateTxServicePeriodSelect(dtVal, curSp);
   }
 }
 
@@ -17914,6 +18021,10 @@ function setTxType(t){
 
   if(invWrap) invWrap.classList.toggle('hidden', t !== 'investment');
   if(tagBenRow) tagBenRow.classList.toggle('hidden', t !== 'expense');
+  const spWrap = document.getElementById('tx-service-period-wrap');
+  const noteRow = document.getElementById('tx-note-period-row');
+  if(spWrap) spWrap.classList.toggle('hidden', t !== 'expense');
+  if(noteRow) noteRow.style.gridTemplateColumns = (t === 'expense') ? '1fr 146px' : '1fr';
   if(t !== 'expense'){
     if(claimWrap) claimWrap.classList.add('hidden');
     if(allwBox) allwBox.classList.add('hidden');
@@ -18588,6 +18699,8 @@ function handleSaveTransaction(e){
       const nextOrigPersonal = (hasBenefits && isReimbursableVal)
         ? (prevRec > 0 && prevTx.originalPersonalShare !== undefined ? prevTx.originalPersonalShare : finalPersonalShare)
         : undefined;
+      const rawSpVal = txType === 'expense' ? (document.getElementById('tx-service-period')?.value || '').trim() : '';
+      const cleanSpVal = (rawSpVal && rawSpVal !== String(dateVal || '').slice(0, 7)) ? rawSpVal : undefined;
       let updatedTx = {
         ...prevTx,
         date: dateVal,
@@ -18596,6 +18709,7 @@ function handleSaveTransaction(e){
         goalId: (txType === 'savings' ? (matchedGoal ? matchedGoal.id : prevTx.goalId) : undefined),
         subCategory: subVal,
         description: descVal,
+        servicePeriod: cleanSpVal,
         paymentMethod: payVal,
         savingIn: savingInVal,
         allowanceId: primaryBenefitId,
@@ -18619,6 +18733,8 @@ function handleSaveTransaction(e){
     }
   } else {
     const newId = uid();
+    const rawSpValNew = txType === 'expense' ? (document.getElementById('tx-service-period')?.value || '').trim() : '';
+    const cleanSpValNew = (rawSpValNew && rawSpValNew !== String(dateVal || '').slice(0, 7)) ? rawSpValNew : undefined;
     let newTx = {
       id: newId,
       date: dateVal,
@@ -18627,6 +18743,7 @@ function handleSaveTransaction(e){
       goalId: (txType === 'savings' && matchedGoal ? matchedGoal.id : undefined),
       subCategory: subVal,
       description: descVal,
+      servicePeriod: cleanSpValNew,
       paymentMethod: payVal,
       savingIn: savingInVal,
       allowanceId: primaryBenefitId,
