@@ -2615,17 +2615,63 @@ table.inv-tbl .num { text-align:right; font-family:var(--font-mono); font-varian
 }
 .tx-reimb-inline-note {
   margin-bottom:8px;
-  padding:6px 10px;
-  border-radius:8px;
+  padding:8px 11px;
+  border-radius:9px;
   background:rgba(13, 148, 136, 0.07);
-  border:1px solid rgba(13, 148, 136, 0.22);
+  border:1px solid rgba(13, 148, 136, 0.24);
   font-size:11.5px;
   font-weight:600;
   color:var(--teal);
   display:flex;
   align-items:center;
   justify-content:space-between;
-  gap:8px;
+  gap:10px;
+}
+.tx-claim-input-wrap {
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  background:var(--surface);
+  border:1px solid rgba(13, 148, 136, 0.34);
+  border-radius:7px;
+  padding:2px 8px;
+  height:32px;
+  flex-shrink:0;
+}
+.tx-claim-input-wrap:focus-within {
+  border-color:var(--teal);
+  box-shadow:0 0 0 2px rgba(13, 148, 136, 0.14);
+}
+.tx-claim-input-wrap.over-limit {
+  border-color:var(--rose) !important;
+  box-shadow:0 0 0 2px rgba(225, 29, 72, 0.14) !important;
+}
+.tx-claim-curr {
+  font-size:11px;
+  font-weight:700;
+  color:var(--muted);
+}
+.tx-claim-input-wrap input {
+  width:92px;
+  border:none;
+  outline:none;
+  background:transparent;
+  font-size:13px;
+  font-weight:700;
+  color:var(--ink);
+  text-align:right;
+  padding:0;
+}
+.tx-postpaid-inline-bar {
+  margin-bottom:8px;
+  padding:7px 11px;
+  border-radius:9px;
+  background:rgba(37, 99, 235, 0.06);
+  border:1px solid rgba(37, 99, 235, 0.22);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
 }
 .tx-amount-auto {
   background:var(--surface-2) !important;
@@ -3922,10 +3968,27 @@ table.inv-tbl .num { text-align:right; font-family:var(--font-mono); font-varian
         </div>
       </div>
 
-      <!-- Compact Reimbursable Inline Line (Shown when Reimbursable Tag selected without Company Benefits) -->
+      <!-- Editable Reimbursable Claimable Amount Bar (Shown when a Reimbursable Tag is selected) -->
       <div id="tx-claimable-wrap" class="tx-reimb-inline-note hidden">
-        <span id="tx-reimb-inline-text">Tracked under Reimbursements</span>
-        <input type="hidden" id="tx-claimable-amount" value="">
+        <div style="min-width:0;">
+          <div id="tx-reimb-inline-text" style="font-size:12px; font-weight:700; color:var(--teal); line-height:1.25;">Claimable Amount</div>
+          <div id="tx-reimb-max-hint" style="font-size:10.5px; color:var(--muted); font-weight:500; margin-top:1px;"></div>
+        </div>
+        <div class="tx-claim-input-wrap" id="tx-claim-input-wrap">
+          <span class="tx-claim-curr" id="tx-claimable-curr">PKR</span>
+          <input type="text" inputmode="decimal" id="tx-claimable-amount" class="figure" placeholder="0" aria-label="Claimable Amount" oninput="onTxClaimableManualInput()" onblur="evaluateTxAmountInput(this); onTxClaimableManualInput();">
+        </div>
+      </div>
+
+      <!-- Conditional Postpaid Service Month Bar (Shown ONLY when a Postpaid Tag is selected or editing a postpaid bill) -->
+      <div id="tx-service-period-bar" class="tx-postpaid-inline-bar hidden">
+        <div style="min-width:0;">
+          <div id="tx-service-period-label" style="font-size:12px; font-weight:700; color:#1D4ED8; line-height:1.25;">Postpaid Service Month</div>
+          <div style="font-size:10.5px; color:var(--muted); font-weight:500; margin-top:1px;">Cash flow stays on payment date</div>
+        </div>
+        <select id="tx-service-period" class="field-input" style="width:142px; padding:4px 8px; height:30px; font-size:12px; flex-shrink:0;" aria-label="Service Month">
+          <option value="">Same Month</option>
+        </select>
       </div>
 
       <!-- Clean Multi-Benefit Allocation & Optional Personal Cost Panel -->
@@ -3934,18 +3997,10 @@ table.inv-tbl .num { text-align:right; font-family:var(--font-mono); font-varian
         <div id="tx-allowance-split-note" class="tx-ben-summary-line"></div>
       </div>
 
-      <!-- Row 5: Note (Optional) + Optional For Month Postpaid Period (Expense Only) -->
-      <div id="tx-note-period-row" style="display:grid; grid-template-columns:1fr 146px; gap:10px; margin-bottom:10px;">
-        <div>
-          <label class="field-label" style="margin-bottom:3px;">Note (Optional)</label>
-          <input type="text" id="tx-description" placeholder="" class="field-input" style="padding:6px 10px;">
-        </div>
-        <div id="tx-service-period-wrap">
-          <label class="field-label" for="tx-service-period" style="margin-bottom:3px;" title="Optional: tag which month's service this postpaid bill covers (cash flow still stays on payment date)">For Month</label>
-          <select id="tx-service-period" class="field-input" style="padding:6px 8px;">
-            <option value="">Same Month</option>
-          </select>
-        </div>
+      <!-- Row 5: Note (Optional, Clean Single Line) -->
+      <div style="margin-bottom:10px;">
+        <label class="field-label" style="margin-bottom:3px;">Note (Optional)</label>
+        <input type="text" id="tx-description" placeholder="" class="field-input" style="padding:6px 10px;">
       </div>
 
       <button type="submit" id="tx-modal-submit" class="btn-primary" style="width:100%; padding:9px; font-size:14px; border-radius:8px;">Save Transaction</button>
@@ -4794,7 +4849,7 @@ table.inv-tbl .num { text-align:right; font-family:var(--font-mono); font-varian
 
       <!-- Preservation Callout -->
       <div style="background:#F0FDF4; border:1px solid #BBF7D0; border-radius:var(--radius-sm); padding:10px 12px; margin-bottom:16px; display:flex; gap:10px; align-items:flex-start;">
-        <span style="color:#16A34A; font-size:15px; line-height:1.2;">✓</span>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; margin-top:1px;" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
         <p class="text-xs" style="color:#166534; margin:0; line-height:1.45;">
           All previous contributions and transaction history remain completely preserved and linked to this goal.
         </p>
@@ -5657,11 +5712,12 @@ const DEFAULT_INCOME_CATEGORIES = [
   "Other Income"
 ];
 const DEFAULT_TAGS = [
-  { id: 'tag-opd', name: 'OPD', color: '#0D9488', isReimbursement: true },
-  { id: 'tag-ipd', name: 'IPD', color: '#2563EB', isReimbursement: true },
-  { id: 'tag-claim', name: 'Claim', color: '#D97706', isReimbursement: true },
-  { id: 'tag-fuel', name: 'Fuel', color: '#7C3AED', isReimbursement: true },
-  { id: 'tag-office', name: 'Office', color: '#4F46E5', isReimbursement: true }
+  { id: 'tag-opd', name: 'OPD', color: '#0D9488', isReimbursement: true, isPostpaid: false },
+  { id: 'tag-ipd', name: 'IPD', color: '#2563EB', isReimbursement: true, isPostpaid: false },
+  { id: 'tag-claim', name: 'Claim', color: '#D97706', isReimbursement: true, isPostpaid: false },
+  { id: 'tag-fuel', name: 'Fuel', color: '#7C3AED', isReimbursement: true, isPostpaid: false },
+  { id: 'tag-office', name: 'Office', color: '#4F46E5', isReimbursement: true, isPostpaid: false },
+  { id: 'tag-postpaid', name: 'Postpaid', color: '#2563EB', isReimbursement: false, isPostpaid: true }
 ];
 const DEFAULT_SAVINGS_CATEGORIES = ["Emergency Fund", "Vacation Fund", "General Savings", "Retirement Savings"];
 const DEFAULT_INVESTMENT_CATEGORIES = [
@@ -6356,6 +6412,16 @@ function ensureDemoBudgetData(){
   if (!Array.isArray(DB.dismissedNotifications)) DB.dismissedNotifications = [];
   if (!Array.isArray(DB.savingsRolloverHistory)) DB.savingsRolloverHistory = [];
   if (!Array.isArray(DB.dismissedCarryForwards)) DB.dismissedCarryForwards = [];
+  if (!DB.preferences || typeof DB.preferences !== 'object') DB.preferences = {};
+  if (!Array.isArray(DB.tags) || !DB.tags.length) {
+    DB.tags = JSON.parse(JSON.stringify(DEFAULT_TAGS));
+  }
+  if (!DB._postpaidTagSeeded) {
+    if (!DB.tags.some(t => t && (t.isPostpaid || String(t.name || '').trim().toLowerCase() === 'postpaid'))) {
+      DB.tags.push({ id: 'tag-postpaid', name: 'Postpaid', color: '#2563EB', isReimbursement: false, isPostpaid: true });
+    }
+    DB._postpaidTagSeeded = true;
+  }
 
   DB.categories = mergeDefaultCategories(DB.categories || {});
   DB.budgets = DB.budgets || [];
@@ -6426,6 +6492,12 @@ function sanitizeLoadedDB(parsed){
   parsed.plannedSavingsGoals = Array.isArray(parsed.plannedSavingsGoals) ? parsed.plannedSavingsGoals : [];
   parsed.warningRules = ensureWarningRules(parsed.warningRules);
   parsed.tags = Array.isArray(parsed.tags) && parsed.tags.length ? parsed.tags : JSON.parse(JSON.stringify(DEFAULT_TAGS));
+  if(!parsed._postpaidTagSeeded){
+    if(!parsed.tags.some(t => t && (t.isPostpaid || String(t.name || '').trim().toLowerCase() === 'postpaid'))){
+      parsed.tags.push({ id: 'tag-postpaid', name: 'Postpaid', color: '#2563EB', isReimbursement: false, isPostpaid: true });
+    }
+    parsed._postpaidTagSeeded = true;
+  }
   if(parsed.categories && Array.isArray(parsed.categories.savings)){
     parsed.categories.savings = parsed.categories.savings.filter(c => c !== 'Monthly Savings' && c !== 'Monthly Savings Allocation (General)' && c !== 'Monthly Savings Pool');
   }
@@ -6513,6 +6585,7 @@ function sanitizeLoadedDB(parsed){
   parsed.readNotifications = Array.isArray(parsed.readNotifications) ? parsed.readNotifications : [];
   parsed.dismissedNotifications = Array.isArray(parsed.dismissedNotifications) ? parsed.dismissedNotifications : [];
   parsed.dismissedCarryForwards = Array.isArray(parsed.dismissedCarryForwards) ? parsed.dismissedCarryForwards : [];
+  parsed.preferences = (parsed.preferences && typeof parsed.preferences === 'object') ? parsed.preferences : {};
   if(!parsed.budgets) parsed.budgets = [];
   parsed.budgets.forEach(b => { if(b.subCategory === undefined) b.subCategory = null; });
 
@@ -6618,6 +6691,7 @@ async function flushCloudSyncNow(){
         lastSyncedAt = data.updated_at ? new Date(data.updated_at) : new Date();
         localStorage.setItem("wealthnest_user_" + currentUser.id, JSON.stringify(DB));
         localStorage.setItem(STORAGE_KEY, JSON.stringify(DB));
+        if(typeof applyCloudPreferencesToUI === 'function') applyCloudPreferencesToUI();
         renderAllForCurrentPage();
         return;
       }
@@ -7058,6 +7132,7 @@ async function loadUserFinancesFromSupabase(userId){
       sanitizeLoadedDB(DB);
       localStorage.setItem(localUserKey, JSON.stringify(DB));
     }
+    if(typeof applyCloudPreferencesToUI === 'function') applyCloudPreferencesToUI();
     renderAllForCurrentPage();
   } catch(e) {
     console.error("Failed to load user finances from Supabase:", e);
@@ -7577,7 +7652,7 @@ function exportFullBackupCSV(){
 }
 
 /* ============================================================
-   EXCEL EXPORT — Clean user-friendly format (Transactions toolbar)
+   EXCEL EXPORT - Clean user-friendly format (Transactions toolbar)
    ============================================================ */
 function downloadTransactionsExcel(){
   try {
@@ -8760,7 +8835,7 @@ function renderBenefitsInsightsTab(ws, allStats){
     });
   }
 
-  // Monthly Benefit History rows (all recorded months in selected year — newest first, zero phantom rows)
+  // Monthly Benefit History rows (all recorded months in selected year, newest first, zero phantom rows)
   var histRows = [];
   for(var hmMonth = 12; hmMonth >= 1; hmMonth--){
     var hmFull = MONTH_NAMES[hmMonth - 1] + ' ' + trendYear;
@@ -9513,6 +9588,17 @@ function isTagReimbursable(tagName){
   return getReimbursableTags().some(function(t){ return String(t.name || '').trim().toLowerCase() === nameLow; });
 }
 
+function getPostpaidTags(){
+  var allTags = (Array.isArray(DB.tags) && DB.tags.length) ? DB.tags : (typeof DEFAULT_TAGS !== 'undefined' ? DEFAULT_TAGS : []);
+  return allTags.filter(function(t){ return t && typeof t === 'object' && Boolean(t.isPostpaid); });
+}
+
+function isTagPostpaid(tagName){
+  if(!tagName) return false;
+  var nameLow = String(tagName).trim().toLowerCase();
+  return getPostpaidTags().some(function(t){ return String(t.name || '').trim().toLowerCase() === nameLow; });
+}
+
 function openTxModalForClaim(){
   var reimbTags = getReimbursableTags();
   if(!reimbTags.length){
@@ -9554,7 +9640,7 @@ function getTxItemizedSubcatTotal(){
 function openBenefitLimitPopup(benefitName){
   var msgEl = document.getElementById('benefit-limit-popup-msg');
   if(msgEl){
-    msgEl.innerHTML = '<strong>' + escapeHtml(benefitName || 'This benefit') + '</strong> limit has been reached &mdash; ' + fmt(0) + ' remaining for this cycle.';
+    msgEl.innerHTML = '<strong>' + escapeHtml(benefitName || 'This benefit') + '</strong> limit has been reached (' + fmt(0) + ' remaining for this cycle).';
   }
   var bd = document.getElementById('benefit-limit-popup-backdrop');
   if(bd) bd.classList.remove('hidden');
@@ -10462,7 +10548,12 @@ function toggleSidebar(){
   const sidebar = document.getElementById('sidebar');
   if(!sidebar) return;
   const isCollapsed = sidebar.classList.toggle('collapsed');
-  localStorage.setItem('wealthnest_sidebar_collapsed', isCollapsed ? 'true' : 'false');
+  try { localStorage.setItem('wealthnest_sidebar_collapsed', isCollapsed ? 'true' : 'false'); } catch(e){}
+  if(typeof DB === 'object' && DB){
+    if(!DB.preferences || typeof DB.preferences !== 'object') DB.preferences = {};
+    DB.preferences.sidebarCollapsed = isCollapsed;
+    saveDB(true);
+  }
   const btn = document.getElementById('sidebar-toggle-btn');
   if(btn) btn.setAttribute('title', isCollapsed ? 'Expand sidebar' : 'Collapse sidebar');
   const reflowCharts = () => {
@@ -10474,6 +10565,21 @@ function toggleSidebar(){
   };
   requestAnimationFrame(reflowCharts);
   setTimeout(reflowCharts, 240);
+}
+
+function applyCloudPreferencesToUI(){
+  const prefs = (typeof DB === 'object' && DB && DB.preferences && typeof DB.preferences === 'object') ? DB.preferences : {};
+  if(prefs.txDateSortOrder === 'asc' || prefs.txDateSortOrder === 'desc'){
+    txDateSortOrder = prefs.txDateSortOrder;
+    try { localStorage.setItem('wealthnest_tx_sort_order', txDateSortOrder); } catch(e){}
+  }
+  if(typeof prefs.sidebarCollapsed === 'boolean'){
+    const sidebar = document.getElementById('sidebar');
+    if(sidebar) sidebar.classList.toggle('collapsed', prefs.sidebarCollapsed);
+    const btn = document.getElementById('sidebar-toggle-btn');
+    if(btn) btn.setAttribute('title', prefs.sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar');
+    try { localStorage.setItem('wealthnest_sidebar_collapsed', prefs.sidebarCollapsed ? 'true' : 'false'); } catch(e){}
+  }
 }
 
 function initMainResizeObserver(){
@@ -10491,12 +10597,14 @@ function initMainResizeObserver(){
 }
 
 function initSidebar(){
-  if(localStorage.getItem('wealthnest_sidebar_collapsed') === 'true'){
-    const sidebar = document.getElementById('sidebar');
-    if(sidebar) sidebar.classList.add('collapsed');
-    const btn = document.getElementById('sidebar-toggle-btn');
-    if(btn) btn.setAttribute('title', 'Expand sidebar');
-  }
+  const cloudPref = (typeof DB === 'object' && DB && DB.preferences && typeof DB.preferences.sidebarCollapsed === 'boolean')
+    ? DB.preferences.sidebarCollapsed
+    : null;
+  const shouldCollapse = cloudPref !== null ? cloudPref : (localStorage.getItem('wealthnest_sidebar_collapsed') === 'true');
+  const sidebar = document.getElementById('sidebar');
+  if(sidebar) sidebar.classList.toggle('collapsed', shouldCollapse);
+  const btn = document.getElementById('sidebar-toggle-btn');
+  if(btn) btn.setAttribute('title', shouldCollapse ? 'Expand sidebar' : 'Collapse sidebar');
   initMainResizeObserver();
 }
 
@@ -11913,11 +12021,11 @@ function renderReportBudgetsTab(ws, agg){
                     ${isExp ? (subs.length ? subs.map(([sub, val]) => `
                       <tr class="rep-sub-row">
                         <td>${escapeHtml(sub)}</td>
-                        <td class="rep-num">—</td>
+                        <td class="rep-num">-</td>
                         <td class="rep-num" style="color:var(--ink);">${fmt(val)}</td>
-                        <td class="rep-num">—</td>
+                        <td class="rep-num">-</td>
                         <td class="rep-num">${r.actual ? Math.round((val / r.actual) * 100) : 0}% of cat</td>
-                        <td style="text-align:right;" class="muted">—</td>
+                        <td style="text-align:right;" class="muted">-</td>
                       </tr>
                     `).join('') : `<tr class="rep-sub-row"><td colspan="6">No subcategories recorded for this category.</td></tr>`) : ''}
                   `;
@@ -12148,7 +12256,7 @@ function renderReportBudgetsTab(ws, agg){
           </div>
           <div class="rep-cat-stat">
             <div class="rep-cat-stat-lbl">Highest Month</div>
-            <div class="rep-cat-stat-val" style="font-family:var(--font-display); font-weight:700; color:${peak?'var(--rose)':'var(--ink)'};">${peak ? MONTH_NAMES[peak.m - 1] : '—'}</div>
+            <div class="rep-cat-stat-val" style="font-family:var(--font-display); font-weight:700; color:${peak?'var(--rose)':'var(--ink)'};">${peak ? MONTH_NAMES[peak.m - 1] : '-'}</div>
             <div class="rep-cat-stat-sub">${peak ? fmt(peak.total) : 'No spend recorded'}</div>
           </div>
         </div>
@@ -12512,7 +12620,7 @@ function renderReportSavingsTab(ws, agg){
     const depMonths = new Set(deps.map(t => (t.date || '').slice(0, 7)).filter(Boolean));
     const depSum = deps.reduce((s, t) => s + (Number(t.amount) || 0), 0);
     const pace = depMonths.size > 0 ? (depSum / depMonths.size) : 0;
-    const eta = done ? 'Achieved' : (pace > 0 ? `${Math.ceil(rem / pace)} mo` : '—');
+    const eta = done ? 'Achieved' : (pace > 0 ? `${Math.ceil(rem / pace)} mo` : '-');
     return { g, saved, target, rem, pct, done, eta };
   });
 
@@ -13209,14 +13317,14 @@ function generateReportPDFContent(month, year, scopeObj) {
       const mTableRows = monthlyRows.map(r => {
         const cap = r.savings + r.invested;
         const net = r.income - r.expense;
-        const ret = r.income > 0 ? `${Math.round((net / r.income) * 100)}%` : '—';
+        const ret = r.income > 0 ? `${Math.round((net / r.income) * 100)}%` : '-';
         const mLabel = `${MONTH_NAMES[r.month - 1]} ${r.year}`;
         return {
           h: 26,
           html: `<tr><td class="cell-strong">${escapeHtml(mLabel)}</td><td class="num">${fmtMoney(r.income)}</td><td class="num">${fmtMoney(r.expense)}</td><td class="num">${fmtMoney(cap)}</td><td class="num ${net > 0 ? 'tone-pos' : (net < 0 ? 'tone-neg' : '')}">${fmtSigned(net)}</td><td class="num muted">${ret}</td></tr>`
         };
       });
-      const mFoot = `<tr><td>Total (${monthlyRows.length} mo)</td><td class="num">${fmtMoney(totals.income)}</td><td class="num">${fmtMoney(totals.expense)}</td><td class="num">${fmtMoney(capitalAllocated)}</td><td class="num ${operatingSurplus > 0 ? 'tone-pos-inv' : (operatingSurplus < 0 ? 'tone-neg-inv' : '')}">${fmtSigned(operatingSurplus)}</td><td class="num">${totals.income > 0 ? `${Math.round((operatingSurplus / totals.income) * 100)}%` : '—'}</td></tr>`;
+      const mFoot = `<tr><td>Total (${monthlyRows.length} mo)</td><td class="num">${fmtMoney(totals.income)}</td><td class="num">${fmtMoney(totals.expense)}</td><td class="num">${fmtMoney(capitalAllocated)}</td><td class="num ${operatingSurplus > 0 ? 'tone-pos-inv' : (operatingSurplus < 0 ? 'tone-neg-inv' : '')}">${fmtSigned(operatingSurplus)}</td><td class="num">${totals.income > 0 ? `${Math.round((operatingSurplus / totals.income) * 100)}%` : '-'}</td></tr>`;
       addPaginatedTable({
         title: 'Monthly Cash Flow History',
         metaHtml: `<span class="pdf-meta-pill">${monthlyRows.length} months</span>`,
@@ -13227,7 +13335,7 @@ function generateReportPDFContent(month, year, scopeObj) {
     }
   }
 
-  /* ---- 2. BENEFITS & REIMBURSEMENTS (Compact — Included ONLY if period has benefit usage or claims) ---- */
+  /* ---- 2. BENEFITS & REIMBURSEMENTS (Compact, Included ONLY if period has benefit usage or claims) ---- */
   const renderBenefitsAndReimbursements = () => {
     if(!modSet.has('reimbursements')) return;
     if(!benefitUsageRows.length && !reimbTxs.length){
@@ -13243,7 +13351,7 @@ function generateReportPDFContent(month, year, scopeObj) {
         const left = b.limit > 0 ? Math.max(0, b.limit - b.spent) : 0;
         return {
           h: 26,
-          html: `<tr><td class="cell-strong">${escapeHtml(b.name)}</td><td class="num muted">${b.count} item${b.count === 1 ? '' : 's'}</td><td class="num">${b.limit > 0 ? fmtMoney(b.limit) : '—'}</td><td class="num cell-strong">${fmtMoney(b.spent)}</td><td class="num tone-pos">${b.limit > 0 ? fmtMoney(left) : '—'}</td><td class="status-cell"><span class="pdf-pill pill-navy">${b.limit > 0 ? pct + '% Used' : 'Covered'}</span></td></tr>`
+          html: `<tr><td class="cell-strong">${escapeHtml(b.name)}</td><td class="num muted">${b.count} item${b.count === 1 ? '' : 's'}</td><td class="num">${b.limit > 0 ? fmtMoney(b.limit) : '-'}</td><td class="num cell-strong">${fmtMoney(b.spent)}</td><td class="num tone-pos">${b.limit > 0 ? fmtMoney(left) : '-'}</td><td class="status-cell"><span class="pdf-pill pill-navy">${b.limit > 0 ? pct + '% Used' : 'Covered'}</span></td></tr>`
         };
       });
       addPaginatedTable({
@@ -13266,7 +13374,7 @@ function generateReportPDFContent(month, year, scopeObj) {
         const pillCls = st === 'Reimbursed' ? 'pill-emerald' : (st === 'Pending' ? 'pill-gold' : 'pill-navy');
         return {
           h: 26,
-          html: `<tr><td class="muted num-left">${escapeHtml(t.date || '—')}</td><td class="cell-strong">${escapeHtml(t.category || '—')}</td><td>${escapeHtml(t.tag || '—')}</td><td class="num">${fmtMoney(cl)}</td><td class="num">${fmtMoney(rec)}</td><td class="status-cell"><span class="pdf-pill ${pillCls}">${st}</span></td></tr>`
+          html: `<tr><td class="muted num-left">${escapeHtml(t.date || '-')}</td><td class="cell-strong">${escapeHtml(t.category || '-')}</td><td>${escapeHtml(t.tag || '-')}</td><td class="num">${fmtMoney(cl)}</td><td class="num">${fmtMoney(rec)}</td><td class="status-cell"><span class="pdf-pill ${pillCls}">${st}</span></td></tr>`
         };
       });
       const rFoot = reimbTxs.length > 1
@@ -13306,14 +13414,14 @@ function generateReportPDFContent(month, year, scopeObj) {
           : '<span class="pdf-pill pill-slate">Unbudgeted</span>';
         const varHtml = c.budget > 0
           ? `<span class="${diff < 0 ? 'tone-neg' : 'tone-pos'}">${fmtSigned(diff)}</span>`
-          : '<span class="muted">—</span>';
+          : '<span class="muted">-</span>';
         const catBarHtml = c.budget > 0
           ? `<div class="pdf-bud-bar"><div style="width:${utilPct}%; background:${barCol};"></div></div>`
           : '';
         bRows.push({
           isGroupHead: true,
           h: c.budget > 0 ? 27 : 22.5,
-          html: `<tr class="row-group"><td><div class="pdf-bud-cat-name">${escapeHtml(c.category)}</div>${catBarHtml}</td><td class="num">${c.budget > 0 ? fmtMoney(c.budget) : '<span class="muted">—</span>'}</td><td class="num">${fmtMoney(c.actual)}</td><td class="num">${varHtml}</td><td class="status-cell">${statusHtml}</td></tr>`
+          html: `<tr class="row-group"><td><div class="pdf-bud-cat-name">${escapeHtml(c.category)}</div>${catBarHtml}</td><td class="num">${c.budget > 0 ? fmtMoney(c.budget) : '<span class="muted">-</span>'}</td><td class="num">${fmtMoney(c.actual)}</td><td class="num">${varHtml}</td><td class="status-cell">${statusHtml}</td></tr>`
         });
 
         (c.subs || []).forEach(s => {
@@ -13321,14 +13429,14 @@ function generateReportPDFContent(month, year, scopeObj) {
           const sOver = s.hasBudget && s.spent > s.budget;
           const sVarHtml = s.hasBudget
             ? `<span class="${sDiff < 0 ? 'tone-neg' : 'tone-pos'}">${fmtSigned(sDiff)}</span>`
-            : '<span class="muted">—</span>';
+            : '<span class="muted">-</span>';
           const sStatusHtml = s.hasBudget
             ? (sOver ? '<span class="pdf-pill pill-crimson">Over</span>' : '<span class="pdf-pill pill-emerald">On Track</span>')
             : '';
           bRows.push({
             isGroupHead: false,
             h: 18.5,
-            html: `<tr class="row-sub"><td class="cell-sub"><span class="pdf-sub-bullet"></span>${escapeHtml(s.subCategory)}</td><td class="num">${s.hasBudget ? fmtMoney(s.budget) : '<span class="muted">—</span>'}</td><td class="num">${fmtMoney(s.spent)}</td><td class="num">${sVarHtml}</td><td class="status-cell">${sStatusHtml}</td></tr>`
+            html: `<tr class="row-sub"><td class="cell-sub"><span class="pdf-sub-bullet"></span>${escapeHtml(s.subCategory)}</td><td class="num">${s.hasBudget ? fmtMoney(s.budget) : '<span class="muted">-</span>'}</td><td class="num">${fmtMoney(s.spent)}</td><td class="num">${sVarHtml}</td><td class="status-cell">${sStatusHtml}</td></tr>`
           });
         });
       });
@@ -13338,10 +13446,10 @@ function generateReportPDFContent(month, year, scopeObj) {
       const bFoot = `
         <tr>
           <td>Total Budget Performance</td>
-          <td class="num">${totalBudgetPlanned > 0 ? fmtMoney(totalBudgetPlanned) : '—'}</td>
+          <td class="num">${totalBudgetPlanned > 0 ? fmtMoney(totalBudgetPlanned) : '-'}</td>
           <td class="num">${fmtMoney(totals.expense)}</td>
-          <td class="num ${totalBudgetPlanned > 0 ? (totalVar < 0 ? 'tone-neg-inv' : 'tone-pos-inv') : ''}">${totalBudgetPlanned > 0 ? fmtSigned(totalVar) : '—'}</td>
-          <td class="status-cell">${totalBudgetPlanned > 0 ? `<span class="pdf-pill ${totalOver ? 'pill-crimson-inv' : 'pill-emerald-inv'}">${totalOver ? 'Over Budget' : 'Under Budget'}</span>` : '—'}</td>
+          <td class="num ${totalBudgetPlanned > 0 ? (totalVar < 0 ? 'tone-neg-inv' : 'tone-pos-inv') : ''}">${totalBudgetPlanned > 0 ? fmtSigned(totalVar) : '-'}</td>
+          <td class="status-cell">${totalBudgetPlanned > 0 ? `<span class="pdf-pill ${totalOver ? 'pill-crimson-inv' : 'pill-emerald-inv'}">${totalOver ? 'Over Budget' : 'Under Budget'}</span>` : '-'}</td>
         </tr>
       `;
       const metaSummary = totalBudgetPlanned > 0
@@ -13376,7 +13484,7 @@ function generateReportPDFContent(month, year, scopeObj) {
         const rem = Math.max(0, tgt - curSav);
         const pct = tgt > 0 ? Math.min(100, Math.round((curSav / tgt) * 100)) : 0;
         const eff = typeof getGoalEffectiveMonthYear === 'function' ? getGoalEffectiveMonthYear(g) : null;
-        const when = g.isIndependent ? 'Ongoing' : (eff ? `${MONTH_NAMES[eff.month - 1].slice(0, 3)} ${eff.year}` : (g.deadline || '—'));
+        const when = g.isIndependent ? 'Ongoing' : (eff ? `${MONTH_NAMES[eff.month - 1].slice(0, 3)} ${eff.year}` : (g.deadline || '-'));
         return {
           h: 28,
           html: `<tr>
@@ -13390,7 +13498,7 @@ function generateReportPDFContent(month, year, scopeObj) {
         };
       });
       const gFoot = periodGoals.length > 1
-        ? `<tr><td colspan="2">Total (${periodGoals.length} goals)</td><td class="num">${fmtMoney(totalTgt)}</td><td class="num">${fmtMoney(totalSav)}</td><td class="num">${fmtMoney(totalRem)}</td><td class="status-cell">${totalTgt > 0 ? `${Math.min(100, Math.round((totalSav / totalTgt) * 100))}%` : '—'}</td></tr>`
+        ? `<tr><td colspan="2">Total (${periodGoals.length} goals)</td><td class="num">${fmtMoney(totalTgt)}</td><td class="num">${fmtMoney(totalSav)}</td><td class="num">${fmtMoney(totalRem)}</td><td class="status-cell">${totalTgt > 0 ? `${Math.min(100, Math.round((totalSav / totalTgt) * 100))}%` : '-'}</td></tr>`
         : '';
       const meta = `<span class="pdf-meta-pill">Period Deposited ${fmtMoney(totals.savings)}</span><span class="pdf-meta-pill">Funded ${fmtMoney(totalSav)} / ${fmtMoney(totalTgt)}</span>`;
       addPaginatedTable({
@@ -13404,7 +13512,7 @@ function generateReportPDFContent(month, year, scopeObj) {
     }
   }
 
-  /* ---- 5. INVESTMENTS (Strictly Period-Scoped — Omitted Completely When Month Has 0 Investment Activity) ---- */
+  /* ---- 5. INVESTMENTS (Strictly Period-Scoped, Omitted Completely When Month Has 0 Investment Activity) ---- */
   if(modSet.has('investments')){
     if(!hasPeriodInvestments){
       if(isSoloModule){
@@ -13443,7 +13551,7 @@ function generateReportPDFContent(month, year, scopeObj) {
           const isSell = t.invAction === 'sell';
           return {
             h: 26,
-            html: `<tr><td class="muted num-left">${escapeHtml(t.date || '—')}</td><td class="cell-strong">${escapeHtml(t.subCategory || t.description || t.category || 'Investment')}</td><td class="muted">${escapeHtml(t.category || '—')}</td><td class="num cell-strong">${fmtMoney(t.amount)}</td><td class="status-cell"><span class="pdf-pill ${isSell ? 'pill-emerald' : 'pill-gold'}">${isSell ? 'Sell / Exit' : 'Contribution'}</span></td></tr>`
+            html: `<tr><td class="muted num-left">${escapeHtml(t.date || '-')}</td><td class="cell-strong">${escapeHtml(t.subCategory || t.description || t.category || 'Investment')}</td><td class="muted">${escapeHtml(t.category || '-')}</td><td class="num cell-strong">${fmtMoney(t.amount)}</td><td class="status-cell"><span class="pdf-pill ${isSell ? 'pill-emerald' : 'pill-gold'}">${isSell ? 'Sell / Exit' : 'Contribution'}</span></td></tr>`
           };
         });
         addPaginatedTable({
@@ -13491,19 +13599,19 @@ function generateReportPDFContent(month, year, scopeObj) {
     const isExpOtherSum = isExpOther.reduce((s, c) => s + c.actual, 0);
 
     const revLines = incomeRows.length
-      ? incomeRows.map(([src, amt]) => `<tr class="is-line"><td>${escapeHtml(src)}</td><td class="num">${fmtMoney(amt)}</td><td class="num muted">${totals.income > 0 ? Math.round((amt / totals.income) * 100) + '%' : '—'}</td></tr>`).join('')
+      ? incomeRows.map(([src, amt]) => `<tr class="is-line"><td>${escapeHtml(src)}</td><td class="num">${fmtMoney(amt)}</td><td class="num muted">${totals.income > 0 ? Math.round((amt / totals.income) * 100) + '%' : '-'}</td></tr>`).join('')
       : `<tr class="is-line"><td class="muted">No income recorded</td><td class="num muted">${fmtMoney(0)}</td><td class="num muted">0%</td></tr>`;
 
     const expLines = isExpTop.length
-      ? isExpTop.map(c => `<tr class="is-line"><td>${escapeHtml(c.category)}</td><td class="num">${fmtMoney(c.actual)}</td><td class="num muted">${totals.income > 0 ? Math.round((c.actual / totals.income) * 100) + '%' : '—'}</td></tr>`).join('')
-        + (isExpOtherSum > 0 ? `<tr class="is-line"><td class="muted">Other Operating Expenses (${isExpOther.length} categories)</td><td class="num">${fmtMoney(isExpOtherSum)}</td><td class="num muted">${totals.income > 0 ? Math.round((isExpOtherSum / totals.income) * 100) + '%' : '—'}</td></tr>` : '')
+      ? isExpTop.map(c => `<tr class="is-line"><td>${escapeHtml(c.category)}</td><td class="num">${fmtMoney(c.actual)}</td><td class="num muted">${totals.income > 0 ? Math.round((c.actual / totals.income) * 100) + '%' : '-'}</td></tr>`).join('')
+        + (isExpOtherSum > 0 ? `<tr class="is-line"><td class="muted">Other Operating Expenses (${isExpOther.length} categories)</td><td class="num">${fmtMoney(isExpOtherSum)}</td><td class="num muted">${totals.income > 0 ? Math.round((isExpOtherSum / totals.income) * 100) + '%' : '-'}</td></tr>` : '')
       : `<tr class="is-line"><td class="muted">No personal expenses recorded</td><td class="num muted">${fmtMoney(0)}</td><td class="num muted">0%</td></tr>`;
 
     const pendingReimbTotal = reimbTxs.reduce((s, t) => s + (t.recoveryStatus === 'settled' ? 0 : Math.max(0, (parseFloat(t.claimableAmount ?? t.amount) || 0) - (parseFloat(t.recoveredAmount) || 0))), 0);
     const memoItems = [];
     if(totals.companyCovered > 0){
       const benNames = benefitUsageRows.map(b => b.name).join(', ');
-      memoItems.push(`<strong>Company-Covered Benefits (Off-Ledger):</strong> ${fmtMoney(totals.companyCovered)}${benNames ? ` via ${escapeHtml(benNames)}` : ''} — paid by employer and excluded from personal expenses above.`);
+      memoItems.push(`<strong>Company-Covered Benefits (Off-Ledger):</strong> ${fmtMoney(totals.companyCovered)}${benNames ? ` via ${escapeHtml(benNames)}` : ''}. Paid by employer and excluded from personal expenses above.`);
     }
     if(pendingReimbTotal > 0){
       memoItems.push(`<strong>Pending Reimbursements Receivable:</strong> ${fmtMoney(pendingReimbTotal)} across ${reimbTxs.filter(t => t.recoveryStatus !== 'settled').length} open claim(s).`);
@@ -13570,12 +13678,12 @@ function generateReportPDFContent(month, year, scopeObj) {
               <tr class="is-line">
                 <td>Savings Goal Contributions</td>
                 <td class="num">${fmtMoney(totals.savings)}</td>
-                <td class="num muted">${totals.income > 0 ? Math.round((totals.savings / totals.income) * 100) + '%' : '—'}</td>
+                <td class="num muted">${totals.income > 0 ? Math.round((totals.savings / totals.income) * 100) + '%' : '-'}</td>
               </tr>
               <tr class="is-line">
                 <td>Investment Contributions</td>
                 <td class="num">${fmtMoney(totals.invested)}</td>
-                <td class="num muted">${totals.income > 0 ? Math.round((totals.invested / totals.income) * 100) + '%' : '—'}</td>
+                <td class="num muted">${totals.income > 0 ? Math.round((totals.invested / totals.income) * 100) + '%' : '-'}</td>
               </tr>
               <tr class="is-subtotal">
                 <td>Total Capital Allocated</td>
@@ -14165,7 +14273,7 @@ async function downloadReportPDF(scope = 'monthly', customSel = null) {
 
     if (typeof html2pdf !== 'undefined') {
       await html2pdf().set(opt).from(container).save();
-      showToast(`✓ Report downloaded: ${filename}`);
+      showToast(`Report downloaded: ${filename}`);
     } else {
       openPrintReportView(scopeObj.baseMonth, scopeObj.baseYear, scopeObj);
     }
@@ -16328,7 +16436,9 @@ function setTxCategoryFilter(category){
   renderTransactions();
 }
 let highlightedTxId = null;
-let txDateSortOrder = (typeof localStorage !== 'undefined' && localStorage.getItem('wealthnest_tx_sort_order')) || 'desc';
+let txDateSortOrder = (typeof DB === 'object' && DB && DB.preferences && (DB.preferences.txDateSortOrder === 'asc' || DB.preferences.txDateSortOrder === 'desc'))
+  ? DB.preferences.txDateSortOrder
+  : ((typeof localStorage !== 'undefined' && localStorage.getItem('wealthnest_tx_sort_order')) || 'desc');
 let txFilterUnassignedOnly = false;
 
 function toggleUnassignedSubcatFilter(){
@@ -16339,6 +16449,11 @@ function toggleUnassignedSubcatFilter(){
 function toggleTxDateSort(){
   txDateSortOrder = (txDateSortOrder === 'desc') ? 'asc' : 'desc';
   try { localStorage.setItem('wealthnest_tx_sort_order', txDateSortOrder); } catch(e){}
+  if(typeof DB === 'object' && DB){
+    if(!DB.preferences || typeof DB.preferences !== 'object') DB.preferences = {};
+    DB.preferences.txDateSortOrder = txDateSortOrder;
+    saveDB(true);
+  }
   renderTransactions();
 }
 
@@ -17299,35 +17414,109 @@ function populateTxTagSelect(selectedTag = ''){
   onTxTagChange();
 }
 
+let txClaimableManuallyEdited = false;
+
+function getTxMaxClaimableLimit(){
+  const hasBenefitsSelected = Array.isArray(selectedTxBenefitIds) && selectedTxBenefitIds.length > 0;
+  if(hasBenefitsSelected){
+    const persInp = document.getElementById('tx-benefit-personal-input');
+    const rawPers = persInp ? persInp.value : (typeof txBenefitPersonalAmount !== 'undefined' ? txBenefitPersonalAmount : '');
+    return typeof parseTxBenefitNumber === 'function' ? Math.max(0, parseTxBenefitNumber(rawPers)) : Math.max(0, parseFloat(rawPers) || 0);
+  }
+  const amtRaw = document.getElementById('tx-amount')?.value;
+  return typeof parseTxBenefitNumber === 'function' ? Math.max(0, parseTxBenefitNumber(amtRaw)) : Math.max(0, parseFloat(amtRaw) || 0);
+}
+
+function onTxClaimableManualInput(){
+  txClaimableManuallyEdited = true;
+  const claimInput = document.getElementById('tx-claimable-amount');
+  const wrapBox = document.getElementById('tx-claim-input-wrap');
+  const hintEl = document.getElementById('tx-reimb-max-hint');
+  if(!claimInput) return;
+  const val = typeof parseTxBenefitNumber === 'function' ? parseTxBenefitNumber(claimInput.value) : (parseFloat(claimInput.value) || 0);
+  const maxLim = getTxMaxClaimableLimit();
+  const isOver = maxLim > 0 && val > maxLim + 0.001;
+  if(wrapBox) wrapBox.classList.toggle('over-limit', isOver || val < 0);
+  if(hintEl){
+    if(val < 0){
+      hintEl.textContent = 'Cannot be negative';
+      hintEl.style.color = 'var(--rose)';
+    } else if(isOver){
+      hintEl.textContent = 'Exceeds max ' + fmt(maxLim);
+      hintEl.style.color = 'var(--rose)';
+    } else {
+      hintEl.textContent = maxLim > 0 ? ('Max: ' + fmt(maxLim)) : 'Enter bill amount first';
+      hintEl.style.color = 'var(--muted)';
+    }
+  }
+}
+
 function updateTxReimbInlineNote(){
   const tagSel = document.getElementById('tx-tag');
   const claimWrap = document.getElementById('tx-claimable-wrap');
   const inlineText = document.getElementById('tx-reimb-inline-text');
+  const hintEl = document.getElementById('tx-reimb-max-hint');
+  const currEl = document.getElementById('tx-claimable-curr');
+  const wrapBox = document.getElementById('tx-claim-input-wrap');
   const claimInput = document.getElementById('tx-claimable-amount');
   if(!tagSel || !claimWrap) return;
   const val = tagSel.value;
   const isReimb = Boolean(val && txType === 'expense' && (typeof isTagReimbursable === 'function' ? isTagReimbursable(val) : true));
   const hasBenefitsSelected = Array.isArray(selectedTxBenefitIds) && selectedTxBenefitIds.length > 0;
+  const maxLim = getTxMaxClaimableLimit();
 
-  // When 1+ Company Benefits are selected, reimbursement note is shown inside the benefit summary line
-  if(isReimb && !hasBenefitsSelected){
+  if(isReimb && (!hasBenefitsSelected || maxLim > 0 || (editingTxId && claimInput && parseFloat(claimInput.value) > 0))){
     claimWrap.classList.remove('hidden');
-    const amt = typeof parseTxBenefitNumber === 'function'
-      ? parseTxBenefitNumber(document.getElementById('tx-amount')?.value)
-      : (parseFloat(document.getElementById('tx-amount')?.value) || 0);
-    let effectiveClaim = amt;
-    if(editingTxId && txEditingCustomClaimable && Math.abs(amt - txEditingCustomClaimable.origBill) < 0.001){
-      effectiveClaim = Math.min(amt, txEditingCustomClaimable.claimable);
+    if(currEl) currEl.textContent = (DB && DB.currency && DB.currency.symbol) ? DB.currency.symbol : 'PKR';
+    if(inlineText) inlineText.textContent = val + ' Claimable Amount';
+    if(!txClaimableManuallyEdited && claimInput){
+      let autoClaim = maxLim;
+      if(editingTxId && txEditingCustomClaimable && Math.abs(maxLim - txEditingCustomClaimable.origBill) < 0.001){
+        autoClaim = Math.min(maxLim, txEditingCustomClaimable.claimable);
+      }
+      claimInput.value = autoClaim > 0 ? String(autoClaim) : '';
     }
-    if(claimInput) claimInput.value = effectiveClaim > 0 ? String(effectiveClaim) : '';
-    if(inlineText){
-      inlineText.innerHTML = effectiveClaim > 0
-        ? ('<span>' + fmt(effectiveClaim) + ' &rarr; ' + escapeHtml(val) + ' Reimbursements</span>')
-        : ('<span>Amount will auto-sync to ' + escapeHtml(val) + ' Reimbursements</span>');
+    const curVal = claimInput ? (typeof parseTxBenefitNumber === 'function' ? parseTxBenefitNumber(claimInput.value) : (parseFloat(claimInput.value) || 0)) : 0;
+    const isOver = maxLim > 0 && curVal > maxLim + 0.001;
+    if(wrapBox) wrapBox.classList.toggle('over-limit', isOver || curVal < 0);
+    if(hintEl){
+      if(isOver){
+        hintEl.textContent = 'Exceeds max ' + fmt(maxLim);
+        hintEl.style.color = 'var(--rose)';
+      } else {
+        hintEl.textContent = maxLim > 0
+          ? ((hasBenefitsSelected ? 'Max (Personal Cost): ' : 'Max: ') + fmt(maxLim))
+          : (hasBenefitsSelected ? 'Enter personal cost to claim' : 'Enter bill amount first');
+        hintEl.style.color = 'var(--muted)';
+      }
     }
   } else {
     claimWrap.classList.add('hidden');
-    if(!isReimb && claimInput) claimInput.value = '';
+    if(wrapBox) wrapBox.classList.remove('over-limit');
+    if(!isReimb && claimInput){
+      claimInput.value = '';
+      txClaimableManuallyEdited = false;
+    }
+  }
+}
+
+function updateTxServicePeriodBar(autoDefaultPrev = false){
+  const bar = document.getElementById('tx-service-period-bar');
+  const lblEl = document.getElementById('tx-service-period-label');
+  const sel = document.getElementById('tx-service-period');
+  const tagVal = document.getElementById('tx-tag')?.value || '';
+  if(!bar) return;
+  const tagIsPostpaid = Boolean(tagVal && txType === 'expense' && (typeof isTagPostpaid === 'function' ? isTagPostpaid(tagVal) : false));
+  const hasSavedVal = Boolean(sel && sel.value);
+  const showBar = txType === 'expense' && (tagIsPostpaid || hasSavedVal);
+  bar.classList.toggle('hidden', !showBar);
+  if(showBar){
+    if(lblEl) lblEl.textContent = tagIsPostpaid ? (tagVal + ' Service Month') : 'Service Month';
+    if(autoDefaultPrev && tagIsPostpaid && sel && !sel.value && sel.options.length > 1){
+      sel.value = sel.options[1].value; // Auto-select immediate previous month (e.g. Nov 2026 when paying Dec 1)
+    }
+  } else if(sel && !tagIsPostpaid){
+    sel.value = '';
   }
 }
 
@@ -17350,6 +17539,12 @@ function onTxTagChange(){
     }
   }
   updateTxReimbInlineNote();
+  const isPostpaid = Boolean(val && txType === 'expense' && (typeof isTagPostpaid === 'function' ? isTagPostpaid(val) : false));
+  if(!isPostpaid){
+    const spSel = document.getElementById('tx-service-period');
+    if(spSel) spSel.value = '';
+  }
+  updateTxServicePeriodBar(true);
   if(Array.isArray(selectedTxBenefitIds) && selectedTxBenefitIds.length > 0 && typeof onTxAllowanceAmountChange === 'function'){
     onTxAllowanceAmountChange();
   }
@@ -17472,7 +17667,7 @@ function handleConfirmRecovery(e){
   let linkedTxId = null;
 
   if(destination === 'mark_reimbursed'){
-    // Settle claimable portion directly against original bill — zero duplicate income transaction
+    // Settle claimable portion directly against original bill (zero duplicate income transaction)
     const prevDeducted = parseFloat(origTx.deductedAmount) || 0;
     const newDeducted = Math.min(origBill, prevDeducted + amt);
     origTx.deductedAmount = newDeducted;
@@ -17570,6 +17765,7 @@ function openTxModal(editId = null){
   txBenefitPersonalAmount = '';
   txEditingCustomClaimable = null;
   txBenefitManuallyEdited = false;
+  txClaimableManuallyEdited = false;
   if(typeof closeTxBenefitDropdown === 'function') closeTxBenefitDropdown();
 
   const modalTitle = document.getElementById('tx-modal-title');
@@ -17663,18 +17859,21 @@ function openTxModal(editId = null){
         onTxInvCalcChange();
       }
 
-      // Preserve any legacy custom partial claimable amount on non-benefit claims during edit
-      if(!tx.companyCovered && tx.isReimbursable && tx.claimableAmount !== undefined && tx.claimableAmount !== null){
+      // Restore editable Claimable Amount on Edit (works from both Transactions and Benefits -> Reimbursements)
+      if(tx.isReimbursable && tx.claimableAmount !== undefined && tx.claimableAmount !== null){
         const origBill = (tx.originalBillAmount !== undefined && tx.originalBillAmount !== null) ? (parseFloat(tx.originalBillAmount) || 0) : (parseFloat(tx.amount) || 0);
         const cAmt = parseFloat(tx.claimableAmount) || 0;
-        if(cAmt > 0 && Math.abs(cAmt - origBill) > 0.001){
+        if(cAmt > 0){
           txEditingCustomClaimable = { claimable: cAmt, origBill: origBill };
+          txClaimableManuallyEdited = true;
         }
       }
 
-      populateTxTagSelect(tx.tag || '');
       const claimInput = document.getElementById('tx-claimable-amount');
-      if(claimInput) claimInput.value = (tx.claimableAmount !== undefined && tx.claimableAmount !== null) ? tx.claimableAmount : '';
+      if(claimInput) claimInput.value = (tx.claimableAmount !== undefined && tx.claimableAmount !== null) ? String(tx.claimableAmount) : '';
+      populateTxTagSelect(tx.tag || '');
+      if(typeof updateTxReimbInlineNote === 'function') updateTxReimbInlineNote();
+      if(typeof updateTxServicePeriodBar === 'function') updateTxServicePeriodBar(false);
       return;
     }
   }
@@ -17689,10 +17888,11 @@ function openTxModal(editId = null){
   renderModalSubcategories([]);
   renderModalPaymentMethods(['Cash']);
   populateTxAllowanceSelect([], ymd(new Date()), null);
-  populateTxTagSelect('');
   if(typeof populateTxServicePeriodSelect === 'function') populateTxServicePeriodSelect(ymd(new Date()), '');
   const claimInput = document.getElementById('tx-claimable-amount');
   if(claimInput) claimInput.value = '';
+  txClaimableManuallyEdited = false;
+  populateTxTagSelect('');
   const savingInEl = document.getElementById('tx-saving-in');
   if(savingInEl) savingInEl.value = 'Bank Account';
 }
@@ -17705,6 +17905,7 @@ function closeTxModal(){
   txBenefitAmounts = {};
   txBenefitPersonalAmount = '';
   txEditingCustomClaimable = null;
+  txClaimableManuallyEdited = false;
   closeExcelFilter('tx-modal-subcategory');
   closeExcelFilter('tx-modal-payment');
   if(typeof closeTxBenefitDropdown === 'function') closeTxBenefitDropdown();
@@ -17719,6 +17920,10 @@ function closeTxModal(){
   if(allwBox) allwBox.classList.add('hidden');
   const claimWrap = document.getElementById('tx-claimable-wrap');
   if(claimWrap) claimWrap.classList.add('hidden');
+  const spBar = document.getElementById('tx-service-period-bar');
+  if(spBar) spBar.classList.add('hidden');
+  const spSel = document.getElementById('tx-service-period');
+  if(spSel) spSel.value = '';
   const itemWrap = document.getElementById('tx-subcat-itemized-wrap');
   if(itemWrap) itemWrap.classList.add('hidden');
   document.getElementById('tx-modal-backdrop').classList.add('hidden');
@@ -17812,7 +18017,7 @@ function populateTxServicePeriodSelect(dateStr, selectedVal){
 
   const opts = ['<option value="">Same Month</option>'];
   const seen = new Set(['', baseYm]);
-  // Previous 6 months (most recent first — e.g. Nov 2026 right at top when paying in Dec 2026!)
+  // Previous 6 months (most recent first, e.g. Nov 2026 right at top when paying in Dec 2026)
   for(let d = -1; d >= -6; d--){
     const dt = new Date(baseY, baseM - 1 + d, 1);
     const val = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0');
@@ -17845,6 +18050,7 @@ function onTxDateChange(){
     populateTxAllowanceSelect(Array.isArray(selectedTxBenefitIds) ? selectedTxBenefitIds.slice() : [], dtVal, editingTxId);
     const curSp = document.getElementById('tx-service-period')?.value || '';
     populateTxServicePeriodSelect(dtVal, curSp);
+    if(typeof updateTxServicePeriodBar === 'function') updateTxServicePeriodBar(false);
   }
 }
 
@@ -18021,11 +18227,9 @@ function setTxType(t){
 
   if(invWrap) invWrap.classList.toggle('hidden', t !== 'investment');
   if(tagBenRow) tagBenRow.classList.toggle('hidden', t !== 'expense');
-  const spWrap = document.getElementById('tx-service-period-wrap');
-  const noteRow = document.getElementById('tx-note-period-row');
-  if(spWrap) spWrap.classList.toggle('hidden', t !== 'expense');
-  if(noteRow) noteRow.style.gridTemplateColumns = (t === 'expense') ? '1fr 146px' : '1fr';
+  const spBar = document.getElementById('tx-service-period-bar');
   if(t !== 'expense'){
+    if(spBar) spBar.classList.add('hidden');
     if(claimWrap) claimWrap.classList.add('hidden');
     if(allwBox) allwBox.classList.add('hidden');
     const itemWrap = document.getElementById('tx-subcat-itemized-wrap');
@@ -18069,6 +18273,8 @@ function setTxType(t){
   if(t === 'expense'){
     if(allwWrap) allwWrap.classList.remove('hidden');
     populateTxAllowanceSelect(Array.isArray(selectedTxBenefitIds) ? selectedTxBenefitIds.slice() : [], document.getElementById('tx-date')?.value || ymd(new Date()), editingTxId);
+    if(typeof updateTxReimbInlineNote === 'function') updateTxReimbInlineNote();
+    if(typeof updateTxServicePeriodBar === 'function') updateTxServicePeriodBar(false);
   } else {
     if(allwWrap) allwWrap.classList.add('hidden');
     const allwSel = document.getElementById('tx-allowance');
@@ -18302,6 +18508,9 @@ function onTxAllowanceAmountChange(){
   const itemWrapEl = document.getElementById('tx-subcat-itemized-wrap');
   if(itemWrapEl && !itemWrapEl.classList.contains('hidden') && typeof onTxSubcatItemizedAmountChange === 'function'){
     onTxSubcatItemizedAmountChange(true);
+  }
+  if(typeof updateTxReimbInlineNote === 'function'){
+    updateTxReimbInlineNote();
   }
 
   if(!noteEl) return;
@@ -18651,30 +18860,32 @@ function handleSaveTransaction(e){
   const tagVal = (txType === 'expense') ? (document.getElementById('tx-tag')?.value || undefined) : undefined;
   const tagIsReimb = Boolean(tagVal && (typeof isTagReimbursable === 'function' ? isTagReimbursable(tagVal) : true));
 
-  // Automatic Reimbursement Sync:
-  // - With Company Benefit(s): ONLY Personal Cost (> 0) goes to Reimbursements
-  // - Without Company Benefits: full Amount goes to Reimbursements (preserving legacy partial claim on unchanged edit)
+  // Editable Reimbursement Claimable Amount Sync:
+  // - With Company Benefit(s): claimable is capped at Personal Cost (> 0)
+  // - Without Company Benefits: user can enter full or partial claimable amount up to total bill
   let isReimbursableVal = false;
   let claimableVal = undefined;
   if(txType === 'expense' && tagIsReimb){
-    if(hasBenefits){
-      if(finalPersonalShare > 0){
-        isReimbursableVal = true;
-        claimableVal = finalPersonalShare;
+    const maxClaimAllowed = hasBenefits ? finalPersonalShare : finalAmount;
+    const claimEl = document.getElementById('tx-claimable-amount');
+    const rawClaimStr = claimEl ? String(claimEl.value || '').trim() : '';
+    let parsedClaim = maxClaimAllowed;
+    if(rawClaimStr !== ''){
+      parsedClaim = evaluateTxAmountInput(claimEl);
+      if(isNaN(parsedClaim) || parsedClaim < 0){
+        showToast('Claimable amount cannot be negative', 'error');
+        return;
       }
-    } else {
-      isReimbursableVal = true;
-      if(editingTxId && txEditingCustomClaimable && Math.abs(finalAmount - txEditingCustomClaimable.origBill) < 0.001){
-        claimableVal = Math.min(finalAmount, txEditingCustomClaimable.claimable);
-      } else {
-        claimableVal = finalAmount;
-      }
+      parsedClaim = Math.round(parsedClaim * 100) / 100;
     }
-  }
-
-  if(isReimbursableVal && claimableVal > finalAmount){
-    showToast('Claimable amount cannot exceed total bill amount', 'error');
-    return;
+    if(parsedClaim > maxClaimAllowed + 0.001){
+      showToast('Claimable amount cannot exceed ' + (hasBenefits ? 'personal cost' : 'total bill') + ' of ' + fmt(maxClaimAllowed), 'error');
+      return;
+    }
+    if(parsedClaim > 0){
+      isReimbursableVal = true;
+      claimableVal = parsedClaim;
+    }
   }
 
   if(editingTxId){
@@ -18699,7 +18910,8 @@ function handleSaveTransaction(e){
       const nextOrigPersonal = (hasBenefits && isReimbursableVal)
         ? (prevRec > 0 && prevTx.originalPersonalShare !== undefined ? prevTx.originalPersonalShare : finalPersonalShare)
         : undefined;
-      const rawSpVal = txType === 'expense' ? (document.getElementById('tx-service-period')?.value || '').trim() : '';
+      const spBarEdit = document.getElementById('tx-service-period-bar');
+      const rawSpVal = (txType === 'expense' && spBarEdit && !spBarEdit.classList.contains('hidden')) ? (document.getElementById('tx-service-period')?.value || '').trim() : '';
       const cleanSpVal = (rawSpVal && rawSpVal !== String(dateVal || '').slice(0, 7)) ? rawSpVal : undefined;
       let updatedTx = {
         ...prevTx,
@@ -18733,7 +18945,8 @@ function handleSaveTransaction(e){
     }
   } else {
     const newId = uid();
-    const rawSpValNew = txType === 'expense' ? (document.getElementById('tx-service-period')?.value || '').trim() : '';
+    const spBarNew = document.getElementById('tx-service-period-bar');
+    const rawSpValNew = (txType === 'expense' && spBarNew && !spBarNew.classList.contains('hidden')) ? (document.getElementById('tx-service-period')?.value || '').trim() : '';
     const cleanSpValNew = (rawSpValNew && rawSpValNew !== String(dateVal || '').slice(0, 7)) ? rawSpValNew : undefined;
     let newTx = {
       id: newId,
@@ -23544,11 +23757,12 @@ function renderTagsSettings(){
 
       <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:20px;" id="settings-tags-list">
         ${tags.map(tag => `
-          <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; background:var(--surface-2); border:1px solid var(--line-soft); border-radius:10px;">
-            <div style="display:flex; align-items:center; gap:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; background:var(--surface-2); border:1px solid var(--line-soft); border-radius:10px; gap:10px; flex-wrap:wrap;">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
               <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:${tag.color || '#0D9488'};"></span>
               <span style="font-weight:700; font-size:13.5px; color:var(--ink);">${escapeHtml(tag.name)}</span>
               ${tag.isReimbursement ? '<span class="badge" style="background:rgba(13,148,136,0.12); color:var(--teal); font-size:11px; padding:2px 7px;">Reimbursable</span>' : ''}
+              ${tag.isPostpaid ? '<span class="badge" style="background:rgba(37,99,235,0.10); color:#1D4ED8; font-size:11px; padding:2px 7px;">Postpaid (For Month)</span>' : ''}
             </div>
             <div style="display:flex; align-items:center; gap:6px;">
               <button type="button" onclick="promptRenameTag('${tag.id}')" class="btn-ghost" style="padding:4px 10px; font-size:12px; height:28px;">Edit</button>
@@ -23573,6 +23787,10 @@ function renderTagsSettings(){
             <input type="checkbox" id="new-tag-reimbursable" checked style="width:15px; height:15px;">
             Reimbursable
           </label>
+          <label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--ink); cursor:pointer;">
+            <input type="checkbox" id="new-tag-postpaid" style="width:15px; height:15px;">
+            Postpaid (For Month)
+          </label>
           <button type="submit" class="btn-dark" style="white-space:nowrap; padding:0 18px; height:38px;">Add Tag</button>
         </form>
       </div>
@@ -23585,6 +23803,7 @@ function handleAddTag(e){
   const input = document.getElementById('new-tag-name');
   const colorSel = document.getElementById('new-tag-color');
   const reimbInput = document.getElementById('new-tag-reimbursable');
+  const postpaidInput = document.getElementById('new-tag-postpaid');
   if(!input) return;
 
   const rawName = input.value.trim();
@@ -23609,12 +23828,14 @@ function handleAddTag(e){
     id: 'tag-' + uid(),
     name: name,
     color: colorSel ? colorSel.value : '#0D9488',
-    isReimbursement: reimbInput ? reimbInput.checked : true
+    isReimbursement: reimbInput ? reimbInput.checked : false,
+    isPostpaid: postpaidInput ? postpaidInput.checked : false
   });
 
   saveDB(true);
   renderTagsSettings();
   input.value = '';
+  if(postpaidInput) postpaidInput.checked = false;
   showToast(`Tag "${name}" added successfully`, 'success');
 }
 
@@ -23636,10 +23857,12 @@ function promptRenameTag(tagId){
   const idEl = document.getElementById('edit-tag-id');
   const nameEl = document.getElementById('edit-tag-name');
   const reimbEl = document.getElementById('edit-tag-reimbursable');
+  const postpaidEl = document.getElementById('edit-tag-postpaid');
   const swatchesEl = document.getElementById('edit-tag-swatches');
   if(idEl) idEl.value = tag.id;
   if(nameEl) nameEl.value = tag.name || '';
   if(reimbEl) reimbEl.checked = Boolean(tag.isReimbursement);
+  if(postpaidEl) postpaidEl.checked = Boolean(tag.isPostpaid);
   const currentColor = tag.color || '#0D9488';
   if(swatchesEl){
     swatchesEl.innerHTML = TAG_COLOR_SWATCHES.map(hex =>
@@ -23682,10 +23905,12 @@ function handleSaveEditTag(e){
   const oldName = tag.name;
   const newColor = document.getElementById('edit-tag-color')?.value || tag.color || '#0D9488';
   const newReimb = Boolean(document.getElementById('edit-tag-reimbursable')?.checked);
+  const newPostpaid = Boolean(document.getElementById('edit-tag-postpaid')?.checked);
 
   tag.name = cleanName;
   tag.color = newColor;
   tag.isReimbursement = newReimb;
+  tag.isPostpaid = newPostpaid;
 
   // Sync updated tag name and reimbursable flag across linked transactions
   (DB.transactions || []).forEach(tx => {
@@ -25270,7 +25495,7 @@ function toggleNotificationRead(id){
     showToast('Marked alert as unread');
   } else {
     markNotificationRead(id);
-    showToast(notificationFilter === 'unread' ? 'Marked as read — still viewable under All' : 'Marked alert as read', 'success');
+    showToast(notificationFilter === 'unread' ? 'Marked as read (still viewable under All)' : 'Marked alert as read', 'success');
   }
 }
 
@@ -28082,7 +28307,7 @@ function dispatchDesktopNotification(title, options){
 <div id="dash-vbar-tooltip" class="dash-vbar-tooltip"></div>
 <div id="rep-chart-popover" class="rep-popover"></div>
 
-<!-- Native Edit Tag Modal (Replaces browser prompt — Rename + Color Swatches + Reimbursable) -->
+<!-- Native Edit Tag Modal (Replaces browser prompt: Rename, Color Swatches, Reimbursable, Postpaid) -->
 <div id="edit-tag-modal-backdrop" class="modal-backdrop hidden" onclick="if(event.target===this) closeEditTagModal()">
   <div class="modal" style="max-width:400px;">
     <button class="modal-close" onclick="closeEditTagModal()" aria-label="Close">✕</button>
@@ -28101,10 +28326,14 @@ function dispatchDesktopNotification(title, options){
         <div id="edit-tag-swatches" class="tag-color-swatches"></div>
       </div>
 
-      <div style="margin-bottom:18px;">
+      <div style="margin-bottom:18px; display:flex; flex-direction:column; gap:10px;">
         <label style="display:inline-flex; align-items:center; gap:8px; font-size:13px; font-weight:600; color:var(--ink); cursor:pointer;">
           <input type="checkbox" id="edit-tag-reimbursable" style="width:16px; height:16px;">
-          Reimbursable
+          Reimbursable (Tracks in Benefits Reimbursements)
+        </label>
+        <label style="display:inline-flex; align-items:center; gap:8px; font-size:13px; font-weight:600; color:var(--ink); cursor:pointer;">
+          <input type="checkbox" id="edit-tag-postpaid" style="width:16px; height:16px;">
+          Postpaid (Shows Service Month selector)
         </label>
       </div>
 
