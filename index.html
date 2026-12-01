@@ -1328,11 +1328,14 @@
   .sync-dot{ width:5px; height:5px; border-radius:50%; background:#5BD8C4; }
 
   /* Toast notification */
-  .wn-toast{position:fixed; bottom:24px; right:24px; z-index:999; padding:12px 18px; border-radius:10px; background:var(--ink); color:#fff; font-size:13px; font-weight:600; box-shadow:var(--shadow-lg); transition:opacity .2s, transform .2s; transform:translateY(0); opacity:1;}
+  .wn-toast{position:fixed; bottom:24px; right:24px; z-index:10050; padding:12px 18px; border-radius:10px; background:var(--ink); color:#fff; font-size:13px; font-weight:600; box-shadow:var(--shadow-lg); transition:opacity .2s, transform .2s; transform:translateY(0); opacity:1; max-width:420px; display:flex; align-items:center; gap:12px;}
+  .wn-toast-undo-btn{background:rgba(255,255,255,0.14); color:#fff; border:1px solid rgba(255,255,255,0.3); border-radius:6px; padding:3px 10px; font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap; transition:background .15s ease;}
+  .wn-toast-undo-btn:hover{background:rgba(255,255,255,0.26);}
   .wn-toast.hidden{opacity:0; pointer-events:none; transform:translateY(8px);}
   .wn-toast-success{border-left:4px solid var(--teal);}
   .wn-toast-warning{border-left:4px solid var(--amber);}
   .wn-toast-error{border-left:4px solid var(--rose);}
+  .wn-toast-info{border-left:4px solid var(--primary);}
 
   /* Shake animation for input duplicate errors */
   @keyframes wn-shake {
@@ -1346,6 +1349,7 @@
   /* Confirm Modal styling */
   .confirm-modal{max-width:440px;}
   #confirm-modal-backdrop{z-index:2200 !important;}
+  #clear-notifs-confirm-modal-backdrop{z-index:10020 !important;}
   .confirm-danger{background:var(--rose) !important; color:#fff !important;}
   .confirm-danger:hover{background:#C8324A !important;}
   @media(max-width:700px){
@@ -1400,6 +1404,61 @@
   /* --- Topbar Bell Action Button --- */
   .topbar-bell-btn { position:relative; width:36px; height:36px; border-radius:10px; border:1px solid var(--line); background:var(--surface); display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--ink); transition:all .15s ease; flex-shrink:0; }
   .topbar-bell-btn:hover { background:var(--surface-2); border-color:var(--primary); color:var(--primary); }
+
+  /* --- Topbar Glowing Carry-Forward Pill & Popover --- */
+  .topbar-cf-wrap { display:inline-flex; align-items:center; flex-shrink:0; }
+  .topbar-cf-btn {
+    position:relative; height:36px; padding:0 13px; border-radius:10px;
+    border:1px solid rgba(13,148,136,0.45);
+    background:linear-gradient(135deg, rgba(13,148,136,0.10) 0%, rgba(124,58,237,0.10) 100%);
+    color:#0F766E; font-size:12.5px; font-weight:700; letter-spacing:-0.01em;
+    display:inline-flex; align-items:center; gap:7px; cursor:pointer; white-space:nowrap;
+    box-shadow:0 2px 10px rgba(13,148,136,0.16), 0 0 0 0 rgba(13,148,136,0.35);
+    animation:topbarCfGlow 2.4s ease-in-out infinite;
+    transition:transform .15s ease, border-color .15s ease, background .15s ease;
+  }
+  .topbar-cf-btn:hover {
+    border-color:var(--teal);
+    background:linear-gradient(135deg, rgba(13,148,136,0.16) 0%, rgba(124,58,237,0.16) 100%);
+    transform:translateY(-1px);
+  }
+  .topbar-cf-dot {
+    width:7px; height:7px; border-radius:50%; background:var(--teal); flex-shrink:0;
+    box-shadow:0 0 8px rgba(13,148,136,0.85);
+  }
+  @keyframes topbarCfGlow {
+    0%, 100% { box-shadow:0 2px 10px rgba(13,148,136,0.18), 0 0 0 0 rgba(13,148,136,0.34); }
+    50% { box-shadow:0 2px 14px rgba(124,58,237,0.22), 0 0 0 6px rgba(13,148,136,0); }
+  }
+  .topbar-cf-popover {
+    position:fixed; z-index:240; width:316px; max-width:calc(100vw - 24px);
+    background:var(--surface); border:1px solid var(--line); border-radius:14px;
+    box-shadow:0 18px 42px rgba(15,23,42,0.16); padding:16px 18px;
+    animation:topbarCfFadeIn .14s ease-out;
+  }
+  @keyframes topbarCfFadeIn {
+    from { opacity:0; transform:translateY(-4px); }
+    to { opacity:1; transform:translateY(0); }
+  }
+  .topbar-cf-pop-eyebrow {
+    display:inline-flex; align-items:center; gap:6px; font-size:11px; font-weight:700;
+    color:#0F766E; background:rgba(13,148,136,0.10); border:1px solid rgba(13,148,136,0.25);
+    padding:3px 9px; border-radius:999px;
+  }
+  .topbar-cf-pop-amt {
+    font-family:var(--font-display); font-size:22px; font-weight:800; color:var(--ink);
+    margin:10px 0 4px; letter-spacing:-0.02em;
+  }
+  .topbar-cf-pop-desc {
+    font-size:12.5px; color:var(--muted); line-height:1.45; margin:0 0 14px;
+  }
+  .topbar-cf-pop-confirm {
+    background:var(--surface-2); border:1px solid var(--line-soft); border-radius:10px;
+    padding:10px 12px; margin-top:4px;
+  }
+  @media(max-width:600px){
+    .topbar-cf-btn { padding:0 10px; font-size:11.5px; gap:5px; }
+  }
 
 /* Mobile enhancements: clean responsive spacing, zero-overlap typography & breathing room */
   @media(max-width:768px){
@@ -5456,7 +5515,50 @@ table.inv-tbl .num { text-align:right; font-family:var(--font-mono); font-varian
   </div>
   <div style="padding:12px 20px; border-top:1px solid var(--line); background:var(--surface-2); display:flex; justify-content:space-between; align-items:center;">
     <button type="button" onclick="goToApp('settings'); setSettingsTab('notifications'); closeNotificationDrawer();" class="link-sm" style="font-size:12px; color:var(--primary); font-weight:600;">Alert Settings</button>
-    <button type="button" onclick="clearAllNotifications()" class="link-sm" style="font-size:12px; color:var(--muted); background:none; border:none; cursor:pointer;">Clear All</button>
+    <button type="button" id="notif-clear-all-btn" onclick="openClearAllNotificationsModal()" class="link-sm" style="font-size:12px; color:var(--muted); background:none; border:none; cursor:pointer;">Clear All</button>
+  </div>
+</div>
+
+<!-- Clear All Notifications Warning Confirmation Modal -->
+<div id="clear-notifs-confirm-modal-backdrop" class="modal-backdrop hidden" onclick="if(event.target===this) closeClearAllNotificationsModal()">
+  <div class="modal" style="max-width:420px; padding:24px;">
+    <div style="display:flex; align-items:flex-start; gap:12px; margin-bottom:14px;">
+      <div style="width:40px; height:40px; border-radius:10px; background:rgba(225,29,72,0.1); color:var(--rose); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      </div>
+      <div style="flex:1; min-width:0;">
+        <h3 style="margin:0 0 4px; font-size:16px; font-weight:700; color:var(--ink);">Clear All Notifications?</h3>
+        <p id="clear-notifs-confirm-msg" style="margin:0; font-size:13px; color:var(--muted); line-height:1.5;">This will permanently remove all notifications for this month and they cannot be restored.</p>
+      </div>
+    </div>
+    <div style="background:var(--surface-2); border:1px solid var(--line-soft); border-radius:8px; padding:10px 12px; font-size:12px; color:var(--muted); margin-bottom:18px; line-height:1.45;">
+      <strong style="color:var(--ink);">Tip:</strong> If you only want to silence the unread badge without deleting alerts, use <strong>Mark Read</strong> instead.
+    </div>
+    <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <button type="button" class="btn-ghost" onclick="closeClearAllNotificationsModal()" style="height:36px; padding:0 16px; font-size:13px;">Cancel</button>
+      <button type="button" id="clear-notifs-confirm-btn" onclick="confirmClearAllNotifications()" style="height:36px; padding:0 16px; font-size:13px; font-weight:600; border:none; border-radius:8px; background:var(--rose); color:#fff; cursor:pointer;">Yes, Clear All</button>
+    </div>
+  </div>
+</div>
+
+<!-- Topbar Glowing Carry-Forward Popover -->
+<div id="topbar-cf-popover" class="topbar-cf-popover hidden" role="dialog" aria-label="Carry-forward balance" onclick="event.stopPropagation()">
+  <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+    <span class="topbar-cf-pop-eyebrow"><span class="topbar-cf-dot"></span><span id="topbar-cf-pop-month">Surplus Available</span></span>
+    <button type="button" onclick="closeTopbarCarryForwardPopover()" aria-label="Close" style="background:none; border:none; color:var(--muted); cursor:pointer; font-size:15px; line-height:1; width:24px; height:24px; border-radius:6px; display:inline-flex; align-items:center; justify-content:center;">✕</button>
+  </div>
+  <div id="topbar-cf-pop-amount" class="topbar-cf-pop-amt">PKR 0</div>
+  <p id="topbar-cf-pop-desc" class="topbar-cf-pop-desc">Unallocated balance ready to carry forward or dismiss for this cycle.</p>
+  <div id="topbar-cf-actions-main" style="display:flex; align-items:center; gap:8px;">
+    <button type="button" id="topbar-cf-proceed-btn" class="btn-primary" onclick="launchTopbarCarryForward()" style="flex:1; height:36px; font-size:12.5px; font-weight:700;">Carry Forward</button>
+    <button type="button" id="topbar-cf-dismiss-btn" class="btn-ghost" onclick="showTopbarCarryForwardDismissConfirm()" style="height:36px; padding:0 14px; font-size:12.5px; font-weight:600;">Dismiss</button>
+  </div>
+  <div id="topbar-cf-actions-confirm" class="topbar-cf-pop-confirm hidden">
+    <p id="topbar-cf-confirm-text" style="margin:0 0 10px; font-size:12px; color:var(--ink); line-height:1.45; font-weight:500;">Dismiss this cycle's carry-forward prompt?</p>
+    <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <button type="button" class="btn-ghost" onclick="hideTopbarCarryForwardDismissConfirm()" style="height:30px; padding:0 12px; font-size:12px;">Keep</button>
+      <button type="button" id="topbar-cf-confirm-dismiss-btn" onclick="confirmDismissCarryForward()" style="height:30px; padding:0 12px; font-size:12px; font-weight:600; border:none; border-radius:7px; background:var(--ink); color:#fff; cursor:pointer;">Yes, Dismiss</button>
+    </div>
   </div>
 </div>
 
@@ -6249,6 +6351,7 @@ function ensureDemoBudgetData(){
   if (!Array.isArray(DB.readNotifications)) DB.readNotifications = [];
   if (!Array.isArray(DB.dismissedNotifications)) DB.dismissedNotifications = [];
   if (!Array.isArray(DB.savingsRolloverHistory)) DB.savingsRolloverHistory = [];
+  if (!Array.isArray(DB.dismissedCarryForwards)) DB.dismissedCarryForwards = [];
 
   DB.categories = mergeDefaultCategories(DB.categories || {});
   DB.budgets = DB.budgets || [];
@@ -6405,6 +6508,7 @@ function sanitizeLoadedDB(parsed){
   parsed.recycleBin = parsed.recycleBin.filter(item => new Date(item.expiresAt || item.deletedAt).getTime() > Date.now());
   parsed.readNotifications = Array.isArray(parsed.readNotifications) ? parsed.readNotifications : [];
   parsed.dismissedNotifications = Array.isArray(parsed.dismissedNotifications) ? parsed.dismissedNotifications : [];
+  parsed.dismissedCarryForwards = Array.isArray(parsed.dismissedCarryForwards) ? parsed.dismissedCarryForwards : [];
   if(!parsed.budgets) parsed.budgets = [];
   parsed.budgets.forEach(b => { if(b.subCategory === undefined) b.subCategory = null; });
 
@@ -6560,7 +6664,7 @@ function scheduleCloudSync(){
 function findExpenseCategory(name){ return (DB.categories.expense||[]).find(c=>c.name===name); }
 function escapeHtml(value){ return String(value).replace(/[&<>"']/g, character=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[character])); }
 
-function showToast(message, type = 'success'){
+function showToast(message, type = 'success', action = null){
   let toast = document.getElementById('wn-toast');
   if(!toast){
     toast = document.createElement('div');
@@ -6568,12 +6672,28 @@ function showToast(message, type = 'success'){
     toast.className = 'wn-toast hidden';
     document.body.appendChild(toast);
   }
-  toast.textContent = message;
+  toast.innerHTML = '';
+  const msgSpan = document.createElement('span');
+  msgSpan.style.flex = '1';
+  msgSpan.textContent = message;
+  toast.appendChild(msgSpan);
+  if(action && action.label && typeof action.onClick === 'function'){
+    const actBtn = document.createElement('button');
+    actBtn.type = 'button';
+    actBtn.className = 'wn-toast-undo-btn';
+    actBtn.textContent = action.label;
+    actBtn.onclick = function(){
+      clearTimeout(window._toastTimeout);
+      if(toast) toast.className = 'wn-toast hidden';
+      action.onClick();
+    };
+    toast.appendChild(actBtn);
+  }
   toast.className = `wn-toast wn-toast-${type}`;
   clearTimeout(window._toastTimeout);
   window._toastTimeout = setTimeout(() => {
     if(toast) toast.className = 'wn-toast hidden';
-  }, 3200);
+  }, action ? 6000 : 3200);
 }
 
 function recordDeletion(type, label, payload){
@@ -7598,7 +7718,7 @@ function getAllowanceMonthUsed(acc, month, year, excludeTxId){
 
   var trOut = getBenefitTransfers().filter(function(tr){
     if(tr.fromAllowanceId !== acc.id) return false;
-    var pd = parseTxDate(tr.date);
+    var pd = parseTxDate(tr.fromCycleDate || tr.date);
     if(acc.period === 'year') return pd.year === year;
     return pd.month === month && pd.year === year;
   }).reduce(function(s, tr){ return s + (parseFloat(tr.amount) || 0); }, 0);
@@ -7616,7 +7736,7 @@ function getAllowanceYearUsed(acc, year, excludeTxId){
     return s + getTxAmountForAllowance(t, acc.id);
   }, 0);
   var trOut = getBenefitTransfers().filter(function(tr){
-    return tr.fromAllowanceId === acc.id && parseTxDate(tr.date).year === year;
+    return tr.fromAllowanceId === acc.id && parseTxDate(tr.fromCycleDate || tr.date).year === year;
   }).reduce(function(s, tr){ return s + (parseFloat(tr.amount) || 0); }, 0);
   return txUsed + trOut;
 }
@@ -7638,7 +7758,8 @@ function computeAllowanceAvailable(acc, refDate, excludeTxId){
       return s + getTxAmountForAllowance(t, acc.id);
     }, 0);
     var trOut = getBenefitTransfers().filter(function(tr){
-      return tr.fromAllowanceId === acc.id && tr.date >= acc.startDate && tr.date <= acc.endDate;
+      var effTr = tr.fromCycleDate || tr.date;
+      return tr.fromAllowanceId === acc.id && effTr >= acc.startDate && effTr <= acc.endDate;
     }).reduce(function(s, tr){ return s + (parseFloat(tr.amount) || 0); }, 0);
     var trIn = getBenefitTransfers().filter(function(tr){
       return tr.toAllowanceId === acc.id && tr.date >= acc.startDate && tr.date <= acc.endDate;
@@ -7717,6 +7838,7 @@ function getOpenSavingsGoals(targetMonth, targetYear){
    DEDICATED ALL-IN-ONE BENEFITS PAGE RENDERER
    ============================================================ */
 var benefitsTab = 'allowances';
+var benefitsAllowancesView = 'active';
 var benefitsSelYears = null;
 var benefitsSelMonths = null;
 var benefitsTxFilter = 'ALL';
@@ -7966,6 +8088,7 @@ function getBenefitsCardStats(acc){
   var todayStr = ymd(new Date());
   var checkDate = singleMonthSelected ? refStr : todayStr;
   var isEnded = Boolean(acc.endDate && checkDate > acc.endDate);
+  var isNotStarted = Boolean(acc.startDate && checkDate < acc.startDate);
 
   var expTxs = (DB.transactions || []).filter(function(t){
     return t.type === 'expense' && t.companyCovered && getTxAmountForAllowance(t, acc.id) > 0 && benefitsPeriodMatches(t.date);
@@ -7974,7 +8097,7 @@ function getBenefitsCardStats(acc){
     return t.isAllowanceTransfer && t.allowanceId === acc.id && benefitsPeriodMatches(getTxAllowanceEffectiveDate(t));
   });
   var benTransfersOut = getBenefitTransfers().filter(function(tr){
-    return tr.fromAllowanceId === acc.id && benefitsPeriodMatches(tr.date);
+    return tr.fromAllowanceId === acc.id && benefitsPeriodMatches(tr.fromCycleDate || tr.date);
   });
   var benTransfersIn = getBenefitTransfers().filter(function(tr){
     return tr.toAllowanceId === acc.id && benefitsPeriodMatches(tr.date);
@@ -7996,13 +8119,61 @@ function getBenefitsCardStats(acc){
   var pct = effLimit > 0 ? Math.min(100, Math.round((used / effLimit) * 100)) : 0;
   var isFull = effLimit > 0 && avail <= 0;
 
-  var allOutTransfers = txTransfersOut.map(function(t){
-    var dest = t.type === 'income' ? (formatBenefitsDateShort(t.date).replace(/ \d+,/, '') + ' Income') : (t.category || 'Savings Goal');
-    return { id: t.id, amount: parseFloat(t.amount) || 0, destLabel: dest, isBenefitTransfer: false };
-  }).concat(benTransfersOut.map(function(tr){
-    var targetAcc = getAllowanceAccounts().find(function(a){ return a.id === tr.toAllowanceId; });
-    return { id: tr.id, amount: parseFloat(tr.amount) || 0, destLabel: targetAcc ? targetAcc.name : 'Another Benefit', isBenefitTransfer: true };
-  }));
+  var mapOutTransfers = function(txOuts, benOuts){
+    return txOuts.map(function(t){
+      var dest = t.type === 'income' ? (formatBenefitsDateShort(t.date).replace(/ \d+,/, '') + ' Income') : (t.category || 'Savings Goal');
+      return { id: t.id, amount: parseFloat(t.amount) || 0, destLabel: dest, isBenefitTransfer: false };
+    }).concat(benOuts.map(function(tr){
+      var targetAcc = getAllowanceAccounts().find(function(a){ return a.id === tr.toAllowanceId; });
+      return { id: tr.id, amount: parseFloat(tr.amount) || 0, destLabel: targetAcc ? targetAcc.name : 'Another Benefit', isBenefitTransfer: true };
+    }));
+  };
+
+  var allOutTransfers = mapOutTransfers(txTransfersOut, benTransfersOut);
+
+  // For ended allowances viewed in a later month (under All Quotas), compute exact real cycle stats
+  var cycleStats = null;
+  if(isEnded && acc.endDate){
+    var endPd = parseTxDate(acc.endDate);
+    var inCycle = function(ds){
+      if(!ds) return false;
+      if(acc.startDate && acc.endDate) return ds >= acc.startDate && ds <= acc.endDate;
+      var pd = parseTxDate(ds);
+      if(acc.period === 'year') return pd.year === endPd.year;
+      return pd.year === endPd.year && pd.month === endPd.month;
+    };
+    var cExp = (DB.transactions || []).filter(function(t){
+      return t.type === 'expense' && t.companyCovered && getTxAmountForAllowance(t, acc.id) > 0 && inCycle(t.date);
+    });
+    var cTxOut = (DB.transactions || []).filter(function(t){
+      return t.isAllowanceTransfer && t.allowanceId === acc.id && inCycle(getTxAllowanceEffectiveDate(t));
+    });
+    var cBenOut = getBenefitTransfers().filter(function(tr){
+      return tr.fromAllowanceId === acc.id && inCycle(tr.fromCycleDate || tr.date);
+    });
+    var cBenIn = getBenefitTransfers().filter(function(tr){
+      return tr.toAllowanceId === acc.id && inCycle(tr.date);
+    });
+    var cSpent = cExp.reduce(function(s, t){ return s + getTxAmountForAllowance(t, acc.id); }, 0);
+    var cOutAmt = cTxOut.reduce(function(s, t){ return s + (parseFloat(t.amount) || 0); }, 0)
+      + cBenOut.reduce(function(s, tr){ return s + (parseFloat(tr.amount) || 0); }, 0);
+    var cInAmt = cBenIn.reduce(function(s, tr){ return s + (parseFloat(tr.amount) || 0); }, 0);
+    var cEffLimit = baseLimit + cInAmt;
+    var cUsed = cSpent + cOutAmt;
+    var cAvail = Math.max(0, cEffLimit - cUsed);
+    var cPct = cEffLimit > 0 ? Math.min(100, Math.round((cUsed / cEffLimit) * 100)) : 0;
+    cycleStats = {
+      spent: cSpent,
+      outAmt: cOutAmt,
+      inBenAmt: cInAmt,
+      effLimit: cEffLimit,
+      used: cUsed,
+      avail: cAvail,
+      pct: cPct,
+      isFull: cEffLimit > 0 && cAvail <= 0,
+      allOutTransfers: mapOutTransfers(cTxOut, cBenOut)
+    };
+  }
 
   return {
     expTxs: expTxs,
@@ -8014,8 +8185,10 @@ function getBenefitsCardStats(acc){
     avail: avail,
     pct: pct,
     isEnded: isEnded,
+    isNotStarted: isNotStarted,
     isFull: isFull,
-    allOutTransfers: allOutTransfers
+    allOutTransfers: allOutTransfers,
+    cycleStats: cycleStats
   };
 }
 
@@ -8172,7 +8345,8 @@ function renderBenefitsPage(){
 }
 
 function renderBenefitsAllowancesTab(ws, allStats, periodClaims){
-  var activeStats = allStats.filter(function(x){ return x.acc.active !== false && !x.s.isEnded; });
+  var activeStats = allStats.filter(function(x){ return x.acc.active !== false && !x.s.isEnded && !x.s.isNotStarted; });
+  var pastOrInactiveCount = Math.max(0, allStats.length - activeStats.length);
   var totalQuota = activeStats.reduce(function(s, x){ return s + x.s.effLimit; }, 0);
   var totalUsed = allStats.reduce(function(s, x){ return s + x.s.used; }, 0);
   var totalAvail = activeStats.reduce(function(s, x){ return s + x.s.avail; }, 0);
@@ -8191,53 +8365,65 @@ function renderBenefitsAllowancesTab(ws, allStats, periodClaims){
     + '<div class="ben-kpi-card"><div class="ben-kpi-top"><span class="ben-kpi-lbl">Pending Claims</span><div class="ben-kpi-ico a">' + miniIcon('benClaims') + '</div></div><p class="ben-kpi-val">' + fmt(pendAmt) + '</p><span class="ben-kpi-sub">' + (openClaims.length ? (openClaims.length + ' open claim' + (openClaims.length === 1 ? '' : 's')) : 'All settled') + '</span></div>'
     + '</div>';
 
-  var rowsHtml = allStats.length ? allStats.map(function(item){
+  var displayStats = (benefitsAllowancesView === 'all') ? allStats : activeStats;
+
+  var rowsHtml = displayStats.length ? displayStats.map(function(item){
     var acc = item.acc, s = item.s;
+    var rowS = (s.isEnded && s.cycleStats) ? s.cycleStats : s;
     var dates = (acc.startDate && acc.endDate)
       ? (formatBenefitsDateShort(acc.startDate) + ' to ' + formatBenefitsDateShort(acc.endDate))
       : (acc.startDate ? ('From ' + formatBenefitsDateShort(acc.startDate)) : (acc.endDate ? ('Until ' + formatBenefitsDateShort(acc.endDate)) : (acc.period === 'year' ? 'Annual' : 'Monthly')));
     var badge = '<span class="badge badge-ok" style="font-size:11px; padding:2px 8px;">Active</span>';
     var barCol = 'var(--teal)';
     var quotaWarnRule = (typeof getActiveWarningRulesByTrigger === 'function')
-      ? getActiveWarningRulesByTrigger('benefit_quota_pct').filter(function(r){ return s.pct >= (Number(r.threshold) || 80); }).sort(function(a,b){ return (Number(b.threshold)||0) - (Number(a.threshold)||0); })[0]
+      ? getActiveWarningRulesByTrigger('benefit_quota_pct').filter(function(r){ return rowS.pct >= (Number(r.threshold) || 80); }).sort(function(a,b){ return (Number(b.threshold)||0) - (Number(a.threshold)||0); })[0]
       : null;
     if(s.isEnded){ badge = '<span class="badge badge-off" style="font-size:11px; padding:2px 8px;">Cycle Ended</span>'; barCol = '#94A3B8'; }
+    else if(s.isNotStarted){ badge = '<span class="badge badge-off" style="font-size:11px; padding:2px 8px;">Scheduled</span>'; barCol = '#94A3B8'; }
     else if(acc.active === false){ badge = '<span class="badge badge-off" style="font-size:11px; padding:2px 8px;">Inactive</span>'; barCol = '#94A3B8'; }
-    else if(s.isFull){ badge = '<span class="badge badge-over" style="font-size:11px; padding:2px 8px;">Quota Full</span>'; barCol = 'var(--rose)'; }
+    else if(rowS.isFull){ badge = '<span class="badge badge-over" style="font-size:11px; padding:2px 8px;">Quota Full</span>'; barCol = 'var(--rose)'; }
     else if(quotaWarnRule){ badge = renderWarningBadgeSpan(quotaWarnRule, { allowanceId: acc.id }, 'font-size:11px; padding:2px 8px;'); barCol = quotaWarnRule.color === 'danger' ? 'var(--rose)' : (quotaWarnRule.color === 'primary' ? 'var(--primary)' : 'var(--amber)'); }
-    else if(s.pct >= 80){ badge = '<span class="badge badge-warn" style="font-size:11px; padding:2px 8px;">Near Limit</span>'; barCol = 'var(--amber)'; }
-    var surplusWarnRule = (!s.isFull && acc.active !== false && typeof getActiveWarningRulesByTrigger === 'function')
-      ? getActiveWarningRulesByTrigger('benefit_surplus_available').find(function(r){ return s.avail >= Math.max(1, Number(r.threshold) || 1); })
+    else if(rowS.pct >= 80){ badge = '<span class="badge badge-warn" style="font-size:11px; padding:2px 8px;">Near Limit</span>'; barCol = 'var(--amber)'; }
+    var surplusWarnRule = (!rowS.isFull && acc.active !== false && typeof getActiveWarningRulesByTrigger === 'function')
+      ? getActiveWarningRulesByTrigger('benefit_surplus_available').find(function(r){ return rowS.avail >= Math.max(1, Number(r.threshold) || 1); })
       : null;
     var surplusWarnHtml = (surplusWarnRule && s.isEnded) ? (' ' + renderWarningBadgeSpan(surplusWarnRule, { allowanceId: acc.id }, 'font-size:11px; padding:2px 8px;')) : '';
 
-    var lastTr = s.allOutTransfers.length ? s.allOutTransfers[s.allOutTransfers.length - 1] : null;
+    var lastTr = rowS.allOutTransfers.length ? rowS.allOutTransfers[rowS.allOutTransfers.length - 1] : null;
     var noteHtml = '';
     if(lastTr){
       noteHtml = '<div class="ben-note">Transferred <strong>' + fmt(lastTr.amount) + '</strong> to <strong>' + escapeHtml(lastTr.destLabel) + '</strong> <button type="button" class="ben-link-btn" onclick="reverseAllowanceTransfer(\'' + escapeHtml(lastTr.id) + '\',' + (lastTr.isBenefitTransfer ? 'true' : 'false') + ')">Reverse</button></div>';
-    } else if(s.inBenAmt > 0){
-      noteHtml = '<div class="ben-note">Includes <strong>+' + fmt(s.inBenAmt) + '</strong> transferred from another benefit</div>';
-    } else if(s.isFull && !s.isEnded && acc.active !== false){
+    } else if(rowS.inBenAmt > 0){
+      noteHtml = '<div class="ben-note">Includes <strong>+' + fmt(rowS.inBenAmt) + '</strong> transferred from another benefit</div>';
+    } else if(rowS.isFull && !s.isEnded && acc.active !== false){
       noteHtml = '<div class="ben-note">Quota exhausted. Locked in Transactions until next cycle.</div>';
     } else if(s.isEnded){
       noteHtml = '<div class="ben-note">Hidden from Transactions after ' + escapeHtml(formatBenefitsDateShort(acc.endDate)) + '</div>';
+    } else if(s.isNotStarted){
+      noteHtml = '<div class="ben-note">Starts on ' + escapeHtml(formatBenefitsDateShort(acc.startDate)) + '</div>';
     }
 
-    return '<div class="ben-row ' + (s.isEnded ? 'ended' : '') + '">'
+    var canTransfer = rowS.avail > 0 && !s.isNotStarted;
+
+    return '<div class="ben-row ' + ((s.isEnded || s.isNotStarted) ? 'ended' : '') + '">'
       + '<div><div class="ben-id-top"><span class="ben-name">' + escapeHtml(acc.name) + '</span>' + badge + surplusWarnHtml + '</div>'
       + '<div class="ben-dates">' + (acc.period === 'year' ? 'Annual' : 'Monthly') + ' &middot; ' + escapeHtml(dates) + '</div></div>'
       + '<div class="ben-mid">'
-      + '  <div class="ben-mid-top"><span class="ben-nums">' + fmt(s.used) + ' <span>/ ' + fmt(s.effLimit) + '</span></span><span class="ben-avail" style="color:' + barCol + ';">' + (s.isFull ? (fmt(0) + ' left') : (fmt(s.avail) + ' left')) + '</span></div>'
-      + '  <div class="ben-bar-track"><div class="ben-bar-fill" style="width:' + s.pct + '%; background:' + barCol + ';"></div></div>'
+      + '  <div class="ben-mid-top"><span class="ben-nums">' + fmt(rowS.used) + ' <span>/ ' + fmt(rowS.effLimit) + '</span></span><span class="ben-avail" style="color:' + barCol + ';">' + (rowS.isFull ? (fmt(0) + ' left') : (fmt(rowS.avail) + ' left')) + '</span></div>'
+      + '  <div class="ben-bar-track"><div class="ben-bar-fill" style="width:' + rowS.pct + '%; background:' + barCol + ';"></div></div>'
       + noteHtml
       + '</div>'
       + '<div class="ben-ops">'
-      + '  <button type="button" class="btn-ghost" style="height:30px; padding:0 11px; font-size:12px;' + (s.avail <= 0 ? ' opacity:0.4; cursor:not-allowed;' : '') + '" ' + (s.avail <= 0 ? 'disabled' : '') + ' onclick="openTransferAllowanceModal(\'' + escapeHtml(acc.id) + '\')">Transfer</button>'
+      + '  <button type="button" class="btn-ghost" style="height:30px; padding:0 11px; font-size:12px;' + (!canTransfer ? ' opacity:0.4; cursor:not-allowed;' : '') + '" ' + (!canTransfer ? 'disabled' : '') + ' onclick="openTransferAllowanceModal(\'' + escapeHtml(acc.id) + '\')">Transfer</button>'
       + '  <button type="button" class="icon-btn icon-btn-edit" title="Edit Benefit" onclick="openEditAllowanceModal(\'' + escapeHtml(acc.id) + '\')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>'
       + '  <button type="button" class="icon-btn icon-btn-delete" title="Delete Benefit" onclick="deleteAllowanceAccount(\'' + escapeHtml(acc.id) + '\')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>'
       + '</div>'
       + '</div>';
-  }).join('') : '<div style="padding:36px 20px; text-align:center; color:var(--muted);">No benefits configured yet.</div>';
+  }).join('') : (
+    allStats.length > 0 && benefitsAllowancesView === 'active'
+      ? '<div style="padding:32px 20px; text-align:center; color:var(--muted); font-size:13px;">No active allowances in this period. <button type="button" class="ben-link-btn" style="margin-left:4px; color:var(--primary);" onclick="benefitsAllowancesView=\'all\'; renderBenefitsPage()">View All Quotas (' + allStats.length + ')</button></div>'
+      : '<div style="padding:36px 20px; text-align:center; color:var(--muted);">No benefits configured yet.</div>'
+  );
 
   var benTxsAll = (DB.transactions || []).filter(function(t){
     if(t.type !== 'expense' || !t.companyCovered) return false;
@@ -8352,8 +8538,15 @@ function renderBenefitsAllowancesTab(ws, allStats, periodClaims){
         : '');
   }
 
+  var allQuotasLbl = pastOrInactiveCount > 0 ? ('All Quotas (' + allStats.length + ')') : 'All Quotas';
   ws.innerHTML = kpiHtml
-    + '<div class="ben-panel"><div class="ben-panel-head"><span class="ben-panel-title">Active Allowances</span></div><div>' + rowsHtml + '</div></div>'
+    + '<div class="ben-panel"><div class="ben-panel-head">'
+    + '<span class="ben-panel-title">Active Allowances</span>'
+    + '<div class="ben-pill-group">'
+    + '  <button type="button" id="ben-allowances-view-active" class="ben-pill-btn ' + (benefitsAllowancesView === 'active' ? 'active' : '') + '" onclick="benefitsAllowancesView=\'active\'; renderBenefitsPage()">Active</button>'
+    + '  <button type="button" id="ben-allowances-view-all" class="ben-pill-btn ' + (benefitsAllowancesView === 'all' ? 'active' : '') + '" onclick="benefitsAllowancesView=\'all\'; renderBenefitsPage()">' + allQuotasLbl + '</button>'
+    + '</div>'
+    + '</div><div>' + rowsHtml + '</div></div>'
     + '<div class="ben-panel"><div class="ben-panel-head">'
     + '<div class="ben-exp-head-left">'
     + '  <span class="ben-panel-title">Benefit Expenses</span>'
@@ -8500,7 +8693,7 @@ function renderBenefitsInsightsTab(ws, allStats){
 
     var monthTrBen = getBenefitTransfers().filter(function(tr){
       if(benefitsSpendFilter !== 'ALL' && tr.fromAllowanceId !== benefitsSpendFilter) return false;
-      var pd = parseTxDate(tr.date);
+      var pd = parseTxDate(tr.fromCycleDate || tr.date);
       return pd.year === trendYear && pd.month === mNum;
     }).reduce(function(s, tr){ return s + (parseFloat(tr.amount) || 0); }, 0);
 
@@ -8519,7 +8712,7 @@ function renderBenefitsInsightsTab(ws, allStats){
         return pd.year === trendYear && pd.month === mNum;
       }) || getBenefitTransfers().some(function(tr){
         if(tr.fromAllowanceId !== a.id) return false;
-        var pd = parseTxDate(tr.date);
+        var pd = parseTxDate(tr.fromCycleDate || tr.date);
         return pd.year === trendYear && pd.month === mNum;
       });
       var accTrIn = getBenefitTransfers().filter(function(tr){
@@ -8561,7 +8754,7 @@ function renderBenefitsInsightsTab(ws, allStats){
       }).reduce(function(s, t){ return s + (parseFloat(t.amount) || 0); }, 0);
       var trBen = getBenefitTransfers().filter(function(tr){
         if(tr.fromAllowanceId !== a.id) return false;
-        var pd = parseTxDate(tr.date);
+        var pd = parseTxDate(tr.fromCycleDate || tr.date);
         return pd.year === hm.year && pd.month === hm.month;
       }).reduce(function(s, tr){ return s + (parseFloat(tr.amount) || 0); }, 0);
       var trIn = getBenefitTransfers().filter(function(tr){
@@ -9080,19 +9273,26 @@ function populateTransferTargetBenefits(sourceId, refDateStr){
   }).join('');
 }
 
+function getAllowanceSourceCycleDate(acc, transferDate){
+  var ds = transferDate || ymd(new Date());
+  if(acc && acc.endDate && ds > acc.endDate) return acc.endDate;
+  return ds;
+}
+
 function onTransferAllowanceDateChange(){
   var id = document.getElementById('transfer-allowance-id')?.value;
   var acc = getAllowanceAccounts().find(function(a){ return a.id === id; });
   var dateVal = document.getElementById('transfer-allowance-date')?.value || ymd(new Date());
+  var sourceRefDate = getAllowanceSourceCycleDate(acc, dateVal);
   if(acc){
-    var avail = computeAllowanceAvailable(acc, dateVal);
+    var avail = computeAllowanceAvailable(acc, sourceRefDate);
     var availEl = document.getElementById('transfer-allowance-available');
     if(availEl) availEl.textContent = fmt(avail);
     var amtInp = document.getElementById('transfer-allowance-amount');
     if(amtInp) amtInp.max = avail;
   }
   var pd = parseTxDate(dateVal);
-  populateTransferTargetMonths(dateVal);
+  populateTransferTargetMonths(sourceRefDate);
   populateTransferSavingsGoals(pd.month, pd.year);
   populateTransferTargetBenefits(id, dateVal);
 }
@@ -9117,7 +9317,8 @@ function openTransferAllowanceModal(id){
   var acc = getAllowanceAccounts().find(function(a){ return a.id === id; });
   if(!acc) return;
   var todayVal = ymd(new Date());
-  var avail = computeAllowanceAvailable(acc, todayVal);
+  var sourceRefDate = getAllowanceSourceCycleDate(acc, todayVal);
+  var avail = computeAllowanceAvailable(acc, sourceRefDate);
   if(avail <= 0){
     showToast('No remaining quota available to transfer for ' + acc.name, 'warning');
     return;
@@ -9137,7 +9338,7 @@ function openTransferAllowanceModal(id){
   }
 
   var pd = parseTxDate(todayVal);
-  populateTransferTargetMonths(todayVal);
+  populateTransferTargetMonths(sourceRefDate);
   populateTransferSavingsGoals(pd.month, pd.year);
   populateTransferTargetBenefits(id, todayVal);
   toggleTransferAllowanceDest('income');
@@ -9195,8 +9396,9 @@ function handleConfirmTransferAllowance(e){
   var acc = getAllowanceAccounts().find(function(a){ return a.id === id; });
   if(!acc) return;
   var transferDate = document.getElementById('transfer-allowance-date').value || ymd(new Date());
+  var sourceCycleDate = getAllowanceSourceCycleDate(acc, transferDate);
   var amount = parseFloat(document.getElementById('transfer-allowance-amount').value);
-  var avail = computeAllowanceAvailable(acc, transferDate);
+  var avail = computeAllowanceAvailable(acc, sourceCycleDate);
   if(isNaN(amount) || amount <= 0){ showToast('Please enter a valid transfer amount', 'error'); return; }
   if(amount > avail){ showToast('Amount exceeds available quota of ' + fmt(avail), 'error'); return; }
 
@@ -9209,7 +9411,7 @@ function handleConfirmTransferAllowance(e){
     DB.transactions.unshift({
       id: uid(),
       date: txDate,
-      allowanceCycleDate: transferDate,
+      allowanceCycleDate: sourceCycleDate,
       type: 'income',
       category: 'Company Benefits',
       subCategory: 'Allowance Payout',
@@ -9233,7 +9435,7 @@ function handleConfirmTransferAllowance(e){
     DB.transactions.unshift({
       id: uid(),
       date: transferDate,
-      allowanceCycleDate: transferDate,
+      allowanceCycleDate: sourceCycleDate,
       type: 'savings',
       category: goalName,
       goalId: goal ? goal.id : undefined,
@@ -9256,6 +9458,7 @@ function handleConfirmTransferAllowance(e){
       fromAllowanceId: acc.id,
       toAllowanceId: targetBen.id,
       date: transferDate,
+      fromCycleDate: sourceCycleDate,
       amount: amount,
       createdAt: new Date().toISOString()
     });
@@ -24392,6 +24595,9 @@ function filterNotifications(filter){
 
 function isNotificationRead(id){
   if (!DB.readNotifications || !Array.isArray(DB.readNotifications)) DB.readNotifications = [];
+  if (id && (/^notif-(rollover|benefit-rollover|benefit-surplus)-/.test(id))) {
+    return DB.readNotifications.includes(id);
+  }
   const baseId = id.replace(/-[0-9]{4}-[0-9]{1,2}$/, '');
   return DB.readNotifications.includes(id) || DB.readNotifications.includes(baseId);
 }
@@ -24417,8 +24623,46 @@ function toggleNotificationRead(id){
     showToast('Marked alert as unread');
   } else {
     markNotificationRead(id);
-    showToast('Marked alert as read', 'success');
+    showToast(notificationFilter === 'unread' ? 'Marked as read — still viewable under All' : 'Marked alert as read', 'success');
   }
+}
+
+function getPendingCarryForwardInfo(targetMonth, targetYear){
+  const now = new Date();
+  const m = targetMonth || (now.getMonth() + 1);
+  const y = targetYear || now.getFullYear();
+  const cfg = DB.notificationSettings || {};
+  const rolloverMode = cfg.rolloverMode ?? 'prompt';
+  if(rolloverMode === 'off') return null;
+
+  let prevM = m - 1;
+  let prevY = y;
+  if(prevM < 1){ prevM = 12; prevY--; }
+  const prevMonthKey = prevY + '-' + String(prevM).padStart(2, '0');
+
+  if(!Array.isArray(DB.savingsRolloverHistory)) DB.savingsRolloverHistory = [];
+  if(!Array.isArray(DB.dismissedCarryForwards)) DB.dismissedCarryForwards = [];
+  if(DB.savingsRolloverHistory.includes(prevMonthKey)) return null;
+  if(DB.dismissedCarryForwards.includes(prevMonthKey)) return null;
+
+  const alreadyCarried = (DB.carryForwards || []).some(cf =>
+    cf && cf.fromMonth === prevM && cf.fromYear === prevY &&
+    (DB.transactions || []).some(t => t.id === cf.txId)
+  );
+  if(alreadyCarried) return null;
+
+  const prevTotals = monthTotals(DB.transactions || [], prevM, prevY);
+  const unallocated = Math.round(((prevTotals.income || 0) - (prevTotals.expense || 0) - (prevTotals.savings || 0)) * 100) / 100;
+  if(unallocated <= 0) return null;
+
+  return {
+    amount: unallocated,
+    fromMonth: prevM,
+    fromYear: prevY,
+    toMonth: m,
+    toYear: y,
+    monthKey: prevMonthKey
+  };
 }
 
 function formatNotifDate(dateStr){
@@ -24579,6 +24823,34 @@ function getSystemNotifications(targetMonth, targetYear){
               actionLabel: 'Transfer Quota',
               actionFn: "goToApp('benefits'); openTransferAllowanceModal('" + acc.id + "'); closeNotificationDrawer();"
             });
+          }
+        }
+
+        // Previous-month ended allowance with unspent leftover quota (notifies on new month rollover, e.g. Dec 1 for Nov 30 ended cycle)
+        if(acc.endDate){
+          let prevBenM = m - 1, prevBenY = y;
+          if(prevBenM < 1){ prevBenM = 12; prevBenY--; }
+          const prevBenPrefix = `${prevBenY}-${String(prevBenM).padStart(2, '0')}`;
+          if(acc.endDate.startsWith(prevBenPrefix)){
+            const prevCycleAvail = computeAllowanceAvailable(acc, acc.endDate);
+            if(prevCycleAvail >= minSurplus){
+              const rollId = `notif-benefit-rollover-${acc.id}-${y}-${m}`;
+              if(!dismissed.has(rollId)){
+                list.push({
+                  id: rollId,
+                  type: 'reminder',
+                  priority: surplusRule.color || 'teal',
+                  title: 'Unspent Benefit Quota: ' + acc.name,
+                  desc: acc.name + ' ended ' + formatBenefitsDateShort(acc.endDate) + ' with ' + fmt(prevCycleAvail) + ' left. Transfer it to ' + MONTH_NAMES[m - 1] + ' income, a savings goal, or another active benefit.',
+                  date: monthStartStr,
+                  month: m,
+                  year: y,
+                  read: isNotificationRead(rollId),
+                  actionLabel: 'Transfer Quota',
+                  actionFn: "goToApp('benefits'); benefitsAllowancesView='all'; renderBenefitsPage(); openTransferAllowanceModal('" + acc.id + "'); closeNotificationDrawer();"
+                });
+              }
+            }
           }
         }
       }
@@ -24800,38 +25072,23 @@ function getSystemNotifications(targetMonth, targetYear){
   });
 
   // 4. Monthly Savings Carry-Forward Prompt (Always Ask Me)
-  const rolloverMode = cfg.rolloverMode ?? 'prompt';
-  if(rolloverMode !== 'off'){
-    let prevM = m - 1;
-    let prevY = y;
-    if(prevM < 1){ prevM = 12; prevY--; }
-    const prevMonthKey = prevY + '-' + String(prevM).padStart(2, '0');
-
-    if(!DB.savingsRolloverHistory) DB.savingsRolloverHistory = [];
-    if(!DB.savingsRolloverHistory.includes(prevMonthKey)){
-      const prevTotals = monthTotals(DB.transactions, prevM, prevY);
-      const prevIncome = prevTotals.income || 0;
-      const prevExpense = prevTotals.expense || 0;
-      const prevSavings = prevTotals.savings || 0;
-      const unallocated = prevIncome - prevExpense - prevSavings;
-      if(unallocated > 0){
-        const id = 'notif-rollover-' + prevMonthKey;
-        if(!dismissed.has(id)){
-          list.push({
-            id: id,
-            type: 'reminder',
-            priority: 'teal',
-            title: 'Unallocated Surplus from ' + MONTH_NAMES[prevM - 1],
-            desc: "You have " + fmt(unallocated) + " remaining from " + MONTH_NAMES[prevM - 1] + ". Carry it forward to this month's income or allocate to a savings goal!",
-            date: `${y}-${String(m).padStart(2, '0')}-01`,
-            month: m,
-            year: y,
-            read: isNotificationRead(id),
-            actionLabel: 'Carry Forward',
-            actionFn: "openCarryForwardModal(" + unallocated + ", " + prevM + ", " + prevY + "); closeNotificationDrawer();"
-          });
-        }
-      }
+  const pendingCf = getPendingCarryForwardInfo(m, y);
+  if(pendingCf){
+    const id = 'notif-rollover-' + pendingCf.monthKey;
+    if(!dismissed.has(id)){
+      list.push({
+        id: id,
+        type: 'reminder',
+        priority: 'teal',
+        title: 'Unallocated Surplus from ' + MONTH_NAMES[pendingCf.fromMonth - 1],
+        desc: "You have " + fmt(pendingCf.amount) + " remaining from " + MONTH_NAMES[pendingCf.fromMonth - 1] + ". Carry it forward to this month's income or allocate to a savings goal!",
+        date: `${y}-${String(m).padStart(2, '0')}-01`,
+        month: m,
+        year: y,
+        read: isNotificationRead(id),
+        actionLabel: 'Carry Forward',
+        actionFn: "openCarryForwardModal(" + pendingCf.amount + ", " + pendingCf.fromMonth + ", " + pendingCf.fromYear + "); closeNotificationDrawer();"
+      });
     }
   }
 
@@ -24881,6 +25138,18 @@ function renderNotifications(){
     badge.textContent = totalUnreadNow;
     badge.classList.toggle('hidden', totalUnreadNow === 0);
   });
+
+  if(typeof renderTopbarCarryForwardPill === 'function'){
+    renderTopbarCarryForwardPill();
+  }
+
+  const clearAllBtn = document.getElementById('notif-clear-all-btn');
+  if(clearAllBtn){
+    const hasItems = monthNotifs.length > 0;
+    clearAllBtn.disabled = !hasItems;
+    clearAllBtn.style.opacity = hasItems ? '1' : '0.4';
+    clearAllBtn.style.cursor = hasItems ? 'pointer' : 'not-allowed';
+  }
 
   if(!container) return;
 
@@ -24948,11 +25217,23 @@ function renderNotifications(){
   `).join('');
 }
 
+function restoreDismissedNotification(id){
+  if(!Array.isArray(DB.dismissedNotifications)) return;
+  DB.dismissedNotifications = DB.dismissedNotifications.filter(x => x !== id);
+  saveDB(true);
+  renderNotifications();
+  showToast('Notification restored', 'success');
+}
+
 function dismissNotification(id){
   if(!DB.dismissedNotifications) DB.dismissedNotifications = [];
   if(!DB.dismissedNotifications.includes(id)) DB.dismissedNotifications.push(id);
   saveDB(true);
   renderNotifications();
+  showToast('Notification dismissed', 'info', {
+    label: 'Undo',
+    onClick: function(){ restoreDismissedNotification(id); }
+  });
 }
 
 function markAllNotificationsRead(){
@@ -24964,7 +25245,34 @@ function markAllNotificationsRead(){
   });
   saveDB(true);
   renderNotifications();
-  showToast('Marked all alerts as read for ' + MONTH_NAMES[notifSelMonth - 1] + ' ' + notifSelYear, 'success');
+  showToast('Marked all alerts as read for ' + MONTH_NAMES[notifSelMonth - 1] + ' ' + notifSelYear + ' (still viewable under All)', 'success');
+}
+
+function openClearAllNotificationsModal(){
+  initNotificationMonth();
+  const monthNotifs = getSystemNotifications(notifSelMonth, notifSelYear);
+  if(!monthNotifs.length){
+    showToast('No notifications to clear for ' + MONTH_NAMES[notifSelMonth - 1] + ' ' + notifSelYear, 'info');
+    return;
+  }
+  const msgEl = document.getElementById('clear-notifs-confirm-msg');
+  if(msgEl){
+    const cnt = monthNotifs.length;
+    msgEl.innerHTML = 'This will permanently clear all <strong>' + cnt + '</strong> notification' + (cnt === 1 ? '' : 's')
+      + ' for <strong>' + escapeHtml(MONTH_NAMES[notifSelMonth - 1] + ' ' + notifSelYear) + '</strong> and they will be gone forever.';
+  }
+  const backdrop = document.getElementById('clear-notifs-confirm-modal-backdrop');
+  if(backdrop) backdrop.classList.remove('hidden');
+}
+
+function closeClearAllNotificationsModal(){
+  const backdrop = document.getElementById('clear-notifs-confirm-modal-backdrop');
+  if(backdrop) backdrop.classList.add('hidden');
+}
+
+function confirmClearAllNotifications(){
+  closeClearAllNotificationsModal();
+  clearAllNotifications();
 }
 
 function clearAllNotifications(){
@@ -25020,8 +25328,157 @@ function openTxModalWithGoal(goalName, defaultAmt){
 
 function renderAllForCurrentPage(){
   if(typeof renderNotifications === "function") renderNotifications();
+  if(typeof renderTopbarCarryForwardPill === "function") renderTopbarCarryForwardPill();
   renderPage(currentPage);
 }
+
+/* ============================================================
+   TOPBAR GLOWING CARRY-FORWARD PILL & POPOVER
+   ============================================================ */
+let _topbarCfInfo = null;
+
+function renderTopbarCarryForwardPill(){
+  const info = (typeof getPendingCarryForwardInfo === 'function') ? getPendingCarryForwardInfo() : null;
+  _topbarCfInfo = info;
+
+  document.querySelectorAll('.topbar-bell-btn').forEach(btn => {
+    let wrap = btn.previousElementSibling;
+    if(!wrap || !wrap.classList || !wrap.classList.contains('topbar-cf-wrap')){
+      wrap = document.createElement('div');
+      wrap.className = 'topbar-cf-wrap hidden';
+      btn.parentNode.insertBefore(wrap, btn);
+    }
+    if(info){
+      const fromLabel = SHORT_MONTH_NAMES[info.fromMonth - 1] + ' ' + info.fromYear;
+      wrap.classList.remove('hidden');
+      wrap.innerHTML = '<button type="button" class="topbar-cf-btn" onclick="toggleTopbarCarryForwardPopover(event, this)" title="' + escapeHtml(fromLabel + ' unallocated surplus: ' + fmt(info.amount)) + '" aria-haspopup="dialog">'
+        + '<span class="topbar-cf-dot"></span>'
+        + '<span>Carry Forward</span>'
+        + '</button>';
+    } else {
+      wrap.classList.add('hidden');
+      wrap.innerHTML = '';
+    }
+  });
+
+  if(!info){
+    closeTopbarCarryForwardPopover();
+  }
+}
+
+function toggleTopbarCarryForwardPopover(e, anchorBtn){
+  if(e) e.stopPropagation();
+  const pop = document.getElementById('topbar-cf-popover');
+  if(!pop) return;
+  const isHidden = pop.classList.contains('hidden');
+  if(!isHidden){
+    closeTopbarCarryForwardPopover();
+    return;
+  }
+  const info = (typeof getPendingCarryForwardInfo === 'function') ? getPendingCarryForwardInfo() : null;
+  _topbarCfInfo = info;
+  if(!info){
+    renderTopbarCarryForwardPill();
+    return;
+  }
+
+  const fromName = MONTH_NAMES[info.fromMonth - 1] + ' ' + info.fromYear;
+  const toName = MONTH_NAMES[info.toMonth - 1] + ' ' + info.toYear;
+  const monthEl = document.getElementById('topbar-cf-pop-month');
+  const amtEl = document.getElementById('topbar-cf-pop-amount');
+  const descEl = document.getElementById('topbar-cf-pop-desc');
+  const confirmTxt = document.getElementById('topbar-cf-confirm-text');
+  if(monthEl) monthEl.textContent = fromName + ' Surplus';
+  if(amtEl) amtEl.textContent = fmt(info.amount);
+  if(descEl) descEl.textContent = 'Unallocated balance from ' + fromName + '. Carry it forward to ' + toName + ' income or a savings goal, or dismiss for this cycle.';
+  if(confirmTxt) confirmTxt.textContent = 'Dismiss ' + fromName + ' carry-forward prompt? You can still carry forward manually from Savings anytime.';
+
+  hideTopbarCarryForwardDismissConfirm();
+  pop.classList.remove('hidden');
+
+  if(anchorBtn && typeof anchorBtn.getBoundingClientRect === 'function'){
+    const rect = anchorBtn.getBoundingClientRect();
+    const popW = pop.offsetWidth || 316;
+    const left = Math.max(12, Math.min(window.innerWidth - popW - 12, rect.right - popW));
+    const top = Math.min(window.innerHeight - (pop.offsetHeight || 200) - 12, rect.bottom + 8);
+    pop.style.left = left + 'px';
+    pop.style.top = Math.max(12, top) + 'px';
+  }
+}
+
+function closeTopbarCarryForwardPopover(){
+  const pop = document.getElementById('topbar-cf-popover');
+  if(pop) pop.classList.add('hidden');
+  hideTopbarCarryForwardDismissConfirm();
+}
+
+function showTopbarCarryForwardDismissConfirm(){
+  const mainRow = document.getElementById('topbar-cf-actions-main');
+  const confRow = document.getElementById('topbar-cf-actions-confirm');
+  if(mainRow) mainRow.classList.add('hidden');
+  if(confRow) confRow.classList.remove('hidden');
+}
+
+function hideTopbarCarryForwardDismissConfirm(){
+  const mainRow = document.getElementById('topbar-cf-actions-main');
+  const confRow = document.getElementById('topbar-cf-actions-confirm');
+  if(mainRow) mainRow.classList.remove('hidden');
+  if(confRow) confRow.classList.add('hidden');
+}
+
+function launchTopbarCarryForward(){
+  const info = _topbarCfInfo || (typeof getPendingCarryForwardInfo === 'function' ? getPendingCarryForwardInfo() : null);
+  closeTopbarCarryForwardPopover();
+  if(!info){
+    showToast('No carry-forward balance available', 'info');
+    return;
+  }
+  openCarryForwardModal(info.amount, info.fromMonth, info.fromYear);
+}
+
+function restoreDismissedCarryForward(monthKey){
+  if(!Array.isArray(DB.dismissedCarryForwards)) return;
+  DB.dismissedCarryForwards = DB.dismissedCarryForwards.filter(k => k !== monthKey);
+  saveDB(true);
+  renderNotifications();
+  renderTopbarCarryForwardPill();
+  showToast('Carry-forward prompt restored', 'success');
+}
+
+function confirmDismissCarryForward(){
+  const info = _topbarCfInfo || (typeof getPendingCarryForwardInfo === 'function' ? getPendingCarryForwardInfo() : null);
+  closeTopbarCarryForwardPopover();
+  if(!info) return;
+  if(!Array.isArray(DB.dismissedCarryForwards)) DB.dismissedCarryForwards = [];
+  if(!DB.dismissedCarryForwards.includes(info.monthKey)){
+    DB.dismissedCarryForwards.push(info.monthKey);
+  }
+  const dismissedKey = info.monthKey;
+  const fromLabel = SHORT_MONTH_NAMES[info.fromMonth - 1] + ' ' + info.fromYear;
+  saveDB(true);
+  renderNotifications();
+  renderTopbarCarryForwardPill();
+  showToast('Dismissed carry-forward for ' + fromLabel, 'info', {
+    label: 'Undo',
+    onClick: function(){ restoreDismissedCarryForward(dismissedKey); }
+  });
+}
+
+document.addEventListener('click', function(e){
+  const pop = document.getElementById('topbar-cf-popover');
+  if(pop && !pop.classList.contains('hidden')){
+    if(!pop.contains(e.target) && !e.target.closest('.topbar-cf-btn')){
+      closeTopbarCarryForwardPopover();
+    }
+  }
+});
+
+document.addEventListener('keydown', function(e){
+  if(e.key === 'Escape'){
+    closeTopbarCarryForwardPopover();
+    closeClearAllNotificationsModal();
+  }
+});
 /* ============================================================
    CARRY-FORWARD BALANCE & GOAL-TO-INCOME ROLLOVER WORKFLOW
    ============================================================ */
