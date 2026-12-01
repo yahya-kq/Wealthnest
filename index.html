@@ -2662,23 +2662,152 @@ table.inv-tbl .num { text-align:right; font-family:var(--font-mono); font-varian
   text-align:right;
   padding:0;
 }
-.tx-postpaid-inline-bar {
-  margin-bottom:8px;
-  padding:7px 11px;
-  border-radius:9px;
-  background:rgba(37, 99, 235, 0.06);
-  border:1px solid rgba(37, 99, 235, 0.22);
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:10px;
-}
 .tx-amount-auto {
   background:var(--surface-2) !important;
   color:var(--ink) !important;
   font-weight:700;
   cursor:default;
 }
+
+/* Copy Budget Modal */
+.cb-period-bar {
+  display:grid;
+  grid-template-columns:1fr auto 1fr;
+  align-items:end;
+  gap:10px;
+  background:var(--surface-2);
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:12px 14px;
+  margin-bottom:14px;
+}
+.cb-period-arrow {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:28px;
+  height:32px;
+  color:var(--muted);
+}
+.cb-group {
+  border-bottom:1px solid var(--line-soft);
+  padding:8px 0;
+}
+.cb-group:last-child { border-bottom:none; }
+.cb-cat-row {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+}
+.cb-sub-list {
+  margin:6px 0 2px 24px;
+  padding-left:10px;
+  border-left:2px solid var(--line-soft);
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+.cb-sub-row {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+.cb-amt-box {
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:7px;
+  padding:2px 8px;
+  height:30px;
+}
+.cb-amt-box:focus-within {
+  border-color:var(--primary);
+  box-shadow:0 0 0 2px rgba(124, 58, 237, 0.12);
+}
+.cb-amt-box input {
+  width:88px;
+  border:none;
+  outline:none;
+  background:transparent;
+  font-size:12.5px;
+  font-weight:700;
+  color:var(--ink);
+  text-align:right;
+  padding:0;
+}
+.cb-remove-btn {
+  width:24px;
+  height:24px;
+  border-radius:6px;
+  border:none;
+  background:transparent;
+  color:var(--muted);
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex-shrink:0;
+}
+.cb-remove-btn:hover { background:rgba(225,29,72,0.08); color:var(--rose); }
+.cb-add-bar {
+  display:grid;
+  grid-template-columns:1.1fr 1.1fr 0.85fr auto;
+  gap:8px;
+  align-items:center;
+  padding:10px;
+  background:var(--surface-2);
+  border:1px dashed var(--line);
+  border-radius:10px;
+  margin-bottom:14px;
+}
+@media (max-width:600px){
+  .cb-period-bar { grid-template-columns:1fr; }
+  .cb-period-arrow { display:none; }
+  .cb-add-bar { grid-template-columns:1fr 1fr; }
+}
+
+/* Reusable In-App Confirm Modal & Tag Switch */
+#app-confirm-modal-backdrop { z-index:10030 !important; }
+.wn-switch {
+  position:relative;
+  display:inline-flex;
+  align-items:center;
+  width:34px;
+  height:19px;
+  flex-shrink:0;
+  cursor:pointer;
+}
+.wn-switch input {
+  opacity:0;
+  width:0;
+  height:0;
+  position:absolute;
+}
+.wn-switch-track {
+  position:absolute;
+  inset:0;
+  border-radius:999px;
+  background:#CBD5E1;
+  transition:background 0.16s ease;
+}
+.wn-switch-track::after {
+  content:'';
+  position:absolute;
+  top:2.5px;
+  left:2.5px;
+  width:14px;
+  height:14px;
+  border-radius:50%;
+  background:#FFFFFF;
+  box-shadow:0 1px 2px rgba(15,23,42,0.2);
+  transition:transform 0.16s ease;
+}
+.wn-switch input:checked + .wn-switch-track { background:var(--primary); }
+.wn-switch input:checked + .wn-switch-track::after { transform:translateX(15px); }
 
 #tx-inv-inputs-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px 10px; margin-bottom:8px; }
 #tx-inv-inputs-grid.mode-no-holdings-buy { grid-template-columns:1.35fr 1fr 0.78fr; }
@@ -3709,7 +3838,7 @@ table.inv-tbl .num { text-align:right; font-family:var(--font-mono); font-varian
       </div>
       <div style="margin-bottom:16px;">
         <label class="field-label" for="set-budget-amount">Monthly Limit <span style="color:var(--rose);">*</span></label>
-        <input type="number" min="1" step="any" id="set-budget-amount" placeholder="" class="field-input figure" required>
+        <input type="text" inputmode="decimal" id="set-budget-amount" placeholder="e.g. 15000 or 8000+7000" class="field-input figure" required onblur="evaluateTxAmountInput(this)" onkeydown="if(event.key==='Enter'){ evaluateTxAmountInput(this); }">
       </div>
       <div style="display:flex; justify-content:flex-end; gap:10px;">
         <button type="button" onclick="closeSetBudgetModal()" class="btn-ghost">Cancel</button>
@@ -3719,36 +3848,50 @@ table.inv-tbl .num { text-align:right; font-family:var(--font-mono); font-varian
   </div>
 </div>
 
-<!-- Copy Budget Modal Backdrop (Strictly 2 Words) -->
+<!-- Copy Budget Modal Backdrop -->
 <div id="copy-budget-modal-backdrop" class="modal-backdrop hidden" onclick="if(event.target===this) closeCopyBudgetModal()">
-  <div class="modal" style="max-width:520px;">
+  <div class="modal" style="max-width:590px;">
     <button class="modal-close" onclick="closeCopyBudgetModal()" aria-label="Close">✕</button>
     <h2 style="margin:0 0 12px; font-size:18px;">Copy Budget</h2>
-    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; background:var(--surface-2); border:1px solid var(--line); border-radius:10px; padding:12px; margin-bottom:14px;">
+
+    <div class="cb-period-bar">
       <div>
         <span class="text-xs muted" style="text-transform:uppercase; font-weight:600; letter-spacing:0.04em;">Copy From</span>
-        <div id="copy-budget-source-label" style="font-weight:700; font-size:14px; color:var(--ink); margin-top:2px;"></div>
+        <div style="display:flex; gap:6px; margin-top:4px;">
+          <select id="copy-budget-src-month" class="field-input" style="padding:4px 8px; font-size:13px; height:32px;" onchange="onCopyBudgetSourceChange()"></select>
+          <select id="copy-budget-src-year" class="field-input" style="padding:4px 8px; font-size:13px; height:32px; width:82px; flex-shrink:0;" onchange="onCopyBudgetSourceChange()"></select>
+        </div>
+      </div>
+      <div class="cb-period-arrow" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
       </div>
       <div>
         <span class="text-xs muted" style="text-transform:uppercase; font-weight:600; letter-spacing:0.04em;">Copy To</span>
-        <div style="display:flex; gap:6px; margin-top:2px;">
+        <div style="display:flex; gap:6px; margin-top:4px;">
           <select id="copy-budget-dest-month" class="field-input" style="padding:4px 8px; font-size:13px; height:32px;"></select>
-          <select id="copy-budget-dest-year" class="field-input" style="padding:4px 8px; font-size:13px; height:32px;"></select>
+          <select id="copy-budget-dest-year" class="field-input" style="padding:4px 8px; font-size:13px; height:32px; width:82px; flex-shrink:0;"></select>
         </div>
       </div>
     </div>
 
-    <div style="margin-bottom:10px; display:flex; justify-content:space-between; align-items:center;">
-      <span style="font-size:13px; font-weight:700; color:var(--ink);">Review Categories &amp; Limits:</span>
-      <span class="text-xs muted" id="copy-budget-count-label">0 categories</span>
+    <div style="margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+      <span style="font-size:13px; font-weight:700; color:var(--ink);">Customize Categories &amp; Subcategories</span>
+      <span class="text-xs muted" id="copy-budget-count-label">0 items · PKR 0</span>
     </div>
 
-    <div id="copy-budget-rows-container" style="max-height:260px; overflow-y:auto; border:1px solid var(--line); border-radius:8px; padding:8px 12px; margin-bottom:16px; background:var(--surface);">
+    <div id="copy-budget-rows-container" style="max-height:245px; overflow-y:auto; border:1px solid var(--line); border-radius:10px; padding:4px 12px; margin-bottom:10px; background:var(--surface);">
       <!-- populated dynamically -->
     </div>
 
-    <div style="display:flex; justify-content:space-between; align-items:center;">
-      <span class="text-xs muted" style="line-height:1.4;">Destination month takes effect on the 1st.<br>Past history is 100% untouched.</span>
+    <div class="cb-add-bar">
+      <select id="copy-budget-add-cat" class="field-input" style="padding:4px 8px; font-size:12.5px; height:32px;" onchange="onCopyBudgetAddCatChange()" aria-label="Add category"></select>
+      <select id="copy-budget-add-sub" class="field-input" style="padding:4px 8px; font-size:12.5px; height:32px;" aria-label="Add subcategory"></select>
+      <input type="text" inputmode="decimal" id="copy-budget-add-amt" class="field-input figure" style="padding:4px 8px; font-size:12.5px; height:32px;" placeholder="Limit (e.g. 5000)" onblur="evaluateTxAmountInput(this)" onkeydown="if(event.key==='Enter'){ event.preventDefault(); evaluateTxAmountInput(this); addCopyBudgetDraftItem(); }">
+      <button type="button" class="btn-ghost" style="height:32px; padding:0 10px; font-size:12px; font-weight:600; white-space:nowrap;" onclick="addCopyBudgetDraftItem()">+ Add</button>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+      <span class="text-xs muted" style="line-height:1.4;">Applies to destination month only.<br>Past history stays untouched.</span>
       <div style="display:flex; gap:10px;">
         <button type="button" onclick="closeCopyBudgetModal()" class="btn-ghost">Cancel</button>
         <button type="button" onclick="executeCopyBudget()" class="btn-primary">Apply Budget</button>
@@ -3978,17 +4121,6 @@ table.inv-tbl .num { text-align:right; font-family:var(--font-mono); font-varian
           <span class="tx-claim-curr" id="tx-claimable-curr">PKR</span>
           <input type="text" inputmode="decimal" id="tx-claimable-amount" class="figure" placeholder="0" aria-label="Claimable Amount" oninput="onTxClaimableManualInput()" onblur="evaluateTxAmountInput(this); onTxClaimableManualInput();">
         </div>
-      </div>
-
-      <!-- Conditional Postpaid Service Month Bar (Shown ONLY when a Postpaid Tag is selected or editing a postpaid bill) -->
-      <div id="tx-service-period-bar" class="tx-postpaid-inline-bar hidden">
-        <div style="min-width:0;">
-          <div id="tx-service-period-label" style="font-size:12px; font-weight:700; color:#1D4ED8; line-height:1.25;">Postpaid Service Month</div>
-          <div style="font-size:10.5px; color:var(--muted); font-weight:500; margin-top:1px;">Cash flow stays on payment date</div>
-        </div>
-        <select id="tx-service-period" class="field-input" style="width:142px; padding:4px 8px; height:30px; font-size:12px; flex-shrink:0;" aria-label="Service Month">
-          <option value="">Same Month</option>
-        </select>
       </div>
 
       <!-- Clean Multi-Benefit Allocation & Optional Personal Cost Panel -->
@@ -5391,7 +5523,7 @@ table.inv-tbl .num { text-align:right; font-family:var(--font-mono); font-varian
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
         <div>
           <label class="field-label" for="allowance-limit">Quota Limit <span style="color:var(--rose);">*</span></label>
-          <input type="number" min="1" step="any" id="allowance-limit" class="field-input figure" required>
+          <input type="text" inputmode="decimal" id="allowance-limit" placeholder="e.g. 9200 or 388+992" class="field-input figure" required onblur="evaluateTxAmountInput(this)" onkeydown="if(event.key==='Enter'){ evaluateTxAmountInput(this); }">
         </div>
         <div>
           <label class="field-label" for="allowance-period">Period</label>
@@ -5445,7 +5577,7 @@ table.inv-tbl .num { text-align:right; font-family:var(--font-mono); font-varian
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
         <div>
           <label class="field-label" for="transfer-allowance-amount">Amount <span style="color:var(--rose);">*</span></label>
-          <input type="number" min="1" step="any" id="transfer-allowance-amount" placeholder="0" class="field-input figure" required>
+          <input type="text" inputmode="decimal" id="transfer-allowance-amount" placeholder="0" class="field-input figure" required onblur="evaluateTxAmountInput(this)" onkeydown="if(event.key==='Enter'){ evaluateTxAmountInput(this); }">
         </div>
         <div>
           <label class="field-label" for="transfer-allowance-date">Date</label>
@@ -5712,12 +5844,11 @@ const DEFAULT_INCOME_CATEGORIES = [
   "Other Income"
 ];
 const DEFAULT_TAGS = [
-  { id: 'tag-opd', name: 'OPD', color: '#0D9488', isReimbursement: true, isPostpaid: false },
-  { id: 'tag-ipd', name: 'IPD', color: '#2563EB', isReimbursement: true, isPostpaid: false },
-  { id: 'tag-claim', name: 'Claim', color: '#D97706', isReimbursement: true, isPostpaid: false },
-  { id: 'tag-fuel', name: 'Fuel', color: '#7C3AED', isReimbursement: true, isPostpaid: false },
-  { id: 'tag-office', name: 'Office', color: '#4F46E5', isReimbursement: true, isPostpaid: false },
-  { id: 'tag-postpaid', name: 'Postpaid', color: '#2563EB', isReimbursement: false, isPostpaid: true }
+  { id: 'tag-opd', name: 'OPD', color: '#0D9488', isReimbursement: true, active: true },
+  { id: 'tag-ipd', name: 'IPD', color: '#2563EB', isReimbursement: true, active: true },
+  { id: 'tag-claim', name: 'Claim', color: '#D97706', isReimbursement: true, active: true },
+  { id: 'tag-fuel', name: 'Fuel', color: '#7C3AED', isReimbursement: true, active: true },
+  { id: 'tag-office', name: 'Office', color: '#4F46E5', isReimbursement: true, active: true }
 ];
 const DEFAULT_SAVINGS_CATEGORIES = ["Emergency Fund", "Vacation Fund", "General Savings", "Retirement Savings"];
 const DEFAULT_INVESTMENT_CATEGORIES = [
@@ -6416,12 +6547,7 @@ function ensureDemoBudgetData(){
   if (!Array.isArray(DB.tags) || !DB.tags.length) {
     DB.tags = JSON.parse(JSON.stringify(DEFAULT_TAGS));
   }
-  if (!DB._postpaidTagSeeded) {
-    if (!DB.tags.some(t => t && (t.isPostpaid || String(t.name || '').trim().toLowerCase() === 'postpaid'))) {
-      DB.tags.push({ id: 'tag-postpaid', name: 'Postpaid', color: '#2563EB', isReimbursement: false, isPostpaid: true });
-    }
-    DB._postpaidTagSeeded = true;
-  }
+  DB.tags.forEach(t => { if (t && typeof t === 'object' && t.active === undefined) t.active = true; });
 
   DB.categories = mergeDefaultCategories(DB.categories || {});
   DB.budgets = DB.budgets || [];
@@ -6492,12 +6618,7 @@ function sanitizeLoadedDB(parsed){
   parsed.plannedSavingsGoals = Array.isArray(parsed.plannedSavingsGoals) ? parsed.plannedSavingsGoals : [];
   parsed.warningRules = ensureWarningRules(parsed.warningRules);
   parsed.tags = Array.isArray(parsed.tags) && parsed.tags.length ? parsed.tags : JSON.parse(JSON.stringify(DEFAULT_TAGS));
-  if(!parsed._postpaidTagSeeded){
-    if(!parsed.tags.some(t => t && (t.isPostpaid || String(t.name || '').trim().toLowerCase() === 'postpaid'))){
-      parsed.tags.push({ id: 'tag-postpaid', name: 'Postpaid', color: '#2563EB', isReimbursement: false, isPostpaid: true });
-    }
-    parsed._postpaidTagSeeded = true;
-  }
+  parsed.tags.forEach(t => { if (t && typeof t === 'object' && t.active === undefined) t.active = true; });
   if(parsed.categories && Array.isArray(parsed.categories.savings)){
     parsed.categories.savings = parsed.categories.savings.filter(c => c !== 'Monthly Savings' && c !== 'Monthly Savings Allocation (General)' && c !== 'Monthly Savings Pool');
   }
@@ -7995,20 +8116,11 @@ function initBenefitsFilters(){
 }
 
 function getBenefitsAvailableYears(){
-  var ys = new Set([String(new Date().getFullYear())]);
-  (DB.transactions || []).forEach(function(t){
-    var pd = parseTxDate(t.date);
-    if(pd.year) ys.add(String(pd.year));
-  });
-  getBenefitTransfers().forEach(function(tr){
-    var pd = parseTxDate(tr.date);
-    if(pd.year) ys.add(String(pd.year));
-  });
-  getAllowanceAccounts().forEach(function(a){
-    if(a.startDate){ var p = parseTxDate(a.startDate); if(p.year) ys.add(String(p.year)); }
-    if(a.endDate){ var p2 = parseTxDate(a.endDate); if(p2.year) ys.add(String(p2.year)); }
-  });
-  return Array.from(ys).sort();
+  if(typeof getActiveAppYears === 'function'){
+    return getActiveAppYears({ includeNextYear: true }).map(String);
+  }
+  var nowY = new Date().getFullYear();
+  return [String(nowY), String(nowY + 1)];
 }
 
 function getBenefitsActiveYearList(){
@@ -8198,17 +8310,44 @@ function getBenefitsCardStats(acc){
   var pct = effLimit > 0 ? Math.min(100, Math.round((used / effLimit) * 100)) : 0;
   var isFull = effLimit > 0 && avail <= 0;
 
+  var formatBenLabel = function(targetAcc, refDateStr){
+    if(!targetAcc) return 'Another Benefit';
+    var bName = targetAcc.name || 'Benefit';
+    var ds = refDateStr || targetAcc.startDate || targetAcc.endDate || '';
+    if(ds){
+      var pd = parseTxDate(ds);
+      if(pd.month && pd.year){
+        var pLbl = targetAcc.period === 'year' ? String(pd.year) : MONTH_NAMES[pd.month - 1];
+        if(pLbl && bName.toLowerCase().indexOf(pLbl.toLowerCase()) === -1){
+          return pLbl + ' ' + bName;
+        }
+      }
+    }
+    return bName;
+  };
+
   var mapOutTransfers = function(txOuts, benOuts){
     return txOuts.map(function(t){
       var dest = t.type === 'income' ? (formatBenefitsDateShort(t.date).replace(/ \d+,/, '') + ' Income') : (t.category || 'Savings Goal');
       return { id: t.id, amount: parseFloat(t.amount) || 0, destLabel: dest, isBenefitTransfer: false };
     }).concat(benOuts.map(function(tr){
       var targetAcc = getAllowanceAccounts().find(function(a){ return a.id === tr.toAllowanceId; });
-      return { id: tr.id, amount: parseFloat(tr.amount) || 0, destLabel: targetAcc ? targetAcc.name : 'Another Benefit', isBenefitTransfer: true };
+      return { id: tr.id, amount: parseFloat(tr.amount) || 0, destLabel: formatBenLabel(targetAcc, targetAcc ? (targetAcc.startDate || tr.date) : tr.date), isBenefitTransfer: true };
     }));
   };
 
+  var mapInSources = function(benIns){
+    var labels = [];
+    benIns.forEach(function(tr){
+      var srcAcc = getAllowanceAccounts().find(function(a){ return a.id === tr.fromAllowanceId; });
+      var lbl = formatBenLabel(srcAcc, tr.fromCycleDate || (srcAcc ? (srcAcc.startDate || srcAcc.endDate) : '') || tr.date);
+      if(lbl && labels.indexOf(lbl) === -1) labels.push(lbl);
+    });
+    return labels;
+  };
+
   var allOutTransfers = mapOutTransfers(txTransfersOut, benTransfersOut);
+  var inBenSources = mapInSources(benTransfersIn);
 
   // For ended allowances viewed in a later month (under All Quotas), compute exact real cycle stats
   var cycleStats = null;
@@ -8250,7 +8389,8 @@ function getBenefitsCardStats(acc){
       avail: cAvail,
       pct: cPct,
       isFull: cEffLimit > 0 && cAvail <= 0,
-      allOutTransfers: mapOutTransfers(cTxOut, cBenOut)
+      allOutTransfers: mapOutTransfers(cTxOut, cBenOut),
+      inBenSources: mapInSources(cBenIn)
     };
   }
 
@@ -8259,6 +8399,7 @@ function getBenefitsCardStats(acc){
     spent: spent,
     outAmt: outAmt,
     inBenAmt: inBenAmt,
+    inBenSources: inBenSources,
     effLimit: effLimit,
     used: used,
     avail: avail,
@@ -8485,9 +8626,12 @@ function renderBenefitsAllowancesTab(ws, allStats, periodClaims){
     var lastTr = rowS.allOutTransfers.length ? rowS.allOutTransfers[rowS.allOutTransfers.length - 1] : null;
     var noteHtml = '';
     if(lastTr){
-      noteHtml = '<div class="ben-note">Transferred <strong>' + fmt(lastTr.amount) + '</strong> to <strong>' + escapeHtml(lastTr.destLabel) + '</strong> <button type="button" class="ben-link-btn" onclick="reverseAllowanceTransfer(\'' + escapeHtml(lastTr.id) + '\',' + (lastTr.isBenefitTransfer ? 'true' : 'false') + ')">Reverse</button></div>';
+      noteHtml = '<div class="ben-note"><span>Transferred <strong>' + fmt(lastTr.amount) + '</strong> to <strong>' + escapeHtml(lastTr.destLabel) + '</strong></span> <button type="button" class="ben-link-btn" onclick="reverseAllowanceTransfer(\'' + escapeHtml(lastTr.id) + '\',' + (lastTr.isBenefitTransfer ? 'true' : 'false') + ')">Reverse</button></div>';
     } else if(rowS.inBenAmt > 0){
-      noteHtml = '<div class="ben-note">Includes <strong>+' + fmt(rowS.inBenAmt) + '</strong> transferred from another benefit</div>';
+      var srcText = (Array.isArray(rowS.inBenSources) && rowS.inBenSources.length)
+        ? rowS.inBenSources.join(', ')
+        : 'another benefit';
+      noteHtml = '<div class="ben-note"><span>Includes <strong>+' + fmt(rowS.inBenAmt) + '</strong> transferred from <strong>' + escapeHtml(srcText) + '</strong></span></div>';
     } else if(rowS.isFull && !s.isEnded && acc.active !== false){
       noteHtml = '<div class="ben-note">Quota exhausted. Locked in Transactions until next cycle.</div>';
     } else if(s.isEnded){
@@ -8694,11 +8838,10 @@ function renderBenefitsReimbursementsTab(ws, periodClaims){
       var cLabel = (cPd.year && cPd.month) ? (SHORT_MONTH_NAMES[cPd.month - 1] + ' ' + cPd.year) : formatBenefitsDateShort(t.date);
       carriedBadgeHtml = '<span class="badge" style="background:rgba(217,119,6,0.11); color:#B45309; border:1px solid rgba(217,119,6,0.28); font-size:10px; font-weight:600; padding:1px 7px; margin-left:6px; vertical-align:middle;">Carried from ' + escapeHtml(cLabel) + '</span>';
     }
-    var spBadgeHtml = (typeof renderServicePeriodBadgeHtml === 'function') ? renderServicePeriodBadgeHtml(t) : '';
 
     return '<tr>'
       + '<td style="color:var(--muted); white-space:nowrap;">' + escapeHtml(formatBenefitsDateShort(t.date)) + '</td>'
-      + '<td><strong>' + title + '</strong>' + carriedBadgeHtml + spBadgeHtml + '<div style="font-size:11px; color:var(--muted);">' + subMeta + '</div></td>'
+      + '<td><strong>' + title + '</strong>' + carriedBadgeHtml + '<div style="font-size:11px; color:var(--muted);">' + subMeta + '</div></td>'
       + '<td>' + tagBadge + '</td>'
       + '<td class="num" style="color:var(--muted);">' + fmt(origBill) + '</td>'
       + '<td class="num">' + fmt(claimable) + '</td>'
@@ -9311,7 +9454,8 @@ function closeAllowanceModal(){
 function handleSaveAllowance(e){
   e.preventDefault();
   var name = document.getElementById('allowance-name').value.trim();
-  var limit = parseFloat(document.getElementById('allowance-limit').value) || 0;
+  var limitEl = document.getElementById('allowance-limit');
+  var limit = (typeof evaluateTxAmountInput === 'function' ? evaluateTxAmountInput(limitEl) : parseFloat(limitEl.value)) || 0;
   var period = document.getElementById('allowance-period').value;
   var active = document.getElementById('allowance-active').checked;
   var startDate = (document.getElementById('allowance-start-date')?.value || '').trim() || null;
@@ -9375,7 +9519,15 @@ function populateTransferTargetBenefits(sourceId, refDateStr){
     return;
   }
   sel.innerHTML = others.map(function(a){
-    return '<option value="' + escapeHtml(a.id) + '">' + escapeHtml(a.name) + ' (Limit: ' + fmt(a.limit) + ')</option>';
+    var cycTag = '';
+    var refDs = a.startDate || a.endDate || '';
+    if(refDs){
+      var pd = parseTxDate(refDs);
+      if(pd.month && pd.year){
+        cycTag = (a.period === 'year' ? String(pd.year) : (SHORT_MONTH_NAMES[pd.month - 1] + ' ' + pd.year)) + ' · ';
+      }
+    }
+    return '<option value="' + escapeHtml(a.id) + '">' + escapeHtml(a.name) + ' (' + cycTag + 'Limit: ' + fmt(a.limit) + ')</option>';
   }).join('');
 }
 
@@ -9453,28 +9605,107 @@ function openTransferAllowanceModal(id){
   if(backdrop) backdrop.classList.remove('hidden');
 }
 
+let _appConfirmOnAccept = null;
+function openAppConfirmModal(opts){
+  const cfg = opts || {};
+  const backdrop = document.getElementById('app-confirm-modal-backdrop');
+  if(!backdrop) return;
+  const titleEl = document.getElementById('app-confirm-title');
+  const msgEl = document.getElementById('app-confirm-message');
+  const iconEl = document.getElementById('app-confirm-icon');
+  const okBtn = document.getElementById('app-confirm-ok-btn');
+  const cancelBtn = document.getElementById('app-confirm-cancel-btn');
+  const tone = cfg.tone || 'danger';
+  if(titleEl) titleEl.textContent = cfg.title || 'Confirm Action';
+  if(msgEl){
+    if(cfg.html) msgEl.innerHTML = cfg.html;
+    else msgEl.textContent = cfg.message || 'Are you sure you want to continue?';
+  }
+  if(iconEl){
+    const bg = tone === 'primary' ? 'rgba(124,58,237,0.10)' : (tone === 'warning' ? 'rgba(217,119,6,0.12)' : 'rgba(225,29,72,0.10)');
+    const col = tone === 'primary' ? 'var(--primary)' : (tone === 'warning' ? 'var(--amber)' : 'var(--rose)');
+    iconEl.style.background = bg;
+    iconEl.style.color = col;
+  }
+  if(okBtn){
+    okBtn.textContent = cfg.confirmLabel || 'Confirm';
+    const btnBg = tone === 'primary' ? 'var(--primary)' : (tone === 'warning' ? '#D97706' : 'var(--rose)');
+    okBtn.style.background = btnBg;
+    okBtn.style.borderColor = btnBg;
+    okBtn.style.color = '#FFFFFF';
+  }
+  if(cancelBtn) cancelBtn.textContent = cfg.cancelLabel || 'Cancel';
+  _appConfirmOnAccept = typeof cfg.onConfirm === 'function' ? cfg.onConfirm : null;
+  backdrop.classList.remove('hidden');
+  setTimeout(() => { if(okBtn) okBtn.focus(); }, 30);
+}
+function closeAppConfirmModal(){
+  const backdrop = document.getElementById('app-confirm-modal-backdrop');
+  if(backdrop) backdrop.classList.add('hidden');
+  _appConfirmOnAccept = null;
+}
+function confirmAppConfirmModal(){
+  const fn = _appConfirmOnAccept;
+  closeAppConfirmModal();
+  if(typeof fn === 'function') fn();
+}
+
 function reverseAllowanceTransfer(txId, isBenefitTransfer){
+  var fmtAcc = function(acc, refDs){
+    if(!acc) return 'Benefit';
+    var n = acc.name || 'Benefit';
+    var ds = refDs || acc.startDate || acc.endDate || '';
+    if(ds){
+      var pd = parseTxDate(ds);
+      if(pd.month && pd.year){
+        var mLbl = acc.period === 'year' ? String(pd.year) : MONTH_NAMES[pd.month - 1];
+        if(mLbl && n.toLowerCase().indexOf(mLbl.toLowerCase()) === -1) return mLbl + ' ' + n;
+      }
+    }
+    return n;
+  };
   if(isBenefitTransfer){
     var tr = getBenefitTransfers().find(function(x){ return x.id === txId; });
     if(!tr) return;
-    if(!confirm('Reverse quota transfer of ' + fmt(tr.amount) + '?')) return;
-    DB.benefitTransfers = getBenefitTransfers().filter(function(x){ return x.id !== txId; });
-    saveDB(true);
-    renderAllForCurrentPage();
-    showToast('Benefit transfer reversed and quota restored.', 'success');
+    var fromAcc = getAllowanceAccounts().find(function(a){ return a.id === tr.fromAllowanceId; });
+    var toAcc = getAllowanceAccounts().find(function(a){ return a.id === tr.toAllowanceId; });
+    var fromLbl = fmtAcc(fromAcc, tr.fromCycleDate || (fromAcc ? (fromAcc.startDate || fromAcc.endDate) : '') || tr.date);
+    var toLbl = fmtAcc(toAcc, (toAcc ? (toAcc.startDate || toAcc.endDate) : '') || tr.date);
+    openAppConfirmModal({
+      title: 'Reverse Quota Transfer',
+      html: 'Reverse <strong>' + escapeHtml(fmt(tr.amount)) + '</strong> transferred from <strong>' + escapeHtml(fromLbl) + '</strong> to <strong>' + escapeHtml(toLbl) + '</strong>? The quota will be restored immediately.',
+      confirmLabel: 'Reverse Transfer',
+      tone: 'danger',
+      onConfirm: function(){
+        DB.benefitTransfers = getBenefitTransfers().filter(function(x){ return x.id !== txId; });
+        saveDB(true);
+        renderAllForCurrentPage();
+        showToast('Benefit transfer reversed and quota restored.', 'success');
+      }
+    });
     return;
   }
   var tx = (DB.transactions || []).find(function(t){ return t.id === txId; });
   if(!tx) return;
-  if(!confirm('Reverse surplus allowance transfer of ' + fmt(tx.amount) + '? This will restore the quota to the benefit account.')) return;
-  DB.transactions = (DB.transactions || []).filter(function(t){ return t.id !== txId; });
-  if(tx.type === 'savings'){
-    var goal = (DB.savingsGoals || []).find(function(g){ return (tx.goalId && g.id === tx.goalId) || g.name === tx.category; });
-    if(goal && typeof getGoalCurrentAmount === 'function') goal.currentAmount = getGoalCurrentAmount(goal);
-  }
-  saveDB(true);
-  renderAllForCurrentPage();
-  showToast('Allowance transfer reversed and quota restored.', 'success');
+  var srcAcc = getAllowanceAccounts().find(function(a){ return a.id === tx.allowanceId; });
+  var srcLbl = fmtAcc(srcAcc, tx.allowanceCycleDate || (srcAcc ? (srcAcc.startDate || srcAcc.endDate) : '') || tx.date);
+  var destLbl = tx.type === 'income' ? (formatBenefitsDateShort(tx.date).replace(/ \d+,/, '') + ' Income') : (tx.category || 'Savings Goal');
+  openAppConfirmModal({
+    title: 'Reverse Quota Transfer',
+    html: 'Reverse <strong>' + escapeHtml(fmt(tx.amount)) + '</strong> transferred from <strong>' + escapeHtml(srcLbl) + '</strong> to <strong>' + escapeHtml(destLbl) + '</strong>? This will restore the quota to the benefit account.',
+    confirmLabel: 'Reverse Transfer',
+    tone: 'danger',
+    onConfirm: function(){
+      DB.transactions = (DB.transactions || []).filter(function(t){ return t.id !== txId; });
+      if(tx.type === 'savings'){
+        var goal = (DB.savingsGoals || []).find(function(g){ return (tx.goalId && g.id === tx.goalId) || g.name === tx.category; });
+        if(goal && typeof getGoalCurrentAmount === 'function') goal.currentAmount = getGoalCurrentAmount(goal);
+      }
+      saveDB(true);
+      renderAllForCurrentPage();
+      showToast('Allowance transfer reversed and quota restored.', 'success');
+    }
+  });
 }
 
 function closeTransferAllowanceModal(){
@@ -9503,7 +9734,8 @@ function handleConfirmTransferAllowance(e){
   if(!acc) return;
   var transferDate = document.getElementById('transfer-allowance-date').value || ymd(new Date());
   var sourceCycleDate = getAllowanceSourceCycleDate(acc, transferDate);
-  var amount = parseFloat(document.getElementById('transfer-allowance-amount').value);
+  var amtEl = document.getElementById('transfer-allowance-amount');
+  var amount = (typeof evaluateTxAmountInput === 'function' ? evaluateTxAmountInput(amtEl) : parseFloat(amtEl.value));
   var avail = computeAllowanceAvailable(acc, sourceCycleDate);
   if(isNaN(amount) || amount <= 0){ showToast('Please enter a valid transfer amount', 'error'); return; }
   if(amount > avail){ showToast('Amount exceeds available quota of ' + fmt(avail), 'error'); return; }
@@ -9568,7 +9800,19 @@ function handleConfirmTransferAllowance(e){
       amount: amount,
       createdAt: new Date().toISOString()
     });
-    showToast('Transferred ' + fmt(amount) + ' from ' + acc.name + ' to ' + targetBen.name, 'success');
+    var _fmtToastBen = function(b, ds){
+      var bn = (b && b.name) ? b.name : 'Benefit';
+      var ref = ds || (b ? (b.startDate || b.endDate) : '') || '';
+      if(ref){
+        var pd = parseTxDate(ref);
+        if(pd.month && pd.year){
+          var pl = (b && b.period === 'year') ? String(pd.year) : MONTH_NAMES[pd.month - 1];
+          if(pl && bn.toLowerCase().indexOf(pl.toLowerCase()) === -1) return pl + ' ' + bn;
+        }
+      }
+      return bn;
+    };
+    showToast('Transferred ' + fmt(amount) + ' from ' + _fmtToastBen(acc, sourceCycleDate) + ' to ' + _fmtToastBen(targetBen, targetBen.startDate || transferDate), 'success');
   }
 
   saveDB(true);
@@ -9577,32 +9821,25 @@ function handleConfirmTransferAllowance(e){
 }
 
 /* --- Unified Claim Launch (Linked Directly to Transactions & Settings -> Rules -> Tags) --- */
-function getReimbursableTags(){
+function getReimbursableTags(activeOnly){
   var allTags = (Array.isArray(DB.tags) && DB.tags.length) ? DB.tags : (typeof DEFAULT_TAGS !== 'undefined' ? DEFAULT_TAGS : []);
-  return allTags.filter(function(t){ return t && typeof t === 'object' && Boolean(t.isReimbursement); });
+  return allTags.filter(function(t){
+    if(!t || typeof t !== 'object' || !Boolean(t.isReimbursement)) return false;
+    if(activeOnly && t.active === false) return false;
+    return true;
+  });
 }
 
 function isTagReimbursable(tagName){
   if(!tagName) return false;
   var nameLow = String(tagName).trim().toLowerCase();
-  return getReimbursableTags().some(function(t){ return String(t.name || '').trim().toLowerCase() === nameLow; });
-}
-
-function getPostpaidTags(){
-  var allTags = (Array.isArray(DB.tags) && DB.tags.length) ? DB.tags : (typeof DEFAULT_TAGS !== 'undefined' ? DEFAULT_TAGS : []);
-  return allTags.filter(function(t){ return t && typeof t === 'object' && Boolean(t.isPostpaid); });
-}
-
-function isTagPostpaid(tagName){
-  if(!tagName) return false;
-  var nameLow = String(tagName).trim().toLowerCase();
-  return getPostpaidTags().some(function(t){ return String(t.name || '').trim().toLowerCase() === nameLow; });
+  return getReimbursableTags(false).some(function(t){ return String(t.name || '').trim().toLowerCase() === nameLow; });
 }
 
 function openTxModalForClaim(){
-  var reimbTags = getReimbursableTags();
+  var reimbTags = getReimbursableTags(true);
   if(!reimbTags.length){
-    showToast('Enable a Reimbursable tag under Settings > Rules > Tags first.', 'warning');
+    showToast('Enable an active Reimbursable tag under Settings > Rules > Tags first.', 'warning');
     return;
   }
   openTxModal(null);
@@ -10291,33 +10528,35 @@ function handleImportFinancesFile(e){
       if(data.investments?.length || data.soldInvestments?.length) summaryParts.push(`${(data.investments?.length || 0) + (data.soldInvestments?.length || 0)} investments`);
       if(data.categories) summaryParts.push(`categories`);
 
-      const shouldMerge = confirm(
-        `Restore missing records from ${file.name} (${summaryParts.join(', ')})?\n\n` +
-        `Existing data will be preserved safely with zero duplicates or overwrites.`
-      );
-      if(!shouldMerge) return;
+      openAppConfirmModal({
+        title: 'Restore Backup Data',
+        html: `Restore missing records from <strong>${escapeHtml(file.name)}</strong> (${escapeHtml(summaryParts.join(', '))})?<br><br>Existing data will be preserved safely with zero duplicates or overwrites.`,
+        confirmLabel: 'Restore Records',
+        tone: 'primary',
+        onConfirm: () => {
+          createLocalDataBackup('pre_import');
+          const stats = smartMergeBackupData(data);
+          sanitizeLoadedDB(DB);
+          saveDB(true);
+          renderAllForCurrentPage();
 
-      createLocalDataBackup('pre_import');
-      const stats = smartMergeBackupData(data);
-      sanitizeLoadedDB(DB);
-      saveDB(true);
-      renderAllForCurrentPage();
+          const addedParts = [];
+          if(stats.txAdded) addedParts.push(`${stats.txAdded} transactions`);
+          if(stats.budAdded) addedParts.push(`${stats.budAdded} budgets`);
+          if(stats.goalsAdded) addedParts.push(`${stats.goalsAdded} goals`);
+          if(stats.plannedAdded) addedParts.push(`${stats.plannedAdded} planned goals`);
+          if(stats.invAdded) addedParts.push(`${stats.invAdded} investments`);
+          if(stats.catAdded) addedParts.push(`${stats.catAdded} categories`);
+          if(stats.allwAdded) addedParts.push(`${stats.allwAdded} allowances`);
+          if(stats.pmAdded) addedParts.push(`${stats.pmAdded} payment methods`);
 
-      const addedParts = [];
-      if(stats.txAdded) addedParts.push(`${stats.txAdded} transactions`);
-      if(stats.budAdded) addedParts.push(`${stats.budAdded} budgets`);
-      if(stats.goalsAdded) addedParts.push(`${stats.goalsAdded} goals`);
-      if(stats.plannedAdded) addedParts.push(`${stats.plannedAdded} planned goals`);
-      if(stats.invAdded) addedParts.push(`${stats.invAdded} investments`);
-      if(stats.catAdded) addedParts.push(`${stats.catAdded} categories`);
-      if(stats.allwAdded) addedParts.push(`${stats.allwAdded} allowances`);
-      if(stats.pmAdded) addedParts.push(`${stats.pmAdded} payment methods`);
-
-      if(addedParts.length){
-        showToast(`Restored ${addedParts.join(', ')} (existing records preserved, 0 duplicates).`, 'success');
-      } else {
-        showToast(`All records in this file already exist (${stats.skipped} duplicates skipped).`, 'info');
-      }
+          if(addedParts.length){
+            showToast(`Restored ${addedParts.join(', ')} (existing records preserved, 0 duplicates).`, 'success');
+          } else {
+            showToast(`All records in this file already exist (${stats.skipped} duplicates skipped).`, 'info');
+          }
+        }
+      });
     } catch(err) {
       showToast("Error reading backup file: " + err.message, "error");
     }
@@ -10827,18 +11066,42 @@ function setReportBudgetStatusFilter(filter, e){
 function titleCase(value){ return String(value || '').replace(/\b\w/g, letter=>letter.toUpperCase()); }
 function renderComparison(){}
 
-function reportYearOptions(){
-  const years = new Set();
+function getActiveAppYears(opts){
+  const cfg = opts || {};
+  const includeNextYear = cfg.includeNextYear !== false;
+  const extraYears = Array.isArray(cfg.extraYears) ? cfg.extraYears : [];
   const currentYear = new Date().getFullYear();
+  const years = new Set([currentYear]);
+  if(includeNextYear) years.add(currentYear + 1);
+  extraYears.forEach(y => {
+    const n = Number(y);
+    if(Number.isFinite(n) && n > 1900 && n < 2200) years.add(n);
+  });
   (DB.transactions || []).forEach(t => {
-    const y = parseTxDate(t.date).year;
-    if (y > 0) years.add(y);
+    const y = parseTxDate(t && t.date).year;
+    if(y > 0) years.add(y);
   });
   (DB.budgets || []).forEach(b => {
-    if (b.year) years.add(b.year);
+    const y = Number(b && b.year);
+    if(y > 0) years.add(y);
   });
-  years.add(currentYear);
-  return [...years].sort((a,b)=>a-b);
+  (DB.savingsGoals || []).forEach(g => {
+    if(g && g.targetYear){ const y = Number(g.targetYear); if(y > 0) years.add(y); }
+    if(g && g.deadline){ const y = parseTxDate(g.deadline).year; if(y > 0) years.add(y); }
+  });
+  (DB.allowanceAccounts || []).forEach(a => {
+    if(a && a.startDate){ const y = parseTxDate(a.startDate).year; if(y > 0) years.add(y); }
+    if(a && a.endDate){ const y = parseTxDate(a.endDate).year; if(y > 0) years.add(y); }
+  });
+  (DB.benefitTransfers || []).forEach(tr => {
+    const y = parseTxDate(tr && tr.date).year;
+    if(y > 0) years.add(y);
+  });
+  return [...years].filter(y => Number.isFinite(y) && y > 1900 && y < 2200).sort((a, b) => a - b);
+}
+
+function reportYearOptions(){
+  return getActiveAppYears({ includeNextYear: true });
 }
 
 function periodSelectOptions(selected){
@@ -12038,7 +12301,7 @@ function renderReportBudgetsTab(ws, agg){
     `;
   } else if(reportBudgetMode === 'cross'){
     ensureReportDefaults();
-    const yrs = [...new Set([...reportYearOptions(), new Date().getFullYear(), new Date().getFullYear() - 1])].sort((a,b)=>a-b);
+    const yrs = getActiveAppYears({ includeNextYear: true, extraYears: [reportCrossA.year, reportCrossB.year] });
     const shortM = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
     const mSetA = reportCrossA.month === 'ALL' ? new Set([1,2,3,4,5,6,7,8,9,10,11,12]) : new Set([Number(reportCrossA.month)]);
     const mSetB = reportCrossB.month === 'ALL' ? new Set([1,2,3,4,5,6,7,8,9,10,11,12]) : new Set([Number(reportCrossB.month)]);
@@ -12152,7 +12415,7 @@ function renderReportBudgetsTab(ws, agg){
   } else {
     ensureReportDefaults();
     const curY = new Date().getFullYear();
-    const yrs = [...new Set([...reportYearOptions(), curY, curY - 1])].sort((a,b)=>a-b);
+    const yrs = getActiveAppYears({ includeNextYear: true });
     const shortM = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
     // Collect every expense category across all history (ordered by active period spend, then lifetime spend)
@@ -13616,15 +13879,6 @@ function generateReportPDFContent(month, year, scopeObj) {
     if(pendingReimbTotal > 0){
       memoItems.push(`<strong>Pending Reimbursements Receivable:</strong> ${fmtMoney(pendingReimbTotal)} across ${reimbTxs.filter(t => t.recoveryStatus !== 'settled').length} open claim(s).`);
     }
-    const postpaidTxs = txsInPeriod.filter(t => t && t.type === 'expense' && t.servicePeriod && String(t.date || '').slice(0, 7) !== t.servicePeriod && getTransactionPersonalAmount(t) > 0);
-    if(postpaidTxs.length){
-      const ppList = postpaidTxs.slice(0, 5).map(t => {
-        const lbl = escapeHtml(t.subCategory || t.category || 'Bill');
-        const fp = typeof formatServicePeriodLabel === 'function' ? formatServicePeriodLabel(t.servicePeriod) : t.servicePeriod;
-        return `${lbl} (For ${escapeHtml(fp)}: ${fmtMoney(getTransactionPersonalAmount(t))})`;
-      }).join('; ') + (postpaidTxs.length > 5 ? ` +${postpaidTxs.length - 5} more` : '');
-      memoItems.push(`<strong>Postpaid Bills Paid in Period:</strong> ${ppList}.`);
-    }
 
     const lineCount = Math.max(1, incomeRows.length) + Math.max(1, isExpTop.length + (isExpOtherSum > 0 ? 1 : 0)) + 2;
     const estIsH = 225 + (lineCount * 22) + (memoItems.length ? (30 + memoItems.length * 18) : 0);
@@ -14334,8 +14588,7 @@ function openPrintReportView(month, year, scopeObj) {
           }, 400);
         };
       <\/script>
-    
-</body>
+    </body>
     </html>
   `);
   printWindow.document.close();
@@ -16696,7 +16949,6 @@ function renderTransactions(){
           ${t.type === 'investment' ? `<span class="badge ${t.invAction === 'sell' ? 'badge-ok' : 'badge-primary'}" style="font-size:10px; padding:1px 6px;">${t.invAction === 'sell' ? 'Investment Sale' : 'Investment Buy'}</span>` : ''}
           ${catDeletedBadge}
           ${t.tag ? renderTagBadgeHtml(t.tag, '10px') : ''}
-          ${typeof renderServicePeriodBadgeHtml === 'function' ? renderServicePeriodBadgeHtml(t) : ''}
           ${typeof renderTxAmountWarningBadgesHtml === 'function' ? renderTxAmountWarningBadgesHtml(t) : ''}
           ${t.isReimbursable ? (t.recoveryStatus === 'settled' ? `<span class="badge badge-ok" style="font-size:10px; padding:1px 6px;">Reimbursed</span>` : (t.recoveryStatus === 'partial' || (parseFloat(t.recoveredAmount) || 0) > 0 ? `<span class="badge" style="font-size:10px; padding:1px 6px; cursor:pointer; background:var(--primary-light); color:var(--primary);" onclick="goToCompanyBenefitsClaims()" title="Partial reimbursement claim">Partial Claim</span>` : `<span class="badge badge-warn" style="font-size:10px; padding:1px 6px; cursor:pointer;" onclick="goToCompanyBenefitsClaims()" title="Pending reimbursement claim">Pending Claim</span>`)) : ''}
         </div>
@@ -17407,10 +17659,15 @@ function onTxSubcatItemizedAmountChange(preserveExistingAmount = false){
 function populateTxTagSelect(selectedTag = ''){
   const tagSel = document.getElementById('tx-tag');
   if(!tagSel) return;
-  const tags = Array.isArray(DB.tags) && DB.tags.length ? DB.tags : DEFAULT_TAGS;
-  tagSel.innerHTML = '<option value="">None</option>' + tags.map(t =>
+  const allTags = Array.isArray(DB.tags) && DB.tags.length ? DB.tags : DEFAULT_TAGS;
+  const activeTags = allTags.filter(t => t && t.active !== false);
+  let opts = '<option value="">None</option>' + activeTags.map(t =>
     `<option value="${escapeHtml(t.name)}" ${t.name === selectedTag ? 'selected' : ''}>${escapeHtml(t.name)}</option>`
   ).join('');
+  if(selectedTag && !activeTags.some(t => t.name === selectedTag)){
+    opts += `<option value="${escapeHtml(selectedTag)}" selected>${escapeHtml(selectedTag)} (Inactive)</option>`;
+  }
+  tagSel.innerHTML = opts;
   onTxTagChange();
 }
 
@@ -17500,26 +17757,6 @@ function updateTxReimbInlineNote(){
   }
 }
 
-function updateTxServicePeriodBar(autoDefaultPrev = false){
-  const bar = document.getElementById('tx-service-period-bar');
-  const lblEl = document.getElementById('tx-service-period-label');
-  const sel = document.getElementById('tx-service-period');
-  const tagVal = document.getElementById('tx-tag')?.value || '';
-  if(!bar) return;
-  const tagIsPostpaid = Boolean(tagVal && txType === 'expense' && (typeof isTagPostpaid === 'function' ? isTagPostpaid(tagVal) : false));
-  const hasSavedVal = Boolean(sel && sel.value);
-  const showBar = txType === 'expense' && (tagIsPostpaid || hasSavedVal);
-  bar.classList.toggle('hidden', !showBar);
-  if(showBar){
-    if(lblEl) lblEl.textContent = tagIsPostpaid ? (tagVal + ' Service Month') : 'Service Month';
-    if(autoDefaultPrev && tagIsPostpaid && sel && !sel.value && sel.options.length > 1){
-      sel.value = sel.options[1].value; // Auto-select immediate previous month (e.g. Nov 2026 when paying Dec 1)
-    }
-  } else if(sel && !tagIsPostpaid){
-    sel.value = '';
-  }
-}
-
 function onTxTagChange(){
   const tagSel = document.getElementById('tx-tag');
   if(!tagSel) return;
@@ -17539,12 +17776,6 @@ function onTxTagChange(){
     }
   }
   updateTxReimbInlineNote();
-  const isPostpaid = Boolean(val && txType === 'expense' && (typeof isTagPostpaid === 'function' ? isTagPostpaid(val) : false));
-  if(!isPostpaid){
-    const spSel = document.getElementById('tx-service-period');
-    if(spSel) spSel.value = '';
-  }
-  updateTxServicePeriodBar(true);
   if(Array.isArray(selectedTxBenefitIds) && selectedTxBenefitIds.length > 0 && typeof onTxAllowanceAmountChange === 'function'){
     onTxAllowanceAmountChange();
   }
@@ -17825,9 +18056,6 @@ function openTxModal(editId = null){
       if(savingInEl) savingInEl.value = tx.savingIn || 'Bank Account';
 
       document.getElementById('tx-description').value = tx.description || '';
-      if(typeof populateTxServicePeriodSelect === 'function'){
-        populateTxServicePeriodSelect(tx.date || ymd(new Date()), tx.type === 'expense' ? (tx.servicePeriod || '') : '');
-      }
       if(!(tx.type === 'expense' && selectedTxBenefitIds.length > 0)){
         document.getElementById('tx-amount').value = (tx.type === 'investment' && tx.invAction === 'sell' && tx.grossProceeds) ? tx.grossProceeds : (tx.amount !== undefined ? tx.amount : '');
       }
@@ -17873,7 +18101,6 @@ function openTxModal(editId = null){
       if(claimInput) claimInput.value = (tx.claimableAmount !== undefined && tx.claimableAmount !== null) ? String(tx.claimableAmount) : '';
       populateTxTagSelect(tx.tag || '');
       if(typeof updateTxReimbInlineNote === 'function') updateTxReimbInlineNote();
-      if(typeof updateTxServicePeriodBar === 'function') updateTxServicePeriodBar(false);
       return;
     }
   }
@@ -17888,7 +18115,6 @@ function openTxModal(editId = null){
   renderModalSubcategories([]);
   renderModalPaymentMethods(['Cash']);
   populateTxAllowanceSelect([], ymd(new Date()), null);
-  if(typeof populateTxServicePeriodSelect === 'function') populateTxServicePeriodSelect(ymd(new Date()), '');
   const claimInput = document.getElementById('tx-claimable-amount');
   if(claimInput) claimInput.value = '';
   txClaimableManuallyEdited = false;
@@ -17920,10 +18146,6 @@ function closeTxModal(){
   if(allwBox) allwBox.classList.add('hidden');
   const claimWrap = document.getElementById('tx-claimable-wrap');
   if(claimWrap) claimWrap.classList.add('hidden');
-  const spBar = document.getElementById('tx-service-period-bar');
-  if(spBar) spBar.classList.add('hidden');
-  const spSel = document.getElementById('tx-service-period');
-  if(spSel) spSel.value = '';
   const itemWrap = document.getElementById('tx-subcat-itemized-wrap');
   if(itemWrap) itemWrap.classList.add('hidden');
   document.getElementById('tx-modal-backdrop').classList.add('hidden');
@@ -17986,71 +18208,12 @@ function getTxActiveGoals(txDateStr){
   return (DB.savingsGoals || []).filter(g => isGoalActiveInMonthYear(g, m, y));
 }
 
-function formatServicePeriodLabel(ym){
-  if(!ym || typeof ym !== 'string') return '';
-  const m = ym.match(/^(\d{4})-(\d{2})$/);
-  if(!m) return ym;
-  const yr = parseInt(m[1], 10);
-  const mo = parseInt(m[2], 10);
-  if(mo < 1 || mo > 12) return ym;
-  return SHORT_MONTH_NAMES[mo - 1] + ' ' + yr;
-}
-
-function renderServicePeriodBadgeHtml(tx){
-  if(!tx || tx.type !== 'expense' || !tx.servicePeriod) return '';
-  const txYm = tx.date ? String(tx.date).slice(0, 7) : '';
-  if(txYm && tx.servicePeriod === txYm) return '';
-  const lbl = formatServicePeriodLabel(tx.servicePeriod);
-  if(!lbl) return '';
-  return `<span class="badge" style="background:rgba(37,99,235,0.09); color:#1D4ED8; border:1px solid rgba(37,99,235,0.24); font-size:10px; font-weight:600; padding:1px 6px; margin-left:4px; vertical-align:middle;" title="Postpaid / service period: ${escapeHtml(lbl)}">For ${escapeHtml(lbl)}</span>`;
-}
-
-function populateTxServicePeriodSelect(dateStr, selectedVal){
-  const sel = document.getElementById('tx-service-period');
-  if(!sel) return;
-  const ds = dateStr || document.getElementById('tx-date')?.value || ymd(new Date());
-  const pd = parseTxDate(ds);
-  const baseY = pd.year || new Date().getFullYear();
-  const baseM = pd.month || (new Date().getMonth() + 1);
-  const baseYm = baseY + '-' + String(baseM).padStart(2, '0');
-  const keepVal = (selectedVal && selectedVal !== baseYm) ? selectedVal : '';
-
-  const opts = ['<option value="">Same Month</option>'];
-  const seen = new Set(['', baseYm]);
-  // Previous 6 months (most recent first, e.g. Nov 2026 right at top when paying in Dec 2026)
-  for(let d = -1; d >= -6; d--){
-    const dt = new Date(baseY, baseM - 1 + d, 1);
-    const val = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0');
-    if(!seen.has(val)){
-      seen.add(val);
-      opts.push(`<option value="${val}">${SHORT_MONTH_NAMES[dt.getMonth()]} ${dt.getFullYear()}</option>`);
-    }
-  }
-  // Next 2 months (optional prepaid/advance bills)
-  for(let d = 1; d <= 2; d++){
-    const dt = new Date(baseY, baseM - 1 + d, 1);
-    const val = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0');
-    if(!seen.has(val)){
-      seen.add(val);
-      opts.push(`<option value="${val}">${SHORT_MONTH_NAMES[dt.getMonth()]} ${dt.getFullYear()}</option>`);
-    }
-  }
-  if(keepVal && !seen.has(keepVal)){
-    opts.push(`<option value="${escapeHtml(keepVal)}">${escapeHtml(formatServicePeriodLabel(keepVal))}</option>`);
-  }
-  sel.innerHTML = opts.join('');
-  sel.value = keepVal;
-}
-
 function onTxDateChange(){
   if(typeof txType !== 'undefined' && txType === 'savings'){
     setTxType('savings');
   } else if(typeof txType !== 'undefined' && txType === 'expense'){
     const dtVal = document.getElementById('tx-date')?.value || ymd(new Date());
     populateTxAllowanceSelect(Array.isArray(selectedTxBenefitIds) ? selectedTxBenefitIds.slice() : [], dtVal, editingTxId);
-    const curSp = document.getElementById('tx-service-period')?.value || '';
-    populateTxServicePeriodSelect(dtVal, curSp);
-    if(typeof updateTxServicePeriodBar === 'function') updateTxServicePeriodBar(false);
   }
 }
 
@@ -18227,9 +18390,7 @@ function setTxType(t){
 
   if(invWrap) invWrap.classList.toggle('hidden', t !== 'investment');
   if(tagBenRow) tagBenRow.classList.toggle('hidden', t !== 'expense');
-  const spBar = document.getElementById('tx-service-period-bar');
   if(t !== 'expense'){
-    if(spBar) spBar.classList.add('hidden');
     if(claimWrap) claimWrap.classList.add('hidden');
     if(allwBox) allwBox.classList.add('hidden');
     const itemWrap = document.getElementById('tx-subcat-itemized-wrap');
@@ -18274,7 +18435,6 @@ function setTxType(t){
     if(allwWrap) allwWrap.classList.remove('hidden');
     populateTxAllowanceSelect(Array.isArray(selectedTxBenefitIds) ? selectedTxBenefitIds.slice() : [], document.getElementById('tx-date')?.value || ymd(new Date()), editingTxId);
     if(typeof updateTxReimbInlineNote === 'function') updateTxReimbInlineNote();
-    if(typeof updateTxServicePeriodBar === 'function') updateTxServicePeriodBar(false);
   } else {
     if(allwWrap) allwWrap.classList.add('hidden');
     const allwSel = document.getElementById('tx-allowance');
@@ -18910,9 +19070,6 @@ function handleSaveTransaction(e){
       const nextOrigPersonal = (hasBenefits && isReimbursableVal)
         ? (prevRec > 0 && prevTx.originalPersonalShare !== undefined ? prevTx.originalPersonalShare : finalPersonalShare)
         : undefined;
-      const spBarEdit = document.getElementById('tx-service-period-bar');
-      const rawSpVal = (txType === 'expense' && spBarEdit && !spBarEdit.classList.contains('hidden')) ? (document.getElementById('tx-service-period')?.value || '').trim() : '';
-      const cleanSpVal = (rawSpVal && rawSpVal !== String(dateVal || '').slice(0, 7)) ? rawSpVal : undefined;
       let updatedTx = {
         ...prevTx,
         date: dateVal,
@@ -18921,7 +19078,6 @@ function handleSaveTransaction(e){
         goalId: (txType === 'savings' ? (matchedGoal ? matchedGoal.id : prevTx.goalId) : undefined),
         subCategory: subVal,
         description: descVal,
-        servicePeriod: cleanSpVal,
         paymentMethod: payVal,
         savingIn: savingInVal,
         allowanceId: primaryBenefitId,
@@ -18945,9 +19101,6 @@ function handleSaveTransaction(e){
     }
   } else {
     const newId = uid();
-    const spBarNew = document.getElementById('tx-service-period-bar');
-    const rawSpValNew = (txType === 'expense' && spBarNew && !spBarNew.classList.contains('hidden')) ? (document.getElementById('tx-service-period')?.value || '').trim() : '';
-    const cleanSpValNew = (rawSpValNew && rawSpValNew !== String(dateVal || '').slice(0, 7)) ? rawSpValNew : undefined;
     let newTx = {
       id: newId,
       date: dateVal,
@@ -18956,7 +19109,6 @@ function handleSaveTransaction(e){
       goalId: (txType === 'savings' && matchedGoal ? matchedGoal.id : undefined),
       subCategory: subVal,
       description: descVal,
-      servicePeriod: cleanSpValNew,
       paymentMethod: payVal,
       savingIn: savingInVal,
       allowanceId: primaryBenefitId,
@@ -19017,12 +19169,10 @@ function initBudgetSelectors(){
   const currentMonth = now.getMonth() + 1;
   if(budgetSelMonth === undefined){ budgetSelMonth = currentMonth; }
   if(budgetSelYear === undefined){ budgetSelYear = currentYear; }
-  if(budgetSelYear > currentYear) budgetSelYear = currentYear;
+  const years = getActiveAppYears({ includeNextYear: true, extraYears: [budgetSelYear] });
   const monthSel = document.getElementById('budget-month-select');
   const yearSel = document.getElementById('budget-year-select');
   monthSel.innerHTML = MONTH_NAMES.map((name,i) => `<option value="${i+1}" ${i+1===budgetSelMonth?'selected':''}>${name}</option>`).join('');
-  const years = [];
-  for(let y = currentYear - 3; y <= currentYear; y++) years.push(y);
   yearSel.innerHTML = years.map(y => `<option value="${y}" ${y===budgetSelYear?'selected':''}>${y}</option>`).join('');
 }
 function onBudgetMonthChange(){
@@ -19031,17 +19181,23 @@ function onBudgetMonthChange(){
   renderBudgets();
 }
 function stepBudgetMonth(delta){
-  const currentYear = new Date().getFullYear();
-  if(budgetSelMonth===undefined){ const now = new Date(); budgetSelMonth = now.getMonth()+1; budgetSelYear = currentYear; }
+  const years = getActiveAppYears({ includeNextYear: true, extraYears: [budgetSelYear] });
+  const maxYear = years[years.length - 1] || (new Date().getFullYear() + 1);
+  const minYear = years[0] || new Date().getFullYear();
+  if(budgetSelMonth===undefined){ const now = new Date(); budgetSelMonth = now.getMonth()+1; budgetSelYear = now.getFullYear(); }
   let m = budgetSelMonth + delta, y = budgetSelYear;
   if(m > 12){
-    if(y >= currentYear){
+    if(y >= maxYear){
       m = 12;
     } else {
       m = 1; y += 1;
     }
   } else if(m < 1){
-    m = 12; y -= 1;
+    if(y <= minYear){
+      m = 1;
+    } else {
+      m = 12; y -= 1;
+    }
   }
   budgetSelMonth = m; budgetSelYear = y;
   renderBudgets();
@@ -19154,7 +19310,7 @@ function handleSaveSetBudget(e){
 
   const category = catSel.value;
   const subCategory = subSel && subSel.value ? subSel.value.trim() : null;
-  const amount = parseFloat(amtInput.value);
+  const amount = typeof evaluateTxAmountInput === 'function' ? evaluateTxAmountInput(amtInput) : parseFloat(amtInput.value);
 
   if(!category || isNaN(amount) || amount <= 0){
     showToast('Please enter a valid monthly limit greater than 0', 'error');
@@ -19188,67 +19344,250 @@ function handleSaveSetBudget(e){
   renderBudgets();
 }
 
+let _copyBudgetDraft = [];
+
+function getLatestBudgetMonthBefore(targetM, targetY){
+  const targetKey = (targetY * 12) + targetM;
+  const periods = [];
+  const seen = new Set();
+  (DB.budgets || []).forEach(b => {
+    if(!b || !b.month || !b.year || !(Number(b.budgetAmount) > 0)) return;
+    const key = (Number(b.year) * 12) + Number(b.month);
+    if(!seen.has(key)){
+      seen.add(key);
+      periods.push({ month: Number(b.month), year: Number(b.year), key });
+    }
+  });
+  periods.sort((a, b) => b.key - a.key);
+  const prior = periods.find(p => p.key < targetKey);
+  return prior || periods[0] || null;
+}
+
+function populateCopyBudgetAddControls(){
+  const catSel = document.getElementById('copy-budget-add-cat');
+  if(!catSel) return;
+  const cats = (DB.categories && Array.isArray(DB.categories.expense)) ? DB.categories.expense : [];
+  catSel.innerHTML = cats.map(c => {
+    const name = c.name || c;
+    return `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`;
+  }).join('');
+  onCopyBudgetAddCatChange();
+}
+
+function onCopyBudgetAddCatChange(){
+  const catSel = document.getElementById('copy-budget-add-cat');
+  const subSel = document.getElementById('copy-budget-add-sub');
+  if(!catSel || !subSel) return;
+  const catObj = findExpenseCategory(catSel.value);
+  const subs = (catObj && Array.isArray(catObj.subcategories)) ? catObj.subcategories : [];
+  subSel.innerHTML = '<option value="">Category Budget</option>' + subs.map(s =>
+    `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`
+  ).join('');
+}
+
+function loadCopyBudgetDraftFromSource(srcM, srcY){
+  const rows = (DB.budgets || []).filter(b => b && Number(b.month) === srcM && Number(b.year) === srcY && Number(b.budgetAmount) > 0);
+  _copyBudgetDraft = rows.map((b, idx) => ({
+    draftId: 'cbd-' + idx + '-' + Math.random().toString(36).slice(2, 6),
+    category: b.category,
+    subCategory: b.subCategory || null,
+    amount: Number(b.budgetAmount) || 0,
+    enabled: true
+  }));
+  renderCopyBudgetDraft();
+}
+
+function onCopyBudgetSourceChange(){
+  const srcM = parseInt(document.getElementById('copy-budget-src-month')?.value, 10);
+  const srcY = parseInt(document.getElementById('copy-budget-src-year')?.value, 10);
+  if(!srcM || !srcY) return;
+  loadCopyBudgetDraftFromSource(srcM, srcY);
+}
+
+function updateCopyBudgetSummaryLabel(){
+  const countLabel = document.getElementById('copy-budget-count-label');
+  if(!countLabel) return;
+  const activeItems = _copyBudgetDraft.filter(it => it.enabled && it.amount > 0);
+  const cats = [...new Set(activeItems.map(it => it.category))];
+  let totalPlanned = 0;
+  cats.forEach(cat => {
+    const main = activeItems.find(it => it.category === cat && !it.subCategory);
+    const subs = activeItems.filter(it => it.category === cat && it.subCategory);
+    totalPlanned += main ? main.amount : subs.reduce((s, x) => s + x.amount, 0);
+  });
+  countLabel.textContent = `${activeItems.length} item${activeItems.length === 1 ? '' : 's'} · ${fmt(totalPlanned)}`;
+}
+
+function renderCopyBudgetDraft(){
+  const container = document.getElementById('copy-budget-rows-container');
+  if(!container) return;
+  updateCopyBudgetSummaryLabel();
+
+  if(!_copyBudgetDraft.length){
+    const srcM = parseInt(document.getElementById('copy-budget-src-month')?.value, 10) || budgetSelMonth;
+    const srcY = parseInt(document.getElementById('copy-budget-src-year')?.value, 10) || budgetSelYear;
+    container.innerHTML = `<div style="text-align:center; padding:22px 10px; color:var(--muted); font-size:13px;">No budgets in ${monthName(srcM)} ${srcY}. Pick another Copy From month or add categories below.</div>`;
+    return;
+  }
+
+  const catOrder = [];
+  _copyBudgetDraft.forEach(it => { if(!catOrder.includes(it.category)) catOrder.push(it.category); });
+
+  container.innerHTML = catOrder.map(cat => {
+    const mainItem = _copyBudgetDraft.find(it => it.category === cat && !it.subCategory) || null;
+    const subItems = _copyBudgetDraft.filter(it => it.category === cat && it.subCategory);
+    const groupItems = (mainItem ? [mainItem] : []).concat(subItems);
+    const allChecked = groupItems.some(it => it.enabled);
+    const subSum = subItems.filter(it => it.enabled).reduce((s, it) => s + (Number(it.amount) || 0), 0);
+    const catEsc = escapeHtml(cat);
+    const catJs = cat.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+
+    const rightSideHtml = mainItem
+      ? `<div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
+          <div class="cb-amt-box">
+            <span class="text-xs muted" style="font-weight:700;">${currencySymbol()}</span>
+            <input type="text" inputmode="decimal" class="figure copy-budget-limit-input" data-draft-id="${mainItem.draftId}" value="${mainItem.amount}" onchange="updateCopyBudgetAmount('${mainItem.draftId}', this)" onblur="updateCopyBudgetAmount('${mainItem.draftId}', this)" onkeydown="if(event.key==='Enter'){ event.preventDefault(); updateCopyBudgetAmount('${mainItem.draftId}', this); }">
+          </div>
+          <button type="button" class="cb-remove-btn" title="Remove category budget" onclick="removeCopyBudgetCategory('${catJs}')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        </div>`
+      : `<div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+          <span class="text-xs muted figure" style="font-weight:700;">${fmt(subSum)}</span>
+          <button type="button" class="cb-remove-btn" title="Remove category" onclick="removeCopyBudgetCategory('${catJs}')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        </div>`;
+
+    const subsHtml = subItems.length
+      ? `<div class="cb-sub-list">${subItems.map(sub => `
+          <div class="cb-sub-row" style="${sub.enabled ? '' : 'opacity:0.5;'}">
+            <label style="display:flex; align-items:center; gap:7px; cursor:pointer; font-size:12.5px; color:var(--ink); min-width:0; flex:1;">
+              <input type="checkbox" class="copy-budget-item-check" data-draft-id="${sub.draftId}" ${sub.enabled ? 'checked' : ''} onchange="toggleCopyBudgetItem('${sub.draftId}', this.checked)" style="accent-color:var(--primary); width:14px; height:14px;">
+              <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(sub.subCategory)}</span>
+            </label>
+            <div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
+              <div class="cb-amt-box">
+                <span class="text-xs muted" style="font-weight:700;">${currencySymbol()}</span>
+                <input type="text" inputmode="decimal" class="figure copy-budget-limit-input" data-draft-id="${sub.draftId}" value="${sub.amount}" onchange="updateCopyBudgetAmount('${sub.draftId}', this)" onblur="updateCopyBudgetAmount('${sub.draftId}', this)" onkeydown="if(event.key==='Enter'){ event.preventDefault(); updateCopyBudgetAmount('${sub.draftId}', this); }">
+              </div>
+              <button type="button" class="cb-remove-btn" title="Remove subcategory" onclick="removeCopyBudgetItem('${sub.draftId}')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+            </div>
+          </div>
+        `).join('')}</div>`
+      : '';
+
+    return `
+      <div class="cb-group" style="${allChecked ? '' : 'opacity:0.55;'}">
+        <div class="cb-cat-row">
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13.5px; font-weight:700; color:var(--ink); min-width:0; flex:1;">
+            <input type="checkbox" class="copy-budget-cat-check" data-category="${catEsc}" ${allChecked ? 'checked' : ''} onchange="toggleCopyBudgetCategory('${catJs}', this.checked)" style="accent-color:var(--primary); width:15px; height:15px;">
+            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${catEsc}</span>
+          </label>
+          ${rightSideHtml}
+        </div>
+        ${subsHtml}
+      </div>
+    `;
+  }).join('');
+}
+
+function toggleCopyBudgetCategory(catName, checked){
+  _copyBudgetDraft.forEach(it => {
+    if(it.category === catName) it.enabled = Boolean(checked);
+  });
+  renderCopyBudgetDraft();
+}
+
+function toggleCopyBudgetItem(draftId, checked){
+  const item = _copyBudgetDraft.find(it => it.draftId === draftId);
+  if(item) item.enabled = Boolean(checked);
+  renderCopyBudgetDraft();
+}
+
+function updateCopyBudgetAmount(draftId, inputEl){
+  const item = _copyBudgetDraft.find(it => it.draftId === draftId);
+  if(!item || !inputEl) return;
+  const val = typeof evaluateTxAmountInput === 'function' ? evaluateTxAmountInput(inputEl) : (parseFloat(inputEl.value) || 0);
+  item.amount = Number.isFinite(val) && val >= 0 ? val : 0;
+  updateCopyBudgetSummaryLabel();
+  // Refresh parent category subtotal if subcategory-only
+  if(item.subCategory){
+    const hasMain = _copyBudgetDraft.some(it => it.category === item.category && !it.subCategory);
+    if(!hasMain) renderCopyBudgetDraft();
+  }
+}
+
+function removeCopyBudgetItem(draftId){
+  _copyBudgetDraft = _copyBudgetDraft.filter(it => it.draftId !== draftId);
+  renderCopyBudgetDraft();
+}
+
+function removeCopyBudgetCategory(catName){
+  _copyBudgetDraft = _copyBudgetDraft.filter(it => it.category !== catName);
+  renderCopyBudgetDraft();
+}
+
+function addCopyBudgetDraftItem(){
+  const cat = document.getElementById('copy-budget-add-cat')?.value;
+  const sub = (document.getElementById('copy-budget-add-sub')?.value || '').trim() || null;
+  const amtEl = document.getElementById('copy-budget-add-amt');
+  const amt = amtEl ? (typeof evaluateTxAmountInput === 'function' ? evaluateTxAmountInput(amtEl) : parseFloat(amtEl.value)) : 0;
+  if(!cat){ showToast('Select a category first', 'warning'); return; }
+  if(!amt || isNaN(amt) || amt <= 0){ showToast('Enter a valid limit greater than 0', 'warning'); return; }
+
+  const existing = _copyBudgetDraft.find(it => it.category === cat && (it.subCategory || null) === sub);
+  if(existing){
+    existing.amount = amt;
+    existing.enabled = true;
+  } else {
+    _copyBudgetDraft.push({
+      draftId: 'cbd-add-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+      category: cat,
+      subCategory: sub,
+      amount: amt,
+      enabled: true
+    });
+  }
+  if(amtEl) amtEl.value = '';
+  renderCopyBudgetDraft();
+}
+
 function openCopyBudgetModal(){
   const modal = document.getElementById('copy-budget-modal-backdrop');
   if(!modal) return;
 
-  const srcLabel = document.getElementById('copy-budget-source-label');
-  if(srcLabel) srcLabel.textContent = `${monthName(budgetSelMonth)} ${budgetSelYear}`;
+  const curRows = (DB.budgets || []).filter(b => b && Number(b.month) === budgetSelMonth && Number(b.year) === budgetSelYear && Number(b.budgetAmount) > 0);
+  let srcM = budgetSelMonth;
+  let srcY = budgetSelYear;
+  let destM = budgetSelMonth === 12 ? 1 : budgetSelMonth + 1;
+  let destY = budgetSelMonth === 12 ? budgetSelYear + 1 : budgetSelYear;
 
-  let nextM = budgetSelMonth === 12 ? 1 : budgetSelMonth + 1;
-  let nextY = budgetSelMonth === 12 ? budgetSelYear + 1 : budgetSelYear;
-
-  const destMSel = document.getElementById('copy-budget-dest-month');
-  const destYSel = document.getElementById('copy-budget-dest-year');
-  if(destMSel){
-    destMSel.innerHTML = MONTH_NAMES.map((name, i) =>
-      `<option value="${i+1}" ${i+1 === nextM ? 'selected' : ''}>${name}</option>`
-    ).join('');
-  }
-  if(destYSel){
-    const years = [budgetSelYear - 1, budgetSelYear, budgetSelYear + 1, budgetSelYear + 2];
-    destYSel.innerHTML = years.map(y =>
-      `<option value="${y}" ${y === nextY ? 'selected' : ''}>${y}</option>`
-    ).join('');
-  }
-
-  const rows = budgetProgress(DB.transactions, DB.budgets, budgetSelMonth, budgetSelYear);
-  const distinctCategories = [...new Set(rows.map(r => r.category))];
-  renderBudgetCategoryFilterMenu(distinctCategories);
-
-  const container = document.getElementById('copy-budget-rows-container');
-  const countLabel = document.getElementById('copy-budget-count-label');
-  if(countLabel) countLabel.textContent = `${distinctCategories.length} categor${distinctCategories.length === 1 ? 'y' : 'ies'}`;
-
-  if(!distinctCategories.length){
-    if(container) container.innerHTML = `<div style="text-align:center; padding:24px; color:var(--muted); font-size:13px;">No active budgets found in ${monthName(budgetSelMonth)} ${budgetSelYear} to copy.</div>`;
-  } else {
-    if(container){
-      container.innerHTML = distinctCategories.map(cat => {
-        const mainRow = rows.find(r => r.category === cat && !r.subCategory);
-        const subRows = rows.filter(r => r.category === cat && r.subCategory);
-        let defaultLimit = 0;
-        if(mainRow){
-          defaultLimit = mainRow.budgetAmount;
-        } else {
-          defaultLimit = subRows.reduce((s, r) => s + r.budgetAmount, 0);
-        }
-
-        return `
-          <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--line-soft); gap:12px;">
-            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13.5px; font-weight:600; color:var(--ink); min-width:0; flex:1;">
-              <input type="checkbox" class="copy-budget-cat-check" data-category="${escapeHtml(cat)}" checked style="accent-color:var(--primary); width:16px; height:16px;">
-              <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(cat)}</span>
-            </label>
-            <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
-              <span class="text-xs muted">${currencySymbol()}</span>
-              <input type="number" min="1" step="any" class="field-input figure copy-budget-limit-input" data-category="${escapeHtml(cat)}" value="${defaultLimit}" style="width:110px; padding:4px 8px; font-size:13px; font-weight:700;">
-            </div>
-          </div>
-        `;
-      }).join('');
+  // Smart default: if current viewed month has no budgets yet, copy FROM most recent month with budgets TO current month
+  if(!curRows.length){
+    const latest = getLatestBudgetMonthBefore(budgetSelMonth, budgetSelYear);
+    if(latest){
+      srcM = latest.month;
+      srcY = latest.year;
+      destM = budgetSelMonth;
+      destY = budgetSelYear;
     }
   }
+
+  const years = getActiveAppYears({ includeNextYear: true, extraYears: [srcY, destY] });
+  const srcMSel = document.getElementById('copy-budget-src-month');
+  const srcYSel = document.getElementById('copy-budget-src-year');
+  const destMSel = document.getElementById('copy-budget-dest-month');
+  const destYSel = document.getElementById('copy-budget-dest-year');
+
+  const mOpts = (sel) => MONTH_NAMES.map((name, i) => `<option value="${i+1}" ${i+1 === sel ? 'selected' : ''}>${name}</option>`).join('');
+  const yOpts = (sel) => years.map(y => `<option value="${y}" ${y === sel ? 'selected' : ''}>${y}</option>`).join('');
+
+  if(srcMSel) srcMSel.innerHTML = mOpts(srcM);
+  if(srcYSel) srcYSel.innerHTML = yOpts(srcY);
+  if(destMSel) destMSel.innerHTML = mOpts(destM);
+  if(destYSel) destYSel.innerHTML = yOpts(destY);
+
+  populateCopyBudgetAddControls();
+  const addAmt = document.getElementById('copy-budget-add-amt');
+  if(addAmt) addAmt.value = '';
+  loadCopyBudgetDraftFromSource(srcM, srcY);
 
   modal.classList.remove('hidden');
 }
@@ -19259,50 +19598,54 @@ function closeCopyBudgetModal(){
 }
 
 function executeCopyBudget(){
-  const destMSel = document.getElementById('copy-budget-dest-month');
-  const destYSel = document.getElementById('copy-budget-dest-year');
-  if(!destMSel || !destYSel) return;
+  const srcM = parseInt(document.getElementById('copy-budget-src-month')?.value, 10);
+  const srcY = parseInt(document.getElementById('copy-budget-src-year')?.value, 10);
+  const destM = parseInt(document.getElementById('copy-budget-dest-month')?.value, 10);
+  const destY = parseInt(document.getElementById('copy-budget-dest-year')?.value, 10);
+  if(!destM || !destY) return;
 
-  const destM = parseInt(destMSel.value, 10);
-  const destY = parseInt(destYSel.value, 10);
-
-  if(destM === budgetSelMonth && destY === budgetSelYear){
+  if(destM === srcM && destY === srcY){
     showToast('Destination month cannot be the same as the source month', 'warning');
     return;
   }
 
-  const checks = document.querySelectorAll('.copy-budget-cat-check:checked');
-  if(!checks.length){
-    showToast('Please select at least one category to copy', 'warning');
+  // Sync any pending inline edits/expressions before saving
+  document.querySelectorAll('#copy-budget-rows-container .copy-budget-limit-input').forEach(inp => {
+    const id = inp.getAttribute('data-draft-id');
+    const item = _copyBudgetDraft.find(it => it.draftId === id);
+    if(item){
+      const val = typeof evaluateTxAmountInput === 'function' ? evaluateTxAmountInput(inp) : (parseFloat(inp.value) || 0);
+      item.amount = Number.isFinite(val) && val > 0 ? val : 0;
+    }
+  });
+
+  const toApply = _copyBudgetDraft.filter(it => it.enabled && it.category && it.amount > 0);
+  if(!toApply.length){
+    showToast('Please select or add at least one budget to apply', 'warning');
     return;
   }
 
   if(!Array.isArray(DB.budgets)) DB.budgets = [];
 
-  let copiedCount = 0;
-  checks.forEach(chk => {
-    const cat = chk.getAttribute('data-category');
-    const input = document.querySelector(`.copy-budget-limit-input[data-category="${CSS.escape(cat)}"]`);
-    const limit = input ? parseFloat(input.value) : 0;
-    if(!cat || isNaN(limit) || limit <= 0) return;
-
+  let appliedCount = 0;
+  toApply.forEach(item => {
+    const subVal = item.subCategory || null;
     const existing = DB.budgets.find(b =>
-      b.month === destM && b.year === destY && b.category === cat && !b.subCategory
+      Number(b.month) === destM && Number(b.year) === destY && b.category === item.category && (b.subCategory || null) === subVal
     );
-
     if(existing){
-      existing.budgetAmount = limit;
-      copiedCount++;
+      existing.budgetAmount = item.amount;
+      appliedCount++;
     } else {
       DB.budgets.push({
         id: uid(),
-        category: cat,
-        subCategory: null,
-        budgetAmount: limit,
+        category: item.category,
+        subCategory: subVal,
+        budgetAmount: item.amount,
         month: destM,
         year: destY
       });
-      copiedCount++;
+      appliedCount++;
     }
   });
 
@@ -19312,7 +19655,7 @@ function executeCopyBudget(){
   budgetSelMonth = destM;
   budgetSelYear = destY;
   renderBudgets();
-  showToast(`Copied ${copiedCount} budget${copiedCount === 1 ? '' : 's'} to ${monthName(destM)} ${destY}!`, 'success');
+  showToast(`Applied ${appliedCount} budget${appliedCount === 1 ? '' : 's'} to ${monthName(destM)} ${destY}`, 'success');
 }
 
 function renderBudgets(){
@@ -23744,6 +24087,16 @@ function renderNotificationSettings(){
 
 
 /* ---------------- Short Tags Manager ---------------- */
+function toggleTagActive(tagId, isActive){
+  DB.tags = Array.isArray(DB.tags) && DB.tags.length ? DB.tags : JSON.parse(JSON.stringify(DEFAULT_TAGS));
+  const tag = DB.tags.find(t => t.id === tagId);
+  if(!tag) return;
+  tag.active = Boolean(isActive);
+  saveDB(true);
+  renderTagsSettings();
+  showToast(`Tag "${tag.name}" ${tag.active ? 'activated' : 'deactivated'}`, 'success');
+}
+
 function renderTagsSettings(){
   const container = document.getElementById('settings-tags-container');
   if(!container) return;
@@ -23756,20 +24109,26 @@ function renderTagsSettings(){
       </div>
 
       <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:20px;" id="settings-tags-list">
-        ${tags.map(tag => `
-          <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; background:var(--surface-2); border:1px solid var(--line-soft); border-radius:10px; gap:10px; flex-wrap:wrap;">
+        ${tags.map(tag => {
+          const isActive = tag.active !== false;
+          return `
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; background:var(--surface-2); border:1px solid var(--line-soft); border-radius:10px; gap:10px; flex-wrap:wrap; ${isActive ? '' : 'opacity:0.62;'}">
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
               <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:${tag.color || '#0D9488'};"></span>
               <span style="font-weight:700; font-size:13.5px; color:var(--ink);">${escapeHtml(tag.name)}</span>
               ${tag.isReimbursement ? '<span class="badge" style="background:rgba(13,148,136,0.12); color:var(--teal); font-size:11px; padding:2px 7px;">Reimbursable</span>' : ''}
-              ${tag.isPostpaid ? '<span class="badge" style="background:rgba(37,99,235,0.10); color:#1D4ED8; font-size:11px; padding:2px 7px;">Postpaid (For Month)</span>' : ''}
+              ${!isActive ? '<span class="badge badge-off" style="font-size:11px; padding:2px 7px;">Inactive</span>' : ''}
             </div>
-            <div style="display:flex; align-items:center; gap:6px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <label class="wn-switch" title="${isActive ? 'Deactivate tag' : 'Activate tag'}">
+                <input type="checkbox" data-tag-active="${escapeHtml(tag.id)}" ${isActive ? 'checked' : ''} onchange="toggleTagActive('${tag.id}', this.checked)" aria-label="Toggle ${escapeHtml(tag.name)} active">
+                <span class="wn-switch-track"></span>
+              </label>
               <button type="button" onclick="promptRenameTag('${tag.id}')" class="btn-ghost" style="padding:4px 10px; font-size:12px; height:28px;">Edit</button>
               <button type="button" onclick="deleteTag('${tag.id}')" class="btn-ghost" style="padding:4px 10px; font-size:12px; height:28px; color:var(--rose);">Delete</button>
             </div>
-          </div>
-        `).join('')}
+          </div>`;
+        }).join('')}
       </div>
 
       <div class="settings-add-section" style="margin-top:16px;">
@@ -23783,13 +24142,9 @@ function renderTagsSettings(){
             <option value="#D97706">Amber</option>
             <option value="#E11D48">Rose</option>
           </select>
-          <label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--ink); cursor:pointer;">
-            <input type="checkbox" id="new-tag-reimbursable" checked style="width:15px; height:15px;">
+          <label style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; color:var(--ink); cursor:pointer;">
+            <input type="checkbox" id="new-tag-reimbursable" checked style="width:15px; height:15px; accent-color:var(--primary);">
             Reimbursable
-          </label>
-          <label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--ink); cursor:pointer;">
-            <input type="checkbox" id="new-tag-postpaid" style="width:15px; height:15px;">
-            Postpaid (For Month)
           </label>
           <button type="submit" class="btn-dark" style="white-space:nowrap; padding:0 18px; height:38px;">Add Tag</button>
         </form>
@@ -23803,7 +24158,6 @@ function handleAddTag(e){
   const input = document.getElementById('new-tag-name');
   const colorSel = document.getElementById('new-tag-color');
   const reimbInput = document.getElementById('new-tag-reimbursable');
-  const postpaidInput = document.getElementById('new-tag-postpaid');
   if(!input) return;
 
   const rawName = input.value.trim();
@@ -23829,13 +24183,12 @@ function handleAddTag(e){
     name: name,
     color: colorSel ? colorSel.value : '#0D9488',
     isReimbursement: reimbInput ? reimbInput.checked : false,
-    isPostpaid: postpaidInput ? postpaidInput.checked : false
+    active: true
   });
 
   saveDB(true);
   renderTagsSettings();
   input.value = '';
-  if(postpaidInput) postpaidInput.checked = false;
   showToast(`Tag "${name}" added successfully`, 'success');
 }
 
@@ -23857,12 +24210,12 @@ function promptRenameTag(tagId){
   const idEl = document.getElementById('edit-tag-id');
   const nameEl = document.getElementById('edit-tag-name');
   const reimbEl = document.getElementById('edit-tag-reimbursable');
-  const postpaidEl = document.getElementById('edit-tag-postpaid');
+  const activeEl = document.getElementById('edit-tag-active');
   const swatchesEl = document.getElementById('edit-tag-swatches');
   if(idEl) idEl.value = tag.id;
   if(nameEl) nameEl.value = tag.name || '';
   if(reimbEl) reimbEl.checked = Boolean(tag.isReimbursement);
-  if(postpaidEl) postpaidEl.checked = Boolean(tag.isPostpaid);
+  if(activeEl) activeEl.checked = tag.active !== false;
   const currentColor = tag.color || '#0D9488';
   if(swatchesEl){
     swatchesEl.innerHTML = TAG_COLOR_SWATCHES.map(hex =>
@@ -23905,12 +24258,13 @@ function handleSaveEditTag(e){
   const oldName = tag.name;
   const newColor = document.getElementById('edit-tag-color')?.value || tag.color || '#0D9488';
   const newReimb = Boolean(document.getElementById('edit-tag-reimbursable')?.checked);
-  const newPostpaid = Boolean(document.getElementById('edit-tag-postpaid')?.checked);
+  const newActive = document.getElementById('edit-tag-active') ? Boolean(document.getElementById('edit-tag-active').checked) : (tag.active !== false);
 
   tag.name = cleanName;
   tag.color = newColor;
   tag.isReimbursement = newReimb;
-  tag.isPostpaid = newPostpaid;
+  tag.active = newActive;
+  delete tag.isPostpaid;
 
   // Sync updated tag name and reimbursable flag across linked transactions
   (DB.transactions || []).forEach(tx => {
@@ -26534,14 +26888,19 @@ function reverseCarryForward(cfId){
     return;
   }
 
-  const confirmed = confirm('Are you sure you want to reverse this carry-forward transfer of ' + fmt(cf.amount) + '? The transfer will be removed and funds restored to unallocated surplus.');
-  if(!confirmed) return;
-
-  DB.transactions = (DB.transactions || []).filter(t => t.id !== cf.txId);
-  DB.carryForwards = (DB.carryForwards || []).filter(c => c.id !== cf.id && c.txId !== cf.txId);
-  saveDB(true);
-  renderAll();
-  showToast('Carry-forward of ' + fmt(cf.amount) + ' reversed successfully', 'success');
+  openAppConfirmModal({
+    title: 'Reverse Carry-Forward',
+    html: 'Reverse carry-forward transfer of <strong>' + escapeHtml(fmt(cf.amount)) + '</strong>? The transfer will be removed and funds restored to unallocated surplus.',
+    confirmLabel: 'Reverse Transfer',
+    tone: 'danger',
+    onConfirm: () => {
+      DB.transactions = (DB.transactions || []).filter(t => t.id !== cf.txId);
+      DB.carryForwards = (DB.carryForwards || []).filter(c => c.id !== cf.id && c.txId !== cf.txId);
+      saveDB(true);
+      renderAll();
+      showToast('Carry-forward of ' + fmt(cf.amount) + ' reversed successfully', 'success');
+    }
+  });
 }
 
 
@@ -26559,11 +26918,9 @@ function populateMonthSelectOptions(selectEl, selectedMonth){
 
 function populateYearSelectOptions(selectEl, selectedYear, baseYear){
   if(!selectEl) return;
-  const nowY = new Date().getFullYear();
-  const startY = Math.min(baseYear - 1, nowY - 1);
-  const endY = Math.max(baseYear + 5, nowY + 5);
-  const years = [];
-  for(let y = startY; y <= endY; y++){ years.push(y); }
+  const years = typeof getActiveAppYears === 'function'
+    ? getActiveAppYears({ includeNextYear: true, extraYears: [selectedYear, baseYear] })
+    : [new Date().getFullYear(), new Date().getFullYear() + 1];
   selectEl.innerHTML = years.map(y => `<option value="${y}" ${y === selectedYear ? 'selected' : ''}>${y}</option>`).join('');
 }
 
@@ -27031,51 +27388,55 @@ function payBillFromReserve(goalId){
     showToast('No accumulated funds in this reserve to pay the bill', 'warning');
     return;
   }
-  if(!confirm('Pay bill of ' + fmt(cur) + ' from "' + g.name + '" reserve?\n\nThis will settle the bill and will NOT blow up your monthly spending budget.')){
-    return;
-  }
+  openAppConfirmModal({
+    title: 'Pay Bill From Reserve',
+    html: 'Pay bill of <strong>' + escapeHtml(fmt(cur)) + '</strong> from <strong>' + escapeHtml(g.name) + '</strong> reserve?<br><br>This will settle the bill without affecting your monthly spending budget.',
+    confirmLabel: 'Pay Bill',
+    tone: 'primary',
+    onConfirm: () => {
+      const todayStr = ymd(new Date());
+      const now = new Date();
+      const curM = now.getMonth() + 1, curY = now.getFullYear();
 
-  const todayStr = ymd(new Date());
-  const now = new Date();
-  const curM = now.getMonth() + 1, curY = now.getFullYear();
+      const tx = {
+        id: uid(),
+        type: 'expense',
+        category: g.name,
+        subCategory: 'Bill Reserve Payment',
+        amount: cur,
+        date: todayStr,
+        paymentMethod: g.savingIn || 'Bank Account',
+        description: 'Bill paid from ' + g.name + ' reserve',
+        fundedFromReserve: true,
+        linkedGoalId: g.id,
+        createdAt: new Date().toISOString()
+      };
+      DB.transactions = DB.transactions || [];
+      DB.transactions.unshift(tx);
 
-  const tx = {
-    id: uid(),
-    type: 'expense',
-    category: g.name,
-    subCategory: 'Bill Reserve Payment',
-    amount: cur,
-    date: todayStr,
-    paymentMethod: g.savingIn || 'Bank Account',
-    description: 'Bill paid from ' + g.name + ' reserve',
-    fundedFromReserve: true,
-    linkedGoalId: g.id,
-    createdAt: new Date().toISOString()
-  };
-  DB.transactions = DB.transactions || [];
-  DB.transactions.unshift(tx);
+      if(!DB.goalRollovers) DB.goalRollovers = [];
+      const rollRecord = {
+        id: uid(),
+        type: 'bill_reserve_paid',
+        goalId: g.id,
+        goalName: g.name,
+        targetGoalName: 'Bill Payment: ' + g.name,
+        amount: cur,
+        fromMonth: curM,
+        fromYear: curY,
+        toMonth: curM,
+        toYear: curY,
+        inTxId: tx.id,
+        date: new Date().toISOString()
+      };
+      DB.goalRollovers.push(rollRecord);
+      g.isBillPaid = true;
 
-  if(!DB.goalRollovers) DB.goalRollovers = [];
-  const rollRecord = {
-    id: uid(),
-    type: 'bill_reserve_paid',
-    goalId: g.id,
-    goalName: g.name,
-    targetGoalName: 'Bill Payment: ' + g.name,
-    amount: cur,
-    fromMonth: curM,
-    fromYear: curY,
-    toMonth: curM,
-    toYear: curY,
-    inTxId: tx.id,
-    date: new Date().toISOString()
-  };
-  DB.goalRollovers.push(rollRecord);
-  g.isBillPaid = true;
-
-  saveDB(true);
-  renderAllForCurrentPage();
-  showToast('Paid ' + fmt(cur) + ' for ' + g.name + ' from reserve! Budget remains balanced.', 'success');
+      saveDB(true);
+      renderAllForCurrentPage();
+      showToast('Paid ' + fmt(cur) + ' for ' + g.name + ' from reserve. Budget remains balanced.', 'success');
+    }
+  });
 }
 
 function executeSavingsTransfer(){
@@ -27103,10 +27464,21 @@ function executeSavingsTransfer(){
       }
     }
 
-    if(!confirm('Are you sure you want to transfer ' + fmt(amt) + ' from "' + goal.name + '" to ' + targetLabel + '?')){
-      return;
-    }
+    openAppConfirmModal({
+      title: 'Confirm Savings Transfer',
+      html: 'Transfer <strong>' + escapeHtml(fmt(amt)) + '</strong> from <strong>' + escapeHtml(goal.name) + '</strong> to <strong>' + escapeHtml(targetLabel) + '</strong>?',
+      confirmLabel: 'Confirm Transfer',
+      tone: 'primary',
+      onConfirm: () => commitSavingsTransfer(goal, amt, dest, btn)
+    });
+  } catch(err) {
+    console.error('Transfer failed:', err);
+    showToast('Transfer failed: ' + (err.message || 'Unknown error'), 'error');
+  }
+}
 
+function commitSavingsTransfer(goal, amt, dest, btn){
+  try {
     if(btn){ btn.disabled = true; btn.textContent = 'Transferring...'; }
     const SHORT_MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
     const sourceMonthName = SHORT_MONTHS[_rollGoalSourceM - 1];
@@ -27258,28 +27630,34 @@ function executeRollGoalToIncome(){
 function reverseGoalRollover(rolloverId){
   const record = (DB.goalRollovers || []).find(r => r.id === rolloverId);
   if(!record) return;
-  const confirmed = confirm('Reverse savings transfer of ' + fmt(record.amount) + ' from ' + record.goalName + '? This will return the funds to the goal.');
-  if(!confirmed) return;
-  DB.transactions = (DB.transactions || []).filter(t => t.id !== record.inTxId && (!record.outTxId || t.id !== record.outTxId));
-  DB.goalRollovers = (DB.goalRollovers || []).filter(r => r.id !== rolloverId);
-  DB.savingsRolloverHistory = (DB.savingsRolloverHistory || []).filter(r => r.id !== rolloverId);
-  
-  // Recalculate goal balance
-  const sourceGoal = (DB.savingsGoals || []).find(g => g.id === record.goalId);
-  if(sourceGoal) sourceGoal.currentAmount = getGoalCurrentAmount(sourceGoal);
-  if(record.targetGoalId){
-    const tgt = (DB.savingsGoals || []).find(g => g.id === record.targetGoalId);
-    if(tgt){
-      tgt.currentAmount = getGoalCurrentAmount(tgt);
-      if(tgt.isRolloverContinuation && getGoalAccumulatedDeposits(tgt) <= 0 && tgt.currentAmount <= 0){
-        DB.savingsGoals = DB.savingsGoals.filter(g => g.id !== tgt.id);
-      }
-    }
-  }
+  openAppConfirmModal({
+    title: 'Reverse Savings Transfer',
+    html: 'Reverse savings transfer of <strong>' + escapeHtml(fmt(record.amount)) + '</strong> from <strong>' + escapeHtml(record.goalName) + '</strong>? The funds will return to the goal.',
+    confirmLabel: 'Reverse Transfer',
+    tone: 'danger',
+    onConfirm: () => {
+      DB.transactions = (DB.transactions || []).filter(t => t.id !== record.inTxId && (!record.outTxId || t.id !== record.outTxId));
+      DB.goalRollovers = (DB.goalRollovers || []).filter(r => r.id !== rolloverId);
+      DB.savingsRolloverHistory = (DB.savingsRolloverHistory || []).filter(r => r.id !== rolloverId);
 
-  saveDB(true);
-  renderAllForCurrentPage();
-  showToast('Savings transfer reversed successfully. Funds returned to ' + record.goalName, 'success');
+      // Recalculate goal balance
+      const sourceGoal = (DB.savingsGoals || []).find(g => g.id === record.goalId);
+      if(sourceGoal) sourceGoal.currentAmount = getGoalCurrentAmount(sourceGoal);
+      if(record.targetGoalId){
+        const tgt = (DB.savingsGoals || []).find(g => g.id === record.targetGoalId);
+        if(tgt){
+          tgt.currentAmount = getGoalCurrentAmount(tgt);
+          if(tgt.isRolloverContinuation && getGoalAccumulatedDeposits(tgt) <= 0 && tgt.currentAmount <= 0){
+            DB.savingsGoals = DB.savingsGoals.filter(g => g.id !== tgt.id);
+          }
+        }
+      }
+
+      saveDB(true);
+      renderAllForCurrentPage();
+      showToast('Savings transfer reversed successfully. Funds returned to ' + record.goalName, 'success');
+    }
+  });
 }
 
 /* ---------------- init ---------------- */
@@ -28307,7 +28685,7 @@ function dispatchDesktopNotification(title, options){
 <div id="dash-vbar-tooltip" class="dash-vbar-tooltip"></div>
 <div id="rep-chart-popover" class="rep-popover"></div>
 
-<!-- Native Edit Tag Modal (Replaces browser prompt: Rename, Color Swatches, Reimbursable, Postpaid) -->
+<!-- Native Edit Tag Modal (Rename, Color Swatches, Reimbursable, Active) -->
 <div id="edit-tag-modal-backdrop" class="modal-backdrop hidden" onclick="if(event.target===this) closeEditTagModal()">
   <div class="modal" style="max-width:400px;">
     <button class="modal-close" onclick="closeEditTagModal()" aria-label="Close">✕</button>
@@ -28326,14 +28704,14 @@ function dispatchDesktopNotification(title, options){
         <div id="edit-tag-swatches" class="tag-color-swatches"></div>
       </div>
 
-      <div style="margin-bottom:18px; display:flex; flex-direction:column; gap:10px;">
+      <div style="margin-bottom:18px; display:flex; align-items:center; gap:20px; flex-wrap:wrap;">
         <label style="display:inline-flex; align-items:center; gap:8px; font-size:13px; font-weight:600; color:var(--ink); cursor:pointer;">
-          <input type="checkbox" id="edit-tag-reimbursable" style="width:16px; height:16px;">
-          Reimbursable (Tracks in Benefits Reimbursements)
+          <input type="checkbox" id="edit-tag-reimbursable" style="width:16px; height:16px; accent-color:var(--primary);">
+          Reimbursable
         </label>
         <label style="display:inline-flex; align-items:center; gap:8px; font-size:13px; font-weight:600; color:var(--ink); cursor:pointer;">
-          <input type="checkbox" id="edit-tag-postpaid" style="width:16px; height:16px;">
-          Postpaid (Shows Service Month selector)
+          <input type="checkbox" id="edit-tag-active" checked style="width:16px; height:16px; accent-color:var(--primary);">
+          Active
         </label>
       </div>
 
@@ -28381,6 +28759,26 @@ function dispatchDesktopNotification(title, options){
         <button type="submit" class="btn-primary">Add Subcategory</button>
       </div>
     </form>
+  </div>
+</div>
+
+<!-- Reusable Centered In-App Confirmation Modal (Replaces native browser confirm()) -->
+<div id="app-confirm-modal-backdrop" class="modal-backdrop hidden" onclick="if(event.target===this) closeAppConfirmModal()">
+  <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="app-confirm-title" style="max-width:410px; padding:22px 24px;">
+    <button class="modal-close" onclick="closeAppConfirmModal()" aria-label="Close">✕</button>
+    <div style="display:flex; align-items:flex-start; gap:12px; margin-bottom:14px;">
+      <div id="app-confirm-icon" style="width:38px; height:38px; border-radius:10px; background:rgba(225,29,72,0.10); color:var(--rose); display:flex; align-items:center; justify-content:center; flex-shrink:0; margin-top:1px;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      </div>
+      <div style="min-width:0; flex:1;">
+        <h2 id="app-confirm-title" style="margin:0 0 4px; font-size:17px; color:var(--ink);">Confirm Action</h2>
+        <p id="app-confirm-message" class="text-sm muted" style="margin:0; line-height:1.5;"></p>
+      </div>
+    </div>
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:18px;">
+      <button type="button" id="app-confirm-cancel-btn" class="btn-ghost" onclick="closeAppConfirmModal()">Cancel</button>
+      <button type="button" id="app-confirm-ok-btn" class="btn-primary" onclick="confirmAppConfirmModal()">Confirm</button>
+    </div>
   </div>
 </div>
 
