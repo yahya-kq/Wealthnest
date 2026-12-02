@@ -20478,23 +20478,20 @@ let savingsStatusFilter = new Set(); // empty = All Statuses
 const SAVINGS_STATUS_DEFS = [
   { id: 'in_progress', label: 'In Progress' },
   { id: 'achieved', label: 'Achieved' },
+  { id: 'used', label: 'Used' },
+  { id: 'paid', label: 'Paid' },
   { id: 'settled', label: 'Settled' },
-  { id: 'paid', label: 'Paid (Bills)' },
   { id: 'partial', label: 'Partially Transferred' },
   { id: 'overdue', label: 'Overdue / Due Soon' },
   { id: 'dismissed', label: 'Dismissed' }
 ];
 
 function savingsYearOptions(){
-  const ySet = new Set([new Date().getFullYear()]);
-  (DB.transactions || []).forEach(t => { const pd = parseTxDate(t.date); if(pd.year) ySet.add(pd.year); });
-  (DB.savingsGoals || []).forEach(g => {
-    const eff = getGoalEffectiveMonthYear(g);
-    if(eff && eff.year) ySet.add(eff.year);
-    const s = parseYmFromDateStr(g.startDate); if(s && s.year) ySet.add(s.year);
-    const d = parseYmFromDateStr(g.deadline); if(d && d.year) ySet.add(d.year);
-  });
-  return [...ySet].sort((a, b) => b - a);
+  if(typeof getActiveAppYears === 'function'){
+    return getActiveAppYears({ includeNextYear: true }).slice().sort((a, b) => b - a);
+  }
+  const nowY = new Date().getFullYear();
+  return [nowY + 1, nowY];
 }
 
 function syncLegacySavingsPeriodVars(){
@@ -20690,7 +20687,8 @@ function classifySavingsGoal(g, todayStr){
   }
 
   let statusKey = 'in_progress';
-  if(g.paid || isFullySpent) statusKey = 'paid';
+  if(g.paid) statusKey = 'paid';
+  else if(isFullySpent) statusKey = 'used';
   else if(g.dismissed) statusKey = 'dismissed';
   else if(isFullySettled) statusKey = 'settled';
   else if(isPartiallyTransferred) statusKey = 'partial';
