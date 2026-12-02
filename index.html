@@ -6,12 +6,12 @@
 <title>WealthNest</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234338CA' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M21 12V7H5a2 2 0 0 1 0-4h14v4'/><path d='M3 5v14a2 2 0 0 0 2 2h16v-5'/><path d='M18 12a2 2 0 0 0 0 4h4v-4Z'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
-<script>if(typeof Chart==='undefined'){document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"><\/script>');}</script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://wqqnrtyeahxxmwfxxyzv.supabase.co" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" onerror="var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js';document.head.appendChild(s);"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-<script>if(typeof html2pdf==='undefined'){document.write('<script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"><\\/script>');}</script>
 <style>
   :root{
     --bg:#F8FAFC; --surface:#FFFFFF; --surface-2:#F8FAFC; --ink:#0F172A; --muted:#64748B; --muted-2:#94A3B8;
@@ -3718,8 +3718,8 @@ table.inv-tbl .num { text-align:right; font-family:var(--font-mono); font-varian
           <h2 class="section-title">Categories &amp; Subcategories</h2>
           
           <div class="chip-row" id="cat-type-chips" style="margin-bottom:16px;"></div>
-          <label class="field-label" for="category-search">Search Categories</label>
-          <input type="search" id="category-search" class="field-input" placeholder="Search categories..." oninput="renderCategoryList()" style="margin-bottom:16px;">
+          <label class="field-label" id="category-search-label" for="category-search">Search Expense</label>
+          <input type="search" id="category-search" class="field-input" placeholder="Search categories and subcategories..." oninput="renderCategoryList()" style="margin-bottom:16px;">
           <div id="cat-list"></div>
           <div class="settings-add-section">
             <h3 class="section-title">Add Category</h3>
@@ -6482,48 +6482,145 @@ function buildSeed(){
   return { transactions, budgets, yearlyBudget, savingsGoals, investments, soldInvestments, investmentActivity, categories, currency, currencyMigrationDone:true, paymentMethods:[...DEFAULT_PAYMENT_METHODS], activityLog:[], recycleBin:[], allowanceAccounts, tags:[...DEFAULT_TAGS] };
 }
 
-function mergeDefaultCategories(cats){
+function ensureDeletedDefaults(state){
+  const s = state || (typeof DB !== 'undefined' ? DB : null);
+  if(!s || typeof s !== 'object'){
+    return { income:[], expense:[], savings:[], investments:[], subcategories:{}, tags:[], paymentMethods:[] };
+  }
+  if(!s.deletedDefaults || typeof s.deletedDefaults !== 'object') s.deletedDefaults = {};
+  ['income','expense','savings','investments','tags','paymentMethods'].forEach(k => {
+    if(!Array.isArray(s.deletedDefaults[k])) s.deletedDefaults[k] = [];
+  });
+  if(!s.deletedDefaults.subcategories || typeof s.deletedDefaults.subcategories !== 'object'){
+    s.deletedDefaults.subcategories = {};
+  }
+  return s.deletedDefaults;
+}
+
+function isDefaultDeleted(state, kind, name, parentCat){
+  if(!name) return false;
+  const dd = ensureDeletedDefaults(state);
+  const norm = String(name).trim().toLowerCase();
+  if(kind === 'subcategory'){
+    const pKey = String(parentCat || '').trim().toLowerCase();
+    const list = dd.subcategories[pKey];
+    return Array.isArray(list) && list.includes(norm);
+  }
+  const arr = dd[kind];
+  return Array.isArray(arr) && arr.includes(norm);
+}
+
+function markDefaultDeleted(kind, name, parentCat, state){
+  if(!name) return;
+  const dd = ensureDeletedDefaults(state || DB);
+  const norm = String(name).trim().toLowerCase();
+  if(!norm) return;
+  if(kind === 'subcategory'){
+    const pKey = String(parentCat || '').trim().toLowerCase();
+    if(!pKey) return;
+    if(!Array.isArray(dd.subcategories[pKey])) dd.subcategories[pKey] = [];
+    if(!dd.subcategories[pKey].includes(norm)) dd.subcategories[pKey].push(norm);
+    return;
+  }
+  if(Array.isArray(dd[kind]) && !dd[kind].includes(norm)){
+    dd[kind].push(norm);
+  }
+}
+
+function unmarkDefaultDeleted(kind, name, parentCat, state){
+  if(!name) return;
+  const dd = ensureDeletedDefaults(state || DB);
+  const norm = String(name).trim().toLowerCase();
+  if(!norm) return;
+  if(kind === 'subcategory'){
+    const pKey = String(parentCat || '').trim().toLowerCase();
+    if(Array.isArray(dd.subcategories[pKey])){
+      dd.subcategories[pKey] = dd.subcategories[pKey].filter(v => v !== norm);
+    }
+    return;
+  }
+  if(Array.isArray(dd[kind])){
+    dd[kind] = dd[kind].filter(v => v !== norm);
+  }
+}
+
+function getConfiguredTags(state){
+  const s = state || (typeof DB !== 'undefined' ? DB : null);
+  if(!s || typeof s !== 'object') return JSON.parse(JSON.stringify(DEFAULT_TAGS));
+  if(Array.isArray(s.tags)){
+    if(s.tags.length > 0 || s.tagsInitialized || ensureDeletedDefaults(s).tags.length > 0){
+      return s.tags;
+    }
+  }
+  s.tags = JSON.parse(JSON.stringify(DEFAULT_TAGS));
+  s.tagsInitialized = true;
+  return s.tags;
+}
+
+function mergeDefaultCategories(cats, state){
   if(!cats) cats = { income:[], expense:[], savings:[], investments:[] };
   if(!Array.isArray(cats.income)) cats.income = [];
   if(!Array.isArray(cats.expense)) cats.expense = [];
   if(!Array.isArray(cats.savings)) cats.savings = [];
   if(!Array.isArray(cats.investments)) cats.investments = [];
 
-  DEFAULT_INCOME_CATEGORIES.forEach(name => {
-    if(!cats.income.some(existing => existing.trim().toLowerCase() === name.trim().toLowerCase())){
-      cats.income.push(name);
-    }
-  });
+  cats.expense = cats.expense.map(c => {
+    if(typeof c === 'string') return { name: c, subcategories: [] };
+    if(!c || typeof c !== 'object') return null;
+    if(!Array.isArray(c.subcategories)) c.subcategories = [];
+    return c;
+  }).filter(Boolean);
 
-  if(cats.investments.length === 0){
+  const s = state || null;
+  const alreadySeeded = Boolean(
+    (s && s.defaultsSeeded) ||
+    cats.income.length > 0 ||
+    cats.expense.length > 0 ||
+    cats.savings.length > 0
+  );
+
+  if(!alreadySeeded){
+    DEFAULT_INCOME_CATEGORIES.forEach(name => {
+      if(isDefaultDeleted(s, 'income', name)) return;
+      if(!cats.income.some(existing => String(existing).trim().toLowerCase() === name.trim().toLowerCase())){
+        cats.income.push(name);
+      }
+    });
+
+    DEFAULT_EXPENSE_CATEGORIES.forEach(defExp => {
+      if(isDefaultDeleted(s, 'expense', defExp.name)) return;
+      let cat = cats.expense.find(existing => (existing.name || existing).trim().toLowerCase() === defExp.name.trim().toLowerCase());
+      if(!cat){
+        const allowedSubs = defExp.subcategories.filter(sub => !isDefaultDeleted(s, 'subcategory', sub, defExp.name));
+        cats.expense.push({ name: defExp.name, subcategories: allowedSubs });
+      } else {
+        if(!Array.isArray(cat.subcategories)) cat.subcategories = [];
+        defExp.subcategories.forEach(sub => {
+          if(isDefaultDeleted(s, 'subcategory', sub, defExp.name)) return;
+          if(!cat.subcategories.some(existingSub => String(existingSub).trim().toLowerCase() === sub.trim().toLowerCase())){
+            cat.subcategories.push(sub);
+          }
+        });
+      }
+    });
+
+    DEFAULT_SAVINGS_CATEGORIES.forEach(name => {
+      if(isDefaultDeleted(s, 'savings', name)) return;
+      if(!cats.savings.some(existing => String(existing).trim().toLowerCase() === name.trim().toLowerCase())){
+        cats.savings.push(name);
+      }
+    });
+  }
+
+  // Seed default investment categories only once if empty and not yet seeded
+  if(cats.investments.length === 0 && !(s && s.defaultsSeeded)){
     DEFAULT_INVESTMENT_CATEGORIES.forEach(name => {
+      if(isDefaultDeleted(s, 'investments', name)) return;
       cats.investments.push(name);
     });
   }
 
-  DEFAULT_EXPENSE_CATEGORIES.forEach(defExp => {
-    let cat = cats.expense.find(existing => (existing.name || existing).trim().toLowerCase() === defExp.name.trim().toLowerCase());
-    if(!cat){
-      cats.expense.push({ name: defExp.name, subcategories: [...defExp.subcategories] });
-    } else {
-      if(typeof cat === 'string') {
-        cat = { name: cat, subcategories: [] };
-      }
-      if(!Array.isArray(cat.subcategories)) cat.subcategories = [];
-      defExp.subcategories.forEach(sub => {
-        if(!cat.subcategories.some(existingSub => existingSub.trim().toLowerCase() === sub.trim().toLowerCase())){
-          cat.subcategories.push(sub);
-        }
-      });
-    }
-  });
-
-  DEFAULT_SAVINGS_CATEGORIES.forEach(name => {
-    if(!cats.savings.some(existing => existing.trim().toLowerCase() === name.trim().toLowerCase())){
-      cats.savings.push(name);
-    }
-  });
-
+  if(s && typeof s === 'object') s.defaultsSeeded = true;
   return cats;
 }
 
@@ -6554,18 +6651,18 @@ function ensureDemoBudgetData(){
   if (!Array.isArray(DB.savingsRolloverHistory)) DB.savingsRolloverHistory = [];
   if (!Array.isArray(DB.dismissedCarryForwards)) DB.dismissedCarryForwards = [];
   if (!DB.preferences || typeof DB.preferences !== 'object') DB.preferences = {};
-  if (!Array.isArray(DB.tags) || !DB.tags.length) {
-    DB.tags = JSON.parse(JSON.stringify(DEFAULT_TAGS));
-  }
+  ensureDeletedDefaults(DB);
+  DB.tags = getConfiguredTags(DB);
   DB.tags.forEach(t => { if (t && typeof t === 'object' && t.active === undefined) t.active = true; });
 
-  DB.categories = mergeDefaultCategories(DB.categories || {});
+  DB.categories = mergeDefaultCategories(DB.categories || {}, DB);
   DB.budgets = DB.budgets || [];
   DB.investments = Array.isArray(DB.investments) ? DB.investments : [];
   DB.soldInvestments = Array.isArray(DB.soldInvestments) ? DB.soldInvestments : [];
-  if(!Array.isArray(DB.paymentMethods) || !DB.paymentMethods.length){
+  if(!Array.isArray(DB.paymentMethods) || (!DB.paymentMethods.length && !DB.paymentMethodsInitialized)){
     DB.paymentMethods = [...DEFAULT_PAYMENT_METHODS];
   }
+  DB.paymentMethodsInitialized = true;
   // Ensure allowance accounts exist (backward-compat migration)
   if(!Array.isArray(DB.allowanceAccounts)){
     DB.allowanceAccounts = [
@@ -6574,20 +6671,20 @@ function ensureDemoBudgetData(){
       { id: 'mobile-allow', name: 'Mobile / Internet Allowance', limit: 5000, period: 'month', active: true, color: '#6366F1' }
     ];
   }
-  // Migrate: add color if missing
-  (DB.allowanceAccounts || []).forEach(a => { if(!a.color) a.color = '#7C3AED'; if(a.name && !DB.paymentMethods.includes(a.name)) DB.paymentMethods.push(a.name); });
+  // Migrate: add color if missing (do NOT re-inject deleted payment methods)
+  (DB.allowanceAccounts || []).forEach(a => { if(!a.color) a.color = '#7C3AED'; });
 }
 ensureDemoBudgetData();
 
-function migrateCategories(cats){
+function migrateCategories(cats, state){
   if(!cats) cats = { income:[], expense:[], savings:[], investments:[] };
-  if(!cats.expense) cats.expense = JSON.parse(JSON.stringify(DEFAULT_EXPENSE_CATEGORIES));
+  if(!Array.isArray(cats.expense)) cats.expense = JSON.parse(JSON.stringify(DEFAULT_EXPENSE_CATEGORIES));
   cats.expense = cats.expense.map(c => {
     if(typeof c === 'string') return { name: c, subcategories: [] };
     if(!c.subcategories) c.subcategories = [];
     return c;
   });
-  return mergeDefaultCategories(cats);
+  return mergeDefaultCategories(cats, state);
 }
 
 function hasMeaningfulFinances(state){
@@ -6601,12 +6698,15 @@ function hasMeaningfulFinances(state){
   return (txCount + budgetCount + goalCount + plannedCount + invCount + soldCount) > 0;
 }
 
-function createLocalDataBackup(reason = 'auto'){
+let _lastLocalBackupTs = 0;
+function createLocalDataBackup(reason = 'auto', force = false){
   try {
+    const nowTs = Date.now();
+    if(!force && (nowTs - _lastLocalBackupTs) < 5 * 60 * 1000) return;
     if (typeof DB === 'object' && DB && hasMeaningfulFinances(DB)) {
-      const ts = Date.now();
-      localStorage.setItem('wealthnest_backup_' + ts, JSON.stringify({
-        timestamp: ts,
+      _lastLocalBackupTs = nowTs;
+      localStorage.setItem('wealthnest_backup_' + nowTs, JSON.stringify({
+        timestamp: nowTs,
         reason,
         data: DB
       }));
@@ -6621,13 +6721,14 @@ function createLocalDataBackup(reason = 'auto'){
 
 function sanitizeLoadedDB(parsed){
   if (!parsed || typeof parsed !== 'object') return;
-  parsed.categories = migrateCategories(parsed.categories || {});
+  ensureDeletedDefaults(parsed);
+  parsed.categories = migrateCategories(parsed.categories || {}, parsed);
   parsed.transactions = Array.isArray(parsed.transactions) ? parsed.transactions : [];
   parsed.budgets = Array.isArray(parsed.budgets) ? parsed.budgets : [];
   parsed.savingsGoals = Array.isArray(parsed.savingsGoals) ? parsed.savingsGoals : [];
   parsed.plannedSavingsGoals = Array.isArray(parsed.plannedSavingsGoals) ? parsed.plannedSavingsGoals : [];
-  parsed.warningRules = ensureWarningRules(parsed.warningRules);
-  parsed.tags = Array.isArray(parsed.tags) && parsed.tags.length ? parsed.tags : JSON.parse(JSON.stringify(DEFAULT_TAGS));
+  parsed.warningRules = ensureWarningRules(parsed.warningRules, parsed);
+  parsed.tags = getConfiguredTags(parsed);
   parsed.tags.forEach(t => { if (t && typeof t === 'object' && t.active === undefined) t.active = true; });
   if(parsed.categories && Array.isArray(parsed.categories.savings)){
     parsed.categories.savings = parsed.categories.savings.filter(c => c !== 'Monthly Savings' && c !== 'Monthly Savings Allocation (General)' && c !== 'Monthly Savings Pool');
@@ -6698,7 +6799,8 @@ function sanitizeLoadedDB(parsed){
     s.soldDate = s.saleDate;
     s.saleType = s.saleType || ((s.name || '').toLowerCase().includes('partial') ? 'partial' : 'full');
   });
-  parsed.paymentMethods = Array.isArray(parsed.paymentMethods) && parsed.paymentMethods.length ? parsed.paymentMethods : [...DEFAULT_PAYMENT_METHODS];
+  parsed.paymentMethods = (Array.isArray(parsed.paymentMethods) && (parsed.paymentMethods.length || parsed.paymentMethodsInitialized)) ? parsed.paymentMethods : [...DEFAULT_PAYMENT_METHODS];
+  parsed.paymentMethodsInitialized = true;
   if(!parsed.currency) parsed.currency = DEFAULT_CURRENCY;
   if(!parsed.currencyMigrationDone){
     if(parsed.currency.code === 'USD') parsed.currency = DEFAULT_CURRENCY;
@@ -6720,9 +6822,9 @@ function sanitizeLoadedDB(parsed){
   if(!parsed.budgets) parsed.budgets = [];
   parsed.budgets.forEach(b => { if(b.subCategory === undefined) b.subCategory = null; });
 
-  // Ensure 'Savings Transfer' is pre-registered in income categories so it never shows [Deleted]
+  // Ensure 'Savings Transfer' is registered in income categories unless explicitly deleted
   if(parsed.categories && Array.isArray(parsed.categories.income)){
-    if(!parsed.categories.income.includes('Savings Transfer')){
+    if(!isDefaultDeleted(parsed, 'income', 'Savings Transfer') && !parsed.categories.income.some(c => String(c).toLowerCase() === 'savings transfer')){
       parsed.categories.income.push('Savings Transfer');
     }
   }
@@ -6801,14 +6903,18 @@ function loadDB(){
   return seed;
 }
 
-async function flushCloudSyncNow(){
+const LOCAL_DIRTY_KEY = 'wealthnest_local_dirty_ts';
+let _cloudSyncInFlight = null;
+let _cloudSyncPendingAgain = false;
+let _cloudSyncIntentionalWrite = false;
+
+async function _executeCloudSyncOnce(){
   if (!supabaseClient || !currentUser) return;
-  clearTimeout(syncTimer);
   try {
     // CRITICAL DATA PROTECTION GUARD:
-    // If local state has no meaningful transactions/budgets/goals,
-    // NEVER overwrite cloud data without verifying whether cloud already has data!
-    if (!hasMeaningfulFinances(DB)) {
+    // Prevent an accidental uninitialized empty local template from wiping populated cloud data,
+    // while allowing intentional user edits/deletions to sync cleanly.
+    if (!hasMeaningfulFinances(DB) && !_cloudSyncIntentionalWrite && !DB._lastModified) {
       const { data } = await supabaseClient
         .from('user_finances')
         .select('data, updated_at')
@@ -6820,8 +6926,9 @@ async function flushCloudSyncNow(){
         DB = data.data;
         sanitizeLoadedDB(DB);
         lastSyncedAt = data.updated_at ? new Date(data.updated_at) : new Date();
-        localStorage.setItem("wealthnest_user_" + currentUser.id, JSON.stringify(DB));
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(DB));
+        const serializedRestore = JSON.stringify(DB);
+        localStorage.setItem("wealthnest_user_" + currentUser.id, serializedRestore);
+        localStorage.setItem(STORAGE_KEY, serializedRestore);
         if(typeof applyCloudPreferencesToUI === 'function') applyCloudPreferencesToUI();
         renderAllForCurrentPage();
         return;
@@ -6829,6 +6936,7 @@ async function flushCloudSyncNow(){
     }
 
     createLocalDataBackup('pre_cloud_sync');
+    const syncedLm = Number(DB._lastModified || Date.now());
     const nowIso = new Date().toISOString();
     const { error } = await supabaseClient.from('user_finances').upsert({
       user_id: currentUser.id,
@@ -6837,6 +6945,10 @@ async function flushCloudSyncNow(){
     });
     if (!error) {
       lastSyncedAt = new Date();
+      try {
+        const curDirty = Number(localStorage.getItem(LOCAL_DIRTY_KEY) || 0);
+        if (curDirty <= syncedLm) localStorage.removeItem(LOCAL_DIRTY_KEY);
+      } catch(e){}
       updateCloudSyncStatus();
       if (typeof syncNormalizedInvestmentsToCloud === 'function') {
         syncNormalizedInvestmentsToCloud(currentUser.id).catch(() => {});
@@ -6847,18 +6959,42 @@ async function flushCloudSyncNow(){
   }
 }
 
+async function flushCloudSyncNow(){
+  if (!supabaseClient || !currentUser) return;
+  clearTimeout(syncTimer);
+  if (_cloudSyncInFlight) {
+    _cloudSyncPendingAgain = true;
+    return _cloudSyncInFlight;
+  }
+  _cloudSyncInFlight = (async () => {
+    try {
+      do {
+        _cloudSyncPendingAgain = false;
+        await _executeCloudSyncOnce();
+      } while (_cloudSyncPendingAgain);
+    } finally {
+      _cloudSyncInFlight = null;
+    }
+  })();
+  return _cloudSyncInFlight;
+}
+
 function saveDB(immediateSync = false){
-  DB._lastModified = Date.now();
+  const nowTs = Date.now();
+  DB._lastModified = nowTs;
+  _cloudSyncIntentionalWrite = true;
+  const serialized = JSON.stringify(DB);
   if (currentUser && currentUser.id) {
-    localStorage.setItem("wealthnest_user_" + currentUser.id, JSON.stringify(DB));
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(DB));
+    try { localStorage.setItem(LOCAL_DIRTY_KEY, String(nowTs)); } catch(e){}
+    localStorage.setItem("wealthnest_user_" + currentUser.id, serialized);
+    localStorage.setItem(STORAGE_KEY, serialized);
     if (immediateSync) {
       flushCloudSyncNow();
     } else {
       scheduleCloudSync();
     }
   } else {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(DB));
+    localStorage.setItem(STORAGE_KEY, serialized);
   }
 }
 
@@ -7135,7 +7271,11 @@ async function initAuth(){
       const hashPage = getValidHashPage();
       const savedPage = localStorage.getItem('wealthnest_current_page');
       const targetPage = hashPage || (savedPage && VALID_APP_PAGES.includes(savedPage) ? savedPage : 'dashboard');
-      goToApp(targetPage, { replace: true });
+      const appShellEl = document.getElementById('app-shell');
+      const alreadyOnTarget = appShellEl && !appShellEl.classList.contains('hidden') && currentPage === targetPage;
+      if (!alreadyOnTarget) {
+        goToApp(targetPage, { replace: true });
+      }
       if (hasAuthRedirect) {
         closeAuthModal();
       }
@@ -7221,39 +7361,63 @@ async function loadUserFinancesFromSupabase(userId){
     }
 
     const cloudData = data && data.data && typeof data.data === 'object' ? data.data : null;
-    const cloudHasData = hasMeaningfulFinances(cloudData);
-    const localHasData = hasMeaningfulFinances(DB) || hasMeaningfulFinances(cachedLocal);
+    const cloudHasData = Boolean(cloudData && (hasMeaningfulFinances(cloudData) || cloudData._lastModified));
+    const localHasData = Boolean(hasMeaningfulFinances(DB) || hasMeaningfulFinances(cachedLocal) || (DB && DB._lastModified) || (cachedLocal && cachedLocal._lastModified));
+    const dirtyTs = Number(localStorage.getItem(LOCAL_DIRTY_KEY) || 0);
+    let dataChanged = false;
 
     if (cloudHasData && !localHasData) {
-      // Cloud has real data and local is empty/seed: ALWAYS adopt cloud data
-      createLocalDataBackup('pre_cloud_sync');
+      // Cloud has real data and local is empty/cleared: ALWAYS adopt cloud data
       DB = cloudData;
       sanitizeLoadedDB(DB);
       lastSyncedAt = data.updated_at ? new Date(data.updated_at) : new Date();
-      localStorage.setItem(localUserKey, JSON.stringify(DB));
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(DB));
+      const s = JSON.stringify(DB);
+      localStorage.setItem(localUserKey, s);
+      localStorage.setItem(STORAGE_KEY, s);
+      try { localStorage.removeItem(LOCAL_DIRTY_KEY); } catch(e){}
+      dataChanged = true;
     } else if (!cloudHasData && localHasData) {
       // Local has real data and cloud is empty: push local to cloud
-      const bestLocal = hasMeaningfulFinances(DB) ? DB : cachedLocal;
+      const bestLocal = (hasMeaningfulFinances(DB) || (DB && DB._lastModified)) ? DB : cachedLocal;
       DB = bestLocal;
       sanitizeLoadedDB(DB);
-      createLocalDataBackup('pre_cloud_push');
+      createLocalDataBackup('pre_cloud_push', true);
+      _cloudSyncIntentionalWrite = true;
       await flushCloudSyncNow();
-      localStorage.setItem(localUserKey, JSON.stringify(DB));
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(DB));
+      const s = JSON.stringify(DB);
+      localStorage.setItem(localUserKey, s);
+      localStorage.setItem(STORAGE_KEY, s);
+      dataChanged = true;
     } else if (cloudHasData && localHasData) {
-      // Both have data: evaluate timestamps safely
-      createLocalDataBackup('pre_sync_eval');
+      // Both have data: compare _lastModified (client monotonic clock) and local dirty flag
+      const cloudLm = Number(cloudData._lastModified || 0);
+      const localLm = Number((DB && DB._lastModified) || 0);
       const cloudTime = data.updated_at ? new Date(data.updated_at).getTime() : 0;
-      const localTime = (DB && DB._lastModified) ? DB._lastModified : 0;
-      if (localTime > cloudTime + 2000) {
+
+      if (dirtyTs > 0 && localLm >= cloudLm) {
+        // Local has unsynced edits/deletes (e.g. quick refresh after Recycle Bin delete): push local to cloud!
+        _cloudSyncIntentionalWrite = true;
         flushCloudSyncNow();
+        lastSyncedAt = new Date();
+      } else if (cloudLm > 0 && cloudLm === localLm) {
+        // Fast path: local cache already matches cloud identically — skip redundant storage writes & full re-render!
+        lastSyncedAt = data.updated_at ? new Date(data.updated_at) : new Date();
+        try { localStorage.removeItem(LOCAL_DIRTY_KEY); } catch(e){}
+        dataChanged = false;
+      } else if (localLm > cloudLm && (cloudLm > 0 || localLm > cloudTime)) {
+        _cloudSyncIntentionalWrite = true;
+        flushCloudSyncNow();
+        lastSyncedAt = new Date();
       } else {
+        createLocalDataBackup('pre_sync_eval', true);
         DB = cloudData;
         sanitizeLoadedDB(DB);
         lastSyncedAt = data.updated_at ? new Date(data.updated_at) : new Date();
-        localStorage.setItem(localUserKey, JSON.stringify(DB));
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(DB));
+        const s = JSON.stringify(DB);
+        localStorage.setItem(localUserKey, s);
+        localStorage.setItem(STORAGE_KEY, s);
+        try { localStorage.removeItem(LOCAL_DIRTY_KEY); } catch(e){}
+        dataChanged = true;
       }
     } else {
       // Neither has data yet (fresh account)
@@ -7262,9 +7426,14 @@ async function loadUserFinancesFromSupabase(userId){
       }
       sanitizeLoadedDB(DB);
       localStorage.setItem(localUserKey, JSON.stringify(DB));
+      dataChanged = true;
     }
     if(typeof applyCloudPreferencesToUI === 'function') applyCloudPreferencesToUI();
-    renderAllForCurrentPage();
+    if(dataChanged) {
+      renderAllForCurrentPage();
+    } else {
+      updateCloudSyncStatus();
+    }
   } catch(e) {
     console.error("Failed to load user finances from Supabase:", e);
   }
@@ -8627,7 +8796,6 @@ function renderBenefitsAllowancesTab(ws, allStats, periodClaims){
     else if(acc.active === false){ badge = '<span class="badge badge-off" style="font-size:11px; padding:2px 8px;">Inactive</span>'; barCol = '#94A3B8'; }
     else if(rowS.isFull){ badge = '<span class="badge badge-over" style="font-size:11px; padding:2px 8px;">Quota Full</span>'; barCol = 'var(--rose)'; }
     else if(quotaWarnRule){ badge = renderWarningBadgeSpan(quotaWarnRule, { allowanceId: acc.id }, 'font-size:11px; padding:2px 8px;'); barCol = quotaWarnRule.color === 'danger' ? 'var(--rose)' : (quotaWarnRule.color === 'primary' ? 'var(--primary)' : 'var(--amber)'); }
-    else if(rowS.pct >= 80){ badge = '<span class="badge badge-warn" style="font-size:11px; padding:2px 8px;">Near Limit</span>'; barCol = 'var(--amber)'; }
     var surplusWarnRule = (!rowS.isFull && acc.active !== false && typeof getActiveWarningRulesByTrigger === 'function')
       ? getActiveWarningRulesByTrigger('benefit_surplus_available').find(function(r){ return rowS.avail >= Math.max(1, Number(r.threshold) || 1); })
       : null;
@@ -9832,7 +10000,7 @@ function handleConfirmTransferAllowance(e){
 
 /* --- Unified Claim Launch (Linked Directly to Transactions & Settings -> Rules -> Tags) --- */
 function getReimbursableTags(activeOnly){
-  var allTags = (Array.isArray(DB.tags) && DB.tags.length) ? DB.tags : (typeof DEFAULT_TAGS !== 'undefined' ? DEFAULT_TAGS : []);
+  var allTags = typeof getConfiguredTags === 'function' ? getConfiguredTags() : (Array.isArray(DB.tags) ? DB.tags : []);
   return allTags.filter(function(t){
     if(!t || typeof t !== 'object' || !Boolean(t.isReimbursement)) return false;
     if(activeOnly && t.active === false) return false;
@@ -12255,14 +12423,17 @@ function renderReportBudgetsTab(ws, agg){
           <div class="rep-vbar-stage">
             <div class="rep-vbar-track">
               ${topBars.map(r => {
-                const over = r.actual > r.budget;
-                const isNear = !over && r.pct >= 85;
-                const col = over ? 'var(--rose)' : (isNear ? '#D97706' : 'var(--teal)');
-                const grad = over ? 'linear-gradient(180deg,#FB7185,#E11D48)' : (isNear ? 'linear-gradient(180deg,#FBBF24,#D97706)' : 'linear-gradient(180deg,#14B8A6,#0D9488)');
-                const glow = over ? 'rgba(244,63,94,0.52)' : (isNear ? 'rgba(245,158,11,0.52)' : 'rgba(20,184,166,0.52)');
-                const ring = over ? 'rgba(244,63,94,0.92)' : (isNear ? 'rgba(245,158,11,0.92)' : 'rgba(20,184,166,0.92)');
-                const st = over ? 'Over Limit' : (r.variance === 0 ? 'Limit Reached' : (isNear ? 'Near Limit' : 'On Track'));
-                const bCls = over ? 'badge-over' : (isNear || r.variance === 0 ? 'badge-warn' : 'badge-ok');
+                const nearThr = typeof getBudgetNearThresholdPct === 'function' ? getBudgetNearThresholdPct() : 85;
+                const over = Math.round(r.actual * 100) > Math.round(r.budget * 100);
+                const isZero = !over && r.budget > 0 && Math.round(r.variance * 100) === 0;
+                const exactPct = r.budget > 0 ? (r.actual / r.budget) * 100 : 0;
+                const isNear = !over && !isZero && nearThr !== null && exactPct >= nearThr;
+                const col = over ? 'var(--rose)' : ((isZero || isNear) ? '#D97706' : 'var(--teal)');
+                const grad = over ? 'linear-gradient(180deg,#FB7185,#E11D48)' : ((isZero || isNear) ? 'linear-gradient(180deg,#FBBF24,#D97706)' : 'linear-gradient(180deg,#14B8A6,#0D9488)');
+                const glow = over ? 'rgba(244,63,94,0.52)' : ((isZero || isNear) ? 'rgba(245,158,11,0.52)' : 'rgba(20,184,166,0.52)');
+                const ring = over ? 'rgba(244,63,94,0.92)' : ((isZero || isNear) ? 'rgba(245,158,11,0.92)' : 'rgba(20,184,166,0.92)');
+                const st = over ? 'Over Limit' : (isZero ? 'Limit Reached' : (isNear ? 'Near Limit' : 'On Track'));
+                const bCls = over ? 'badge-over' : ((isZero || isNear) ? 'badge-warn' : 'badge-ok');
                 const remRow = r.variance > 0 ? `<div class="rep-pop-row"><span class="rep-pop-k">Remaining</span><span class="rep-pop-v" style="color:${col};">${fmt(r.variance)}</span></div>` : '';
                 const pop = `
                   <div class="rep-pop-head"><span class="rep-pop-title">${escapeHtml(r.category)}</span><span class="badge ${bCls}">${st}</span></div>
@@ -12298,12 +12469,16 @@ function renderReportBudgetsTab(ws, agg){
               <thead><tr><th>Category</th><th style="text-align:right;">Budget</th><th style="text-align:right;">Actual</th><th style="text-align:right;">Variance</th><th style="text-align:right;">Used</th><th style="text-align:right;">Status</th></tr></thead>
               <tbody>
                 ${agg.budgetRows.map(r => {
-                  const over = r.actual > r.budget;
+                  const nearThr = typeof getBudgetNearThresholdPct === 'function' ? getBudgetNearThresholdPct() : 85;
+                  const over = Math.round(r.actual * 100) > Math.round(r.budget * 100);
+                  const isZero = !over && r.budget > 0 && Math.round(r.variance * 100) === 0;
+                  const exactPct = r.budget > 0 ? (r.actual / r.budget) * 100 : 0;
+                  const isNear = !over && !isZero && nearThr !== null && exactPct >= nearThr;
                   const isExp = reportExpandedCats.has(r.category);
                   const subs = Object.entries(r.subs).sort((a,b)=>b[1]-a[1]);
-                  const col = over ? 'var(--rose)' : (r.pct >= 85 ? '#D97706' : 'var(--teal)');
-                  const st = over ? 'Over Limit' : (r.variance === 0 ? 'Limit Reached' : (r.pct >= 85 ? 'Near Limit' : 'On Track'));
-                  const bCls = over ? 'badge-over' : (r.pct >= 85 || r.variance === 0 ? 'badge-warn' : 'badge-ok');
+                  const col = over ? 'var(--rose)' : ((isZero || isNear) ? '#D97706' : 'var(--teal)');
+                  const st = over ? 'Over Limit' : (isZero ? 'Limit Reached' : (isNear ? 'Near Limit' : 'On Track'));
+                  const bCls = over ? 'badge-over' : ((isZero || isNear) ? 'badge-warn' : 'badge-ok');
                   const safeCat = r.category.replace(/'/g, "\\'");
                   return `
                     <tr class="expandable" onclick="toggleReportExpandCat('${safeCat}')">
@@ -15154,7 +15329,7 @@ let chartDashboardBudget = null;
 
 function getTagMeta(tagName){
   if(!tagName) return null;
-  const list = (Array.isArray(DB.tags) && DB.tags.length) ? DB.tags : DEFAULT_TAGS;
+  const list = typeof getConfiguredTags === 'function' ? getConfiguredTags() : (Array.isArray(DB.tags) ? DB.tags : []);
   return list.find(t => t && t.name && t.name.toLowerCase() === String(tagName).toLowerCase()) || null;
 }
 
@@ -15523,12 +15698,14 @@ function renderDashboardBudgetSummary(period, totals){
     ? `<span class="badge badge-over dash-card-kpi-badge">Over ${fmt(spent - budgeted)}</span>`
     : `<span class="badge badge-ok dash-card-kpi-badge">${fmt(remaining)} Left</span>`;
 
-  // Dynamically prioritize budgets by urgency: Over Budget (>100%) first, then Near/At Limit (>=85%), then highest % used
+  // Dynamically prioritize budgets by urgency: Over Budget (>100%) first, then At/Near Limit, then highest % used
+  const dashNearThr = typeof getBudgetNearThresholdPct === 'function' ? getBudgetNearThresholdPct() : 85;
+  const dashNearFrac = dashNearThr !== null ? (dashNearThr / 100) : 1;
   const rankedRows = categoryRows.slice().sort((a, b) => {
     const aPct = a.budgetAmount > 0 ? (a.spent / a.budgetAmount) : 0;
     const bPct = b.budgetAmount > 0 ? (b.spent / b.budgetAmount) : 0;
-    const aTier = a.spent > a.budgetAmount ? 3 : (aPct >= 0.85 ? 2 : 1);
-    const bTier = b.spent > b.budgetAmount ? 3 : (bPct >= 0.85 ? 2 : 1);
+    const aTier = a.spent > a.budgetAmount ? 3 : (aPct >= dashNearFrac ? 2 : 1);
+    const bTier = b.spent > b.budgetAmount ? 3 : (bPct >= dashNearFrac ? 2 : 1);
     if(bTier !== aTier) return bTier - aTier;
     if(bPct !== aPct) return bPct - aPct;
     return (b.spent || 0) - (a.spent || 0);
@@ -15548,20 +15725,22 @@ function renderDashboardBudgetSummary(period, totals){
       <div class="dash-vbar-stage" id="dash-budget-stage">
         <div class="dash-vbar-track" id="dash-budget-bars">
           ${displayRows.map(c => {
-            const cPct = c.budgetAmount > 0 ? Math.round((c.spent / c.budgetAmount) * 100) : 0;
+            const exactPct = c.budgetAmount > 0 ? (c.spent / c.budgetAmount) * 100 : 0;
+            const cPct = Math.round(exactPct);
             const cappedPct = Math.min(100, cPct);
             const barPx = c.spent > 0 ? Math.max(10, Math.round((cappedPct / 100) * maxBarPx)) : 4;
-            const cOver = c.spent > c.budgetAmount;
+            const cOver = Math.round(c.spent * 100) > Math.round(c.budgetAmount * 100);
             const cRem = Math.max(0, c.budgetAmount - c.spent);
-            const isNear = !cOver && cPct >= 85;
-            const cColor = cOver ? 'var(--rose)' : (isNear ? '#D97706' : 'var(--teal)');
+            const cZero = !cOver && c.budgetAmount > 0 && Math.round(cRem * 100) === 0;
+            const isNear = !cOver && !cZero && dashNearThr !== null && exactPct >= dashNearThr;
+            const cColor = cOver ? 'var(--rose)' : ((cZero || isNear) ? '#D97706' : 'var(--teal)');
             const cGrad = cOver
               ? 'linear-gradient(180deg, #FB7185 0%, #E11D48 100%)'
-              : (isNear ? 'linear-gradient(180deg, #FBBF24 0%, #D97706 100%)' : 'linear-gradient(180deg, #14B8A6 0%, #0D9488 100%)');
-            const cGlow = cOver ? 'rgba(244, 63, 94, 0.55)' : (isNear ? 'rgba(245, 158, 11, 0.55)' : 'rgba(20, 184, 166, 0.55)');
-            const cRing = cOver ? 'rgba(244, 63, 94, 0.92)' : (isNear ? 'rgba(245, 158, 11, 0.92)' : 'rgba(20, 184, 166, 0.92)');
-            const statusText = cOver ? 'Over Limit' : (cRem === 0 ? 'Limit Reached' : (isNear ? 'Near Limit' : 'On Track'));
-            const statusBg = cOver ? 'var(--rose-light)' : (isNear || cRem === 0 ? 'var(--amber-light)' : 'var(--teal-light)');
+              : ((cZero || isNear) ? 'linear-gradient(180deg, #FBBF24 0%, #D97706 100%)' : 'linear-gradient(180deg, #14B8A6 0%, #0D9488 100%)');
+            const cGlow = cOver ? 'rgba(244, 63, 94, 0.55)' : ((cZero || isNear) ? 'rgba(245, 158, 11, 0.55)' : 'rgba(20, 184, 166, 0.55)');
+            const cRing = cOver ? 'rgba(244, 63, 94, 0.92)' : ((cZero || isNear) ? 'rgba(245, 158, 11, 0.92)' : 'rgba(20, 184, 166, 0.92)');
+            const statusText = cOver ? 'Over Limit' : (cZero ? 'Limit Reached' : (isNear ? 'Near Limit' : 'On Track'));
+            const statusBg = cOver ? 'var(--rose-light)' : ((cZero || isNear) ? 'var(--amber-light)' : 'var(--teal-light)');
             const remRow = cRem > 0
               ? `<div class="dash-btip-row"><span class="dash-btip-lbl">Remaining</span><span class="dash-btip-num" style="color:${cColor};">${fmt(cRem)}</span></div>`
               : '';
@@ -16812,11 +16991,12 @@ function renderTransactions(){
   });
   const unassignedCount = unassignedTxs.length;
 
+  const hasMissingSubcatRule = (typeof getActiveWarningRulesByTrigger !== 'function') || getActiveWarningRulesByTrigger('tx_missing_subcat').length > 0;
   const unassignedWrap = document.getElementById('tx-unassigned-subcat-wrap');
   const unassignedBtn = document.getElementById('tx-unassigned-subcat-btn');
   const unassignedText = document.getElementById('tx-unassigned-subcat-text');
   if(unassignedWrap && unassignedText && unassignedBtn){
-    if(unassignedCount > 0){
+    if(unassignedCount > 0 && hasMissingSubcatRule){
       unassignedWrap.classList.remove('hidden');
       unassignedText.textContent = `${unassignedCount} Warning${unassignedCount===1?'':'s'}`;
       unassignedBtn.title = `${unassignedCount} transaction${unassignedCount===1?' needs':'s need'} subcategory review. Click to filter.`;
@@ -17174,6 +17354,7 @@ function confirmDelete(){
     cleanupRecycleBin();
     const count = (DB.recycleBin || []).length;
     DB.recycleBin = [];
+    DB.activityLog = [];
     saveDB(true);
     closeConfirmModal();
     renderRecycleBin();
@@ -17223,7 +17404,7 @@ function confirmDelete(){
     const linkedActs = (DB.investmentActivity || []).filter(a => a.saleId === inv.id).map(a => JSON.parse(JSON.stringify(a)));
     restorePayload = {soldInvestment: JSON.parse(JSON.stringify(inv)), linkedTx: linkedTx ? JSON.parse(JSON.stringify(linkedTx)) : null, linkedActs};
   } else if(type === 'tag'){
-    const tagList = Array.isArray(DB.tags) && DB.tags.length ? DB.tags : JSON.parse(JSON.stringify(DEFAULT_TAGS));
+    const tagList = getConfiguredTags();
     const tag = tagList.find(t => t.id === value);
     if(!tag){ closeConfirmModal(); return; }
     activityLabel = tag.name;
@@ -17250,13 +17431,21 @@ function confirmDelete(){
     activityLabel = Array.isArray(value) ? value[1] : value;
     const categoryType = Array.isArray(value) ? value[0] : 'expense';
     const categoryName = Array.isArray(value) ? value[1] : value;
+    const txTypeMatch = categoryType === 'investments' ? 'investment' : categoryType;
     const affectedInvIds = categoryType === 'investments'
       ? (DB.investments || []).filter(i => resolveInvestmentCategory(i.category || i.assetType).toLowerCase() === String(categoryName || '').toLowerCase()).map(i => i.id)
       : [];
     const affectedSoldIds = categoryType === 'investments'
       ? (DB.soldInvestments || []).filter(s => resolveInvestmentCategory(s.category || s.assetType).toLowerCase() === String(categoryName || '').toLowerCase()).map(s => s.id)
       : [];
-    restorePayload = {categoryType, category: categoryType === 'expense' ? DB.categories.expense.find(category => category.name === categoryName) : categoryName, budgets: DB.budgets.filter(budget => budget.category === categoryName).map(budget => ({...budget})), transactions: DB.transactions.filter(transaction => transaction.category === categoryName && transaction.type !== 'investment').map(transaction => ({...transaction})), affectedInvIds, affectedSoldIds};
+    restorePayload = {
+      categoryType,
+      category: categoryType === 'expense' ? JSON.parse(JSON.stringify(DB.categories.expense.find(category => category.name === categoryName) || { name: categoryName, subcategories: [] })) : categoryName,
+      budgets: categoryType === 'expense' ? DB.budgets.filter(budget => budget.category === categoryName).map(budget => ({...budget})) : [],
+      transactions: categoryType === 'investments' ? [] : DB.transactions.filter(transaction => transaction.category === categoryName && transaction.type === txTypeMatch).map(transaction => ({...transaction})),
+      affectedInvIds,
+      affectedSoldIds
+    };
   } else if(type === 'subcategory'){
     activityLabel = `${value[0]} / ${value[1]}`;
     restorePayload = {categoryName: value[0], subCategory: value[1], budgets: DB.budgets.filter(budget => budget.category === value[0] && budget.subCategory === value[1]).map(budget => ({...budget})), affectedTxIds: DB.transactions.filter(transaction => transaction.category === value[0] && transaction.subCategory && transaction.subCategory.split(',').map(s=>s.trim()).includes(value[1])).map(t => t.id)};
@@ -17334,9 +17523,11 @@ function confirmDelete(){
     }
   }
   if(type === 'tag'){
-    DB.tags = (Array.isArray(DB.tags) && DB.tags.length ? DB.tags : JSON.parse(JSON.stringify(DEFAULT_TAGS))).filter(t => t.id !== value);
+    DB.tags = getConfiguredTags().filter(t => t.id !== value);
+    DB.tagsInitialized = true;
     const removedTagName = restorePayload.tag ? restorePayload.tag.name : '';
     if(removedTagName){
+      markDefaultDeleted('tags', removedTagName);
       (DB.transactions || []).forEach(tx => {
         if(tx.tag === removedTagName){
           delete tx.tag;
@@ -17361,6 +17552,8 @@ function confirmDelete(){
     });
     DB.paymentMethods = methods.filter(m => m.toLowerCase() !== value.toLowerCase());
     if(!DB.paymentMethods.some(m => m.toLowerCase() === 'other')) DB.paymentMethods.push('Other');
+    DB.paymentMethodsInitialized = true;
+    markDefaultDeleted('paymentMethods', value);
   }
   if(type === 'warning-rule'){
     const removed = (DB.warningRules || []).find(r => r.id === value);
@@ -17373,8 +17566,11 @@ function confirmDelete(){
   if(type === 'category'){
     const categoryType = Array.isArray(value) ? value[0] : 'expense';
     const categoryName = Array.isArray(value) ? value[1] : value;
+    const txTypeMatch = categoryType === 'investments' ? 'investment' : categoryType;
     if(categoryType === 'expense') DB.categories.expense = DB.categories.expense.filter(category => category.name !== categoryName);
     else DB.categories[categoryType] = (DB.categories[categoryType] || []).filter(category => category !== categoryName);
+    DB.defaultsSeeded = true;
+    markDefaultDeleted(categoryType, categoryName);
     if(categoryType === 'investments'){
       const fallbackCat = (DB.categories.investments && DB.categories.investments[0]) || 'Other Investment';
       if(!DB.categories.investments || !DB.categories.investments.length) DB.categories.investments = [fallbackCat];
@@ -17394,14 +17590,16 @@ function confirmDelete(){
         }
       });
     } else {
-      DB.budgets = DB.budgets.filter(budget => budget.category !== categoryName);
-      DB.transactions = DB.transactions.filter(transaction => transaction.category !== categoryName);
+      if(categoryType === 'expense') DB.budgets = DB.budgets.filter(budget => budget.category !== categoryName);
+      DB.transactions = DB.transactions.filter(transaction => !(transaction.category === categoryName && transaction.type === txTypeMatch));
     }
   }
   if(type === 'subcategory'){
     const [categoryName, subCategory] = value;
     const category = findExpenseCategory(categoryName);
     if(category) category.subcategories = (category.subcategories || []).filter(item => item !== subCategory);
+    DB.defaultsSeeded = true;
+    markDefaultDeleted('subcategory', subCategory, categoryName);
     DB.budgets = (DB.budgets || []).filter(budget => !(budget.category === categoryName && budget.subCategory === subCategory));
     (DB.transactions || []).forEach(transaction => {
       if(transaction.category === categoryName && transaction.subCategory){
@@ -17731,7 +17929,7 @@ function onTxSubcatItemizedAmountChange(preserveExistingAmount = false){
 function populateTxTagSelect(selectedTag = ''){
   const tagSel = document.getElementById('tx-tag');
   if(!tagSel) return;
-  const allTags = Array.isArray(DB.tags) && DB.tags.length ? DB.tags : DEFAULT_TAGS;
+  const allTags = typeof getConfiguredTags === 'function' ? getConfiguredTags() : (Array.isArray(DB.tags) ? DB.tags : []);
   const activeTags = allTags.filter(t => t && t.active !== false);
   let opts = '<option value="">None</option>' + activeTags.map(t =>
     `<option value="${escapeHtml(t.name)}" ${t.name === selectedTag ? 'selected' : ''}>${escapeHtml(t.name)}</option>`
@@ -19887,11 +20085,13 @@ function renderBudgets(){
       });
       const availableSubs = allSubs.filter(s=>!usedSubs.has(s));
       
-      // Independent category status: warning only if category itself is zero or exceeded
-      const isCatOver = b.budgetAmount > 0 && b.spent > b.budgetAmount;
-      const isCatZero = b.budgetAmount > 0 && b.remaining === 0;
+      // Independent category status: synced with active Warning Rules
+      const nearThr = typeof getBudgetNearThresholdPct === 'function' ? getBudgetNearThresholdPct() : 85;
+      const isCatOver = b.budgetAmount > 0 && Math.round(b.spent * 100) > Math.round(b.budgetAmount * 100);
+      const isCatZero = b.budgetAmount > 0 && Math.round(b.remaining * 100) === 0;
+      const isCatNear = !isCatOver && !isCatZero && nearThr !== null && b.percent >= nearThr;
       const cardWarningClass = isCatOver ? 'warning-over' : (isCatZero ? 'warning-zero' : 'on-track');
-      const barClass = isCatOver ? 'fill-rose' : (b.percent >= 80 ? 'fill-amber' : 'fill-teal');
+      const barClass = isCatOver ? 'fill-rose' : ((isCatZero || isCatNear) ? 'fill-amber' : 'fill-teal');
 
       return `
       <div class="budget-box-card ${cardWarningClass} draggable-item" draggable="true" data-reorder-group="budgets-cat" data-reorder-key="${escapeHtml(b.category)}">
@@ -19952,10 +20152,11 @@ function renderBudgets(){
           <div class="bbc-subcat-list" style="margin-top:8px;">
             ${b.subRows.map((s, sIdx) => {
               const sRem = s.budgetAmount - s.spent;
-              const sIsOver = s.budgetAmount > 0 && s.spent > s.budgetAmount;
-              const sIsZero = s.budgetAmount > 0 && sRem === 0;
+              const sIsOver = s.budgetAmount > 0 && Math.round(s.spent * 100) > Math.round(s.budgetAmount * 100);
+              const sIsZero = s.budgetAmount > 0 && Math.round(sRem * 100) === 0;
+              const sIsNear = !sIsOver && !sIsZero && nearThr !== null && s.percent >= nearThr;
               const sCardClass = sIsOver ? 'warning-over' : (sIsZero ? 'warning-zero' : 'on-track');
-              const sBar = sIsOver ? 'fill-rose' : (s.percent >= 80 ? 'fill-amber' : 'fill-teal');
+              const sBar = sIsOver ? 'fill-rose' : ((sIsZero || sIsNear) ? 'fill-amber' : 'fill-teal');
               return `
               <div class="subcat-card ${sCardClass} draggable-item" draggable="true" data-reorder-group="budgets-subcat" data-reorder-parent="${escapeHtml(b.category)}" data-reorder-key="${escapeHtml(s.id)}">
                 <!-- Subcat Top: Title + Status Badge & Actions -->
@@ -19965,7 +20166,7 @@ function renderBudgets(){
                     <span style="font-weight:600; font-size:12.5px; color:var(--ink); word-break:break-word;" title="${escapeHtml(s.subCategory)}">${escapeHtml(s.subCategory)}</span>
                   </div>
                   <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
-                    ${sIsOver ? '<span class="badge badge-over" style="font-size:9.5px; padding:1px 5px;">Over</span>' : (sIsZero ? '<span class="badge badge-off" style="font-size:9.5px; padding:1px 5px;">Limit Reached</span>' : '<span class="badge badge-ok" style="font-size:9.5px; padding:1px 5px;">On track</span>')}
+                    ${renderBudgetWarningBadgeHtml({ ...s, remaining: sRem, month: budgetSelMonth, year: budgetSelYear }, 'font-size:9.5px; padding:1px 5px;')}
                     <button class="icon-btn" onclick="event.stopPropagation(); openEditBudgetModal('${s.id}')" title="Edit subcategory budget" style="padding:2px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
                     <button class="icon-btn" onclick="event.stopPropagation(); requestDelete('budget','${s.id}','${s.category} / ${s.subCategory} budget')" title="Delete subcategory budget" style="padding:2px;">✕</button>
                   </div>
@@ -20679,11 +20880,18 @@ function classifySavingsGoal(g, todayStr){
   const isFullySpent = Boolean(g.paid) || (totalSpentFromVault > 0 && cur === 0);
   const isFullySettled = totalTransferredOut > 0 && cur === 0;
   const isPartiallyTransferred = totalTransferredOut > 0 && cur > 0;
-  const isExpired = !g.dismissed && !isFullySettled && !isFullySpent && !reached && Boolean(g.deadline && g.deadline < todayStr);
+  const localToday = todayStr || (typeof getLocalTodayStr === 'function' ? getLocalTodayStr() : ymd(new Date()));
+  const isExpired = !g.dismissed && !isFullySettled && !isFullySpent && !reached && Boolean(g.deadline && g.deadline < localToday);
+  const dueSoonRuleForClass = (typeof getActiveWarningRulesByTrigger === 'function')
+    ? getActiveWarningRulesByTrigger('goal_due_within_days').sort((a,b) => (Number(a.threshold)||7) - (Number(b.threshold)||7))[0]
+    : null;
+  const dueThresholdDays = dueSoonRuleForClass ? Math.max(1, Number(dueSoonRuleForClass.threshold) || 7) : 7;
   let isDueSoon = false;
   if(!g.dismissed && !isFullySettled && !isFullySpent && !reached && !isExpired && g.deadline){
-    const dDiff = Math.ceil((new Date(g.deadline).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));
-    if(dDiff >= 0 && dDiff <= 7) isDueSoon = true;
+    const dDiff = typeof diffCalendarDays === 'function'
+      ? diffCalendarDays(g.deadline, localToday)
+      : Math.ceil((new Date(g.deadline + 'T00:00:00') - new Date(localToday + 'T00:00:00')) / 86400000);
+    if(dDiff !== null && dDiff >= 0 && dDiff <= dueThresholdDays) isDueSoon = true;
   }
 
   let statusKey = 'in_progress';
@@ -20989,7 +21197,7 @@ function renderSavings(){
   initSavingsFilters();
   updatePlannedGoalsButtonBadge();
 
-  const todayStr = ymd(new Date());
+  const todayStr = typeof getLocalTodayStr === 'function' ? getLocalTodayStr() : ymd(new Date());
   const now = new Date();
   const monthArr = [...savingsSelMonths].sort((a,b)=>a-b);
   const isSingleMonth = savingsSelYear !== 'ALL' && monthArr.length === 1;
@@ -21153,13 +21361,15 @@ function renderSavings(){
       ? getActiveWarningRulesByTrigger('goal_due_within_days').sort((a,b) => (Number(a.threshold)||7) - (Number(b.threshold)||7))[0]
       : null;
     const customDueDays = dueSoonRule ? Math.max(1, Number(dueSoonRule.threshold) || 7) : 7;
-    let isDynamicDueSoon = isDueSoon;
-    if(!reached && !isFullySettled && !isFullySpent && !g.dismissed && !g.paid && g.deadline && g.deadline >= todayStr){
-      const dDiff = Math.ceil((new Date(g.deadline + 'T00:00:00') - new Date(todayStr + 'T00:00:00')) / 86400000);
-      isDynamicDueSoon = dDiff >= 0 && dDiff <= customDueDays;
+    let isDynamicDueSoon = false;
+    if(dueSoonRule && !reached && !isFullySettled && !isFullySpent && !g.dismissed && !g.paid && g.deadline && g.deadline >= todayStr){
+      const dDiff = typeof diffCalendarDays === 'function'
+        ? diffCalendarDays(g.deadline, todayStr)
+        : Math.ceil((new Date(g.deadline + 'T00:00:00') - new Date(todayStr + 'T00:00:00')) / 86400000);
+      isDynamicDueSoon = dDiff !== null && dDiff >= 0 && dDiff <= customDueDays;
     }
     const achievedRule = (typeof getActiveWarningRulesByTrigger === 'function')
-      ? getActiveWarningRulesByTrigger('goal_achieved').find(r => pct >= (Number(r.threshold) || 100))
+      ? getActiveWarningRulesByTrigger('goal_achieved').sort((a,b) => (Number(b.threshold)||100) - (Number(a.threshold)||100)).find(r => pct >= (Number(r.threshold) || 100))
       : null;
 
     if(g.paid) statusBadge = '<span class="badge badge-ok">Paid</span>';
@@ -21167,10 +21377,10 @@ function renderSavings(){
     else if(g.dismissed) statusBadge = '<span class="badge badge-over">Dismissed</span>';
     else if(isFullySettled) statusBadge = '<span class="badge badge-ok">Settled</span>';
     else if(isPartiallyTransferred) statusBadge = '<span class="badge badge-ok">Partially Transferred</span>';
-    else if(reached) statusBadge = renderGoalWarningBadgeHtml(achievedRule ? achievedRule.id : 'goal_achieved', g, 'Achieved', 'badge-ok');
     else if(achievedRule) statusBadge = renderWarningBadgeSpan(achievedRule, { goalId: g.id, goalName: g.name }, 'font-weight:700;');
-    else if(isExpired) statusBadge = renderGoalWarningBadgeHtml('goal_deadline_passed', g, 'Overdue', 'badge-over');
-    else if(isDynamicDueSoon) statusBadge = dueSoonRule ? renderWarningBadgeSpan(dueSoonRule, { goalId: g.id, goalName: g.name }, 'font-weight:700;') : '<span class="badge badge-warn">Due Soon</span>';
+    else if(reached) statusBadge = '<span class="badge badge-ok">Achieved</span>';
+    else if(isExpired) statusBadge = renderGoalWarningBadgeHtml('goal_deadline_passed', g, 'In Progress', 'badge-off');
+    else if(isDynamicDueSoon && dueSoonRule) statusBadge = renderWarningBadgeSpan(dueSoonRule, { goalId: g.id, goalName: g.name }, 'font-weight:700;');
 
     const metaParts = [catLabel, savingInLabel];
     if(g.deadline) metaParts.push(`Target ${formatGoalDateNice(g.deadline)}`);
@@ -22477,7 +22687,9 @@ function logQuickPaydayVpsDeposit(invId, m, y){
 /* ---------------- Warning Sign Badge Integration ---------------- */
 function renderInvHoldingWarningBadgeHtml(inv){
   if(typeof getActiveWarningRulesByTrigger !== 'function') return '';
-  const rules = getActiveWarningRulesByTrigger('investment_loss_pct');
+  const rules = getActiveWarningRulesByTrigger('investment_loss_pct')
+    .slice()
+    .sort((a, b) => (Number(b.threshold) || 10) - (Number(a.threshold) || 10));
   if(!rules.length) return '';
   const cost = getInvCostBasis(inv);
   const val = getInvCurrentValue(inv);
@@ -22485,8 +22697,9 @@ function renderInvHoldingWarningBadgeHtml(inv){
   const lossPct = Math.round(((cost - val) / cost) * 100);
   const matched = rules.find(r => lossPct >= (Number(r.threshold) || 10));
   if(!matched) return '';
-  const toneClass = matched.color === 'amber' ? 'badge-warn' : (matched.color === 'teal' ? 'badge-ok' : 'badge-over');
-  return '<button type="button" class="badge ' + toneClass + '" style="border:none; cursor:pointer; font-size:10.5px; padding:2px 7px;" onclick="event.stopPropagation(); executeWarningRuleAction(\'' + escapeHtml(matched.id) + '\')" title="' + escapeHtml(matched.name || 'Drawdown Alert') + '">' + escapeHtml(matched.badgeLabel || ('Down ' + lossPct + '%')) + ' (' + lossPct + '%)</button>';
+  const toneClass = getWarningBadgeClass(matched.color);
+  const ctxEncoded = encodeURIComponent(JSON.stringify({ invId: inv.id }));
+  return '<button type="button" class="badge ' + toneClass + '" style="border:none; cursor:pointer; font-size:10.5px; padding:2px 7px;" onclick="event.stopPropagation(); executeWarningRuleAction(\'' + escapeHtml(matched.id) + '\',\'' + ctxEncoded + '\')" title="' + escapeHtml(matched.name || 'Drawdown Alert') + '">' + escapeHtml(matched.badgeLabel || ('Down ' + lossPct + '%')) + ' (' + lossPct + '%)</button>';
 }
 
 /* ---------------- Real-Data Portfolio Trend & Sparklines ---------------- */
@@ -24082,12 +24295,24 @@ async function syncNormalizedInvestmentsToCloud(userId){
 
     if(activeRows.length){
       await supabaseClient.from('investments').upsert(activeRows, { onConflict: 'user_id,id' });
+      const keepActive = '(' + activeRows.map(r => '"' + String(r.id).replace(/"/g, '') + '"').join(',') + ')';
+      await supabaseClient.from('investments').delete().eq('user_id', userId).not('id', 'in', keepActive);
+    } else {
+      await supabaseClient.from('investments').delete().eq('user_id', userId);
     }
     if(saleRows.length){
       await supabaseClient.from('investment_sales').upsert(saleRows, { onConflict: 'user_id,id' });
+      const keepSales = '(' + saleRows.map(r => '"' + String(r.id).replace(/"/g, '') + '"').join(',') + ')';
+      await supabaseClient.from('investment_sales').delete().eq('user_id', userId).not('id', 'in', keepSales);
+    } else {
+      await supabaseClient.from('investment_sales').delete().eq('user_id', userId);
     }
     if(actRows.length){
       await supabaseClient.from('investment_activity').upsert(actRows, { onConflict: 'user_id,id' });
+      const keepActs = '(' + actRows.map(r => '"' + String(r.id).replace(/"/g, '') + '"').join(',') + ')';
+      await supabaseClient.from('investment_activity').delete().eq('user_id', userId).not('id', 'in', keepActs);
+    } else {
+      await supabaseClient.from('investment_activity').delete().eq('user_id', userId);
     }
   } catch(err){
     console.warn('Normalized investment cloud mirror skipped:', err);
@@ -24274,7 +24499,7 @@ function renderNotificationSettings(){
       
       <div style="display:flex; flex-direction:column; gap:14px; max-width:620px;">
         <label style="display:flex; justify-content:space-between; align-items:center; cursor:pointer; padding:6px 0; border-bottom:1px solid var(--line-soft);">
-          <span style="font-size:13.5px; font-weight:600; color:var(--ink);">Budget Limits &amp; 85% Warnings</span>
+          <span style="font-size:13.5px; font-weight:600; color:var(--ink);">Budget Limits &amp; Threshold Warnings</span>
           <input type="checkbox" id="notif-trig-budget" ${cfg.budgetAlerts !== false ? 'checked' : ''} onchange="saveNotificationToggles()" style="width:17px; height:17px; cursor:pointer;">
         </label>
 
@@ -24326,7 +24551,7 @@ function renderNotificationSettings(){
 
 /* ---------------- Short Tags Manager ---------------- */
 function toggleTagActive(tagId, isActive){
-  DB.tags = Array.isArray(DB.tags) && DB.tags.length ? DB.tags : JSON.parse(JSON.stringify(DEFAULT_TAGS));
+  DB.tags = getConfiguredTags();
   const tag = DB.tags.find(t => t.id === tagId);
   if(!tag) return;
   tag.active = Boolean(isActive);
@@ -24338,7 +24563,7 @@ function toggleTagActive(tagId, isActive){
 function renderTagsSettings(){
   const container = document.getElementById('settings-tags-container');
   if(!container) return;
-  const tags = Array.isArray(DB.tags) && DB.tags.length ? DB.tags : DEFAULT_TAGS;
+  const tags = getConfiguredTags();
 
   container.innerHTML = `
     <div class="card" style="padding:22px; margin-bottom:18px;">
@@ -24410,11 +24635,13 @@ function handleAddTag(e){
     return;
   }
 
-  DB.tags = Array.isArray(DB.tags) && DB.tags.length ? DB.tags : JSON.parse(JSON.stringify(DEFAULT_TAGS));
+  DB.tags = getConfiguredTags();
   if(DB.tags.some(t => t.name.toLowerCase() === name.toLowerCase())){
     showToast(`Tag "${name}" already exists`, 'warning');
     return;
   }
+  unmarkDefaultDeleted('tags', name);
+  DB.tagsInitialized = true;
 
   DB.tags.push({
     id: 'tag-' + uid(),
@@ -24441,7 +24668,7 @@ function selectEditTagColor(hex){
 }
 
 function promptRenameTag(tagId){
-  DB.tags = Array.isArray(DB.tags) && DB.tags.length ? DB.tags : JSON.parse(JSON.stringify(DEFAULT_TAGS));
+  DB.tags = getConfiguredTags();
   const tag = DB.tags.find(t => t.id === tagId);
   if(!tag) return;
 
@@ -24476,7 +24703,7 @@ function closeEditTagModal(){
 
 function handleSaveEditTag(e){
   if(e) e.preventDefault();
-  DB.tags = Array.isArray(DB.tags) && DB.tags.length ? DB.tags : JSON.parse(JSON.stringify(DEFAULT_TAGS));
+  DB.tags = getConfiguredTags();
   const tagId = document.getElementById('edit-tag-id')?.value;
   const tag = DB.tags.find(t => t.id === tagId);
   if(!tag) return;
@@ -24536,7 +24763,7 @@ function handleSaveEditTag(e){
 }
 
 function deleteTag(tagId){
-  DB.tags = Array.isArray(DB.tags) && DB.tags.length ? DB.tags : JSON.parse(JSON.stringify(DEFAULT_TAGS));
+  DB.tags = getConfiguredTags();
   const tag = DB.tags.find(t => t.id === tagId);
   if(!tag) return;
   requestDelete('tag', tagId, tag.name);
@@ -24902,6 +25129,7 @@ function restoreRecycleItem(id){
   }
   if(entry.type === 'tag' && payload.tag){
     if(!Array.isArray(DB.tags)) DB.tags = [];
+    unmarkDefaultDeleted('tags', payload.tag.name);
     if(!DB.tags.some(t => t.id === payload.tag.id || t.name.toLowerCase() === payload.tag.name.toLowerCase())){
       DB.tags.push(payload.tag);
     }
@@ -24914,6 +25142,7 @@ function restoreRecycleItem(id){
     });
   }
   if(entry.type === 'payment-method' && payload.paymentMethod){
+    unmarkDefaultDeleted('paymentMethods', payload.paymentMethod);
     let methods = getPaymentMethods();
     if(!methods.some(m => m.toLowerCase() === payload.paymentMethod.toLowerCase())){
       methods.push(payload.paymentMethod);
@@ -24935,6 +25164,8 @@ function restoreRecycleItem(id){
   }
   if(entry.type === 'category'){
     if(payload.categoryType === 'expense' && payload.category){
+      unmarkDefaultDeleted('expense', payload.category.name);
+      (payload.category.subcategories || []).forEach(s => unmarkDefaultDeleted('subcategory', s, payload.category.name));
       let exists = DB.categories.expense.find(c => (c.name || c).toLowerCase() === payload.category.name.toLowerCase());
       if(!exists){
         DB.categories.expense.push(payload.category);
@@ -24946,6 +25177,7 @@ function restoreRecycleItem(id){
         });
       }
     } else if(payload.category){
+      unmarkDefaultDeleted(payload.categoryType, payload.category);
       if(!DB.categories[payload.categoryType]) DB.categories[payload.categoryType] = [];
       if(!DB.categories[payload.categoryType].some(c => c.toLowerCase() === payload.category.toLowerCase())){
         DB.categories[payload.categoryType].push(payload.category);
@@ -24969,6 +25201,7 @@ function restoreRecycleItem(id){
     });
   }
   if(entry.type === 'subcategory'){
+    unmarkDefaultDeleted('subcategory', payload.subCategory, payload.categoryName);
     const category = findExpenseCategory(payload.categoryName);
     if(category && !category.subcategories.some(s => s.toLowerCase() === payload.subCategory.toLowerCase())){
       category.subcategories.push(payload.subCategory);
@@ -25064,9 +25297,25 @@ function renderCatTypeChips(){
   document.getElementById('cat-type-chips').innerHTML = types.map(t => `<button class="btn-chip ${catTypeTab===t?'active':''}" onclick="setCatTypeTab('${t}')">${titleCase(t)}</button>`).join('');
 }
 
+function syncCategorySearchUI(){
+  const labelMap = {
+    income: 'Search Income',
+    expense: 'Search Expense',
+    savings: 'Search Savings',
+    investments: 'Search Investments'
+  };
+  const lbl = document.getElementById('category-search-label');
+  if(lbl) lbl.textContent = labelMap[catTypeTab] || 'Search';
+  const inp = document.getElementById('category-search');
+  if(inp) inp.placeholder = 'Search categories and subcategories...';
+}
+
 function setCatTypeTab(t){
   catTypeTab = t;
   renderCatTypeChips();
+  syncCategorySearchUI();
+  const searchInp = document.getElementById('category-search');
+  if(searchInp) searchInp.value = '';
   const subSection = document.getElementById('settings-add-subcat-section');
   if(subSection) subSection.style.display = (t === 'expense') ? 'block' : 'none';
   const m1 = document.getElementById('category-add-message');
@@ -25221,6 +25470,10 @@ function handleSaveEditCategory(e){
     openSettingsCategories.delete(oldName);
     openSettingsCategories.add(newName);
   }
+  if(oldName.trim().toLowerCase() !== newName.trim().toLowerCase()){
+    markDefaultDeleted(type, oldName);
+    unmarkDefaultDeleted(type, newName);
+  }
 
   saveDB(true);
   closeEditCategoryModal();
@@ -25334,6 +25587,10 @@ function handleSaveEditSubcategory(e){
       b.subCategory = newName;
     }
   });
+  if(oldName.trim().toLowerCase() !== newName.trim().toLowerCase()){
+    markDefaultDeleted('subcategory', oldName, parentCategory);
+    unmarkDefaultDeleted('subcategory', newName, parentCategory);
+  }
 
   saveDB(true);
   closeEditSubcategoryModal();
@@ -25345,12 +25602,14 @@ function handleSaveEditSubcategory(e){
 function renderCategoryList(){
   captureSubcatDraftsFromDOM();
   syncGoalPurposeSelectors();
+  syncCategorySearchUI();
   const query = (document.getElementById('category-search')?.value || '').trim().toLowerCase();
   if(catTypeTab === 'expense'){
     const list = (DB.categories.expense || []).filter(c => !query || c.name.toLowerCase().includes(query) || (c.subcategories || []).some(s => s.toLowerCase().includes(query)));
     document.getElementById('cat-list').innerHTML = list.length ? list.map((c, cIdx) => {
-      const isOpen = openSettingsCategories.has(c.name);
       const subList = c.subcategories || [];
+      const hasMatchingSub = Boolean(query && subList.some(s => s.toLowerCase().includes(query)));
+      const isOpen = openSettingsCategories.has(c.name) || hasMatchingSub;
       const visibleSubs = subList.filter(s => !query || c.name.toLowerCase().includes(query) || s.toLowerCase().includes(query));
       const draftVal = subcatDrafts[c.name] || '';
       return `
@@ -25397,7 +25656,7 @@ function renderCategoryList(){
         </div>
       </div>
       `;
-    }).join('') : '<p class="empty-note">No categories yet.</p>';
+    }).join('') : (query ? '<p class="empty-note">No matching categories or subcategories.</p>' : '<p class="empty-note">No categories yet.</p>');
   } else {
     const list = (DB.categories[catTypeTab] || []).filter(c => !query || c.toLowerCase().includes(query));
     document.getElementById('cat-list').innerHTML = list.length ? list.map((c, idx) => `
@@ -25412,7 +25671,7 @@ function renderCategoryList(){
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
           </button>
         </div>
-      </div>`).join('') : '<p class="empty-note">No categories yet.</p>';
+      </div>`).join('') : (query ? '<p class="empty-note">No matching categories or subcategories.</p>' : '<p class="empty-note">No categories yet.</p>');
   }
 }
 
@@ -25447,6 +25706,7 @@ function handleAddCategory(e){
     if(!DB.categories[catTypeTab]) DB.categories[catTypeTab] = [];
     DB.categories[catTypeTab].push(name);
   }
+  unmarkDefaultDeleted(catTypeTab, name);
 
   if(message){ message.textContent = ''; message.className = 'text-xs muted settings-add-message'; }
   input.style.borderColor = '';
@@ -25480,6 +25740,7 @@ function handleAddLinkedSubcategory(e){
   }
 
   category.subcategories.push(name);
+  unmarkDefaultDeleted('subcategory', name, parent);
   if(message){ message.textContent = ''; message.className = 'text-xs muted settings-add-message'; }
   input.style.borderColor = '';
   input.value = '';
@@ -25522,6 +25783,7 @@ function handleAddSubcategoryInline(e, categoryName){
   if(cat){
     if(!Array.isArray(cat.subcategories)) cat.subcategories = [];
     cat.subcategories.push(name);
+    unmarkDefaultDeleted('subcategory', name, categoryName);
   }
   if(message){ message.textContent = ''; message.className = 'subcategory-add-message text-xs muted'; }
   input.style.borderColor = '';
@@ -25706,6 +25968,7 @@ function renderSettings(){
   cleanupRecycleBin();
   renderSettingsTabs();
   renderCatTypeChips();
+  syncCategorySearchUI();
   renderLinkedSubcategorySelector();
   renderCategoryList();
   const topSubInput = document.getElementById('new-subcategory-name');
@@ -26174,19 +26437,26 @@ function getSystemNotifications(targetMonth, targetYear){
     });
   }
 
-  const isCurrentOrFuture = (y > now.getFullYear()) || (y === now.getFullYear() && m >= now.getMonth() + 1);
+  const curM = now.getMonth() + 1;
+  const curY = now.getFullYear();
+  const isCurrentViewMonth = (y === curY && m === curM);
+  const isCurrentOrFuture = (y > curY) || (y === curY && m >= curM);
+  const todayStr = typeof getLocalTodayStr === 'function' ? getLocalTodayStr() : ymd(now);
 
-  const monthStartStr = `${y}-${String(m).padStart(2, '0')}-01`;
+  const monthPrefix = `${y}-${String(m).padStart(2, '0')}`;
+  const monthStartStr = `${monthPrefix}-01`;
   const monthEndDay = new Date(y, m, 0).getDate();
-  const monthEndStr = `${y}-${String(m).padStart(2, '0')}-${String(monthEndDay).padStart(2, '0')}`;
+  const monthEndStr = `${monthPrefix}-${String(monthEndDay).padStart(2, '0')}`;
 
   // 1. Budget Alerts for Month m, Year y (Dynamically linked to Settings -> Rules -> Warning Signs)
+  // Mutually exclusive tiers: >100% (Over Budget) -> ===100% (Limit Reached) -> threshold% to <100% (Near Limit)
   if(cfg.budgetAlerts !== false){
     const budgetsForMonth = (DB.budgets || []).filter(b => b.month === m && b.year === y);
-    const overRule = (typeof getActiveWarningRulesByTrigger === 'function') ? getActiveWarningRulesByTrigger('budget_exceeded')[0] : { active: true, badgeLabel: 'Budget Exceeded', color: 'danger' };
+    const overRule = (typeof getActiveWarningRulesByTrigger === 'function') ? getActiveWarningRulesByTrigger('budget_exceeded')[0] : null;
+    const zeroRule = (typeof getActiveWarningRulesByTrigger === 'function') ? getActiveWarningRulesByTrigger('budget_zero_remaining')[0] : null;
     const nearRules = (typeof getActiveWarningRulesByTrigger === 'function')
-      ? getActiveWarningRulesByTrigger('budget_pct_reached').sort((a, b2) => (Number(b2.threshold)||0) - (Number(a.threshold)||0))
-      : [{ active: true, threshold: 85, badgeLabel: 'Budget Warning', color: 'amber' }];
+      ? getActiveWarningRulesByTrigger('budget_pct_reached').slice().sort((a, b2) => (Number(b2.threshold)||0) - (Number(a.threshold)||0))
+      : [];
 
     budgetsForMonth.forEach(b => {
       const budgetAmt = Number(b.budgetAmount) || 0;
@@ -26196,44 +26466,92 @@ function getSystemNotifications(targetMonth, targetYear){
       const spent = isSub
         ? spentFor(DB.transactions, m, y, b.category, b.subCategory)
         : spentFor(DB.transactions, m, y, b.category, null);
-      const pct = Math.round((spent / budgetAmt) * 100);
+      const spentCents = Math.round(spent * 100);
+      const limitCents = Math.round(budgetAmt * 100);
+      const exactPct = limitCents > 0 ? (spentCents / limitCents) * 100 : 0;
+      const dispPct = Math.round(exactPct);
 
-      if(spent > budgetAmt && overRule){
-        const overBy = spent - budgetAmt;
-        const subKey = isSub ? b.subCategory.replace(/\s+/g, '_') : 'all';
-        const id = 'notif-budget-' + b.category + '-' + subKey + '-' + y + '-' + m;
-        const baseId = 'notif-budget-' + b.category + '-' + subKey;
-        if(!dismissed.has(id) && !dismissed.has(baseId)){
-          const alertTitle = (overRule.badgeLabel || 'Budget Exceeded') + ': ' + (isSub ? (b.subCategory + ' (' + b.category + ')') : b.category);
-          const alertDesc = isSub
-            ? ('Spending (' + fmt(spent) + ') on ' + b.subCategory + ' exceeded your ' + fmt(budgetAmt) + ' limit by ' + fmt(overBy) + '.')
-            : ('Spending (' + fmt(spent) + ') exceeded your ' + fmt(budgetAmt) + ' limit for ' + b.category + ' by ' + fmt(overBy) + '.');
-
-          list.push({
-            id: id,
-            type: 'alert',
-            priority: overRule.color || 'danger',
-            title: alertTitle,
-            desc: alertDesc,
-            date: monthStartStr,
-            month: m,
-            year: y,
-            read: isNotificationRead(id),
-            actionLabel: 'View Budgets',
-            actionFn: "goToApp('budgets'); closeNotificationDrawer();"
-          });
+      // Find latest expense date for this budget in month (m, y)
+      let eventDate = monthStartStr;
+      (DB.transactions || []).forEach(t => {
+        if(!t || t.type !== 'expense' || !inMonth(t, m, y)) return;
+        if(getTransactionPersonalAmount(t) <= 0 || t.category !== b.category) return;
+        if(isSub){
+          if(!t.subCategory) return;
+          const subs = t.subCategory.split(',').map(s => s.trim());
+          if(!subs.includes(b.subCategory)) return;
         }
-      } else {
-        const matchedNear = nearRules.find(r => pct >= (Number(r.threshold) || 85));
+        if(t.date && t.date > eventDate) eventDate = t.date;
+      });
+
+      const subKey = isSub ? b.subCategory.replace(/\s+/g, '_') : 'all';
+      const targetName = isSub ? (b.subCategory + ' (' + b.category + ')') : b.category;
+      const bCtx = { budgetId: b.id, category: b.category, subCategory: isSub ? b.subCategory : null, month: m, year: y };
+
+      if(spentCents > limitCents){
+        if(overRule){
+          const overBy = spent - budgetAmt;
+          const id = 'notif-budget-' + b.category + '-' + subKey + '-' + y + '-' + m;
+          const baseId = 'notif-budget-' + b.category + '-' + subKey;
+          if(!dismissed.has(id) && !dismissed.has(baseId)){
+            const act = buildRuleNotifAction(overRule, bCtx);
+            const alertTitle = (overRule.badgeLabel || 'Over Budget') + ': ' + targetName;
+            const alertDesc = isSub
+              ? ('Spending (' + fmt(spent) + ') on ' + b.subCategory + ' exceeded your ' + fmt(budgetAmt) + ' limit by ' + fmt(overBy) + '.')
+              : ('Spending (' + fmt(spent) + ') exceeded your ' + fmt(budgetAmt) + ' limit for ' + b.category + ' by ' + fmt(overBy) + '.');
+
+            list.push({
+              id: id,
+              type: 'alert',
+              priority: overRule.color || 'danger',
+              title: alertTitle,
+              desc: alertDesc,
+              date: eventDate,
+              month: m,
+              year: y,
+              read: isNotificationRead(id),
+              actionLabel: act.actionLabel,
+              actionFn: act.actionFn
+            });
+          }
+        }
+      } else if(spentCents === limitCents){
+        if(zeroRule){
+          const id = 'notif-budget-zero-' + b.category + '-' + subKey + '-' + y + '-' + m;
+          const baseId = 'notif-budget-zero-' + b.category + '-' + subKey;
+          if(!dismissed.has(id) && !dismissed.has(baseId)){
+            const act = buildRuleNotifAction(zeroRule, bCtx);
+            const zeroTitle = (zeroRule.badgeLabel || 'Limit Reached') + ': ' + targetName;
+            const zeroDesc = isSub
+              ? ('Spending (' + fmt(spent) + ') on ' + b.subCategory + ' reached 100% of your ' + fmt(budgetAmt) + ' limit (' + fmt(0) + ' remaining).')
+              : ('Spending (' + fmt(spent) + ') reached 100% of your ' + fmt(budgetAmt) + ' limit for ' + b.category + ' (' + fmt(0) + ' remaining).');
+
+            list.push({
+              id: id,
+              type: 'alert',
+              priority: zeroRule.color || 'amber',
+              title: zeroTitle,
+              desc: zeroDesc,
+              date: eventDate,
+              month: m,
+              year: y,
+              read: isNotificationRead(id),
+              actionLabel: act.actionLabel,
+              actionFn: act.actionFn
+            });
+          }
+        }
+      } else if(spentCents < limitCents && nearRules.length){
+        const matchedNear = nearRules.find(r => exactPct >= (Number(r.threshold) || 85));
         if(matchedNear){
-          const subKey = isSub ? b.subCategory.replace(/\s+/g, '_') : 'all';
           const id = 'notif-budget-warn-' + b.category + '-' + subKey + '-' + y + '-' + m;
           const baseId = 'notif-budget-warn-' + b.category + '-' + subKey;
           if(!dismissed.has(id) && !dismissed.has(baseId)){
-            const warnTitle = (matchedNear.badgeLabel || 'Budget Warning') + ': ' + (isSub ? (b.subCategory + ' (' + b.category + ')') : b.category);
+            const act = buildRuleNotifAction(matchedNear, bCtx);
+            const warnTitle = (matchedNear.badgeLabel || 'Near Limit') + ': ' + targetName;
             const warnDesc = isSub
-              ? ('Spending (' + fmt(spent) + ') on ' + b.subCategory + ' reached ' + pct + '% of your ' + fmt(budgetAmt) + ' limit.')
-              : ('Spending (' + fmt(spent) + ') reached ' + pct + '% of your ' + fmt(budgetAmt) + ' limit for ' + b.category + '.');
+              ? ('Spending (' + fmt(spent) + ') on ' + b.subCategory + ' reached ' + dispPct + '% of your ' + fmt(budgetAmt) + ' limit (' + fmt(budgetAmt - spent) + ' remaining).')
+              : ('Spending (' + fmt(spent) + ') reached ' + dispPct + '% of your ' + fmt(budgetAmt) + ' limit for ' + b.category + ' (' + fmt(budgetAmt - spent) + ' remaining).');
 
             list.push({
               id: id,
@@ -26241,12 +26559,12 @@ function getSystemNotifications(targetMonth, targetYear){
               priority: matchedNear.color || 'amber',
               title: warnTitle,
               desc: warnDesc,
-              date: monthStartStr,
+              date: eventDate,
               month: m,
               year: y,
               read: isNotificationRead(id),
-              actionLabel: 'View Budgets',
-              actionFn: "goToApp('budgets'); closeNotificationDrawer();"
+              actionLabel: act.actionLabel,
+              actionFn: act.actionFn
             });
           }
         }
@@ -26255,120 +26573,147 @@ function getSystemNotifications(targetMonth, targetYear){
   }
   // 2. Company Benefits Alerts for Month m, Year y (Linked to Warning Rules)
   if(cfg.benefitsAlerts !== false){
-    const surplusRule = (typeof getActiveWarningRulesByTrigger === 'function') ? getActiveWarningRulesByTrigger('benefit_surplus_available')[0] : { active: true, threshold: 1, color: 'teal' };
-    const quotaRules = (typeof getActiveWarningRulesByTrigger === 'function') ? getActiveWarningRulesByTrigger('benefit_quota_pct') : [];
+    const surplusRule = (typeof getActiveWarningRulesByTrigger === 'function') ? getActiveWarningRulesByTrigger('benefit_surplus_available')[0] : null;
+    const quotaRules = (typeof getActiveWarningRulesByTrigger === 'function')
+      ? getActiveWarningRulesByTrigger('benefit_quota_pct').slice().sort((a, b2) => (Number(b2.threshold)||80) - (Number(a.threshold)||80))
+      : [];
     const reimbRules = (typeof getActiveWarningRulesByTrigger === 'function') ? getActiveWarningRulesByTrigger('reimb_pending_exceeds') : [];
-    const threeDaysAhead = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 3));
-    (getAllowanceAccounts() || []).filter(a => a.active !== false).forEach(acc => {
-      const refStr = `${y}-${String(m).padStart(2, '0')}-15`;
-      const avail = computeAllowanceAvailable(acc, refStr);
-      const lim = parseFloat(acc.limit) || 0;
-      const usedPct = lim > 0 ? Math.round(((lim - avail) / lim) * 100) : 0;
+    const threeDaysAheadDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 3);
+    const threeDaysAhead = `${threeDaysAheadDate.getFullYear()}-${String(threeDaysAheadDate.getMonth()+1).padStart(2,'0')}-${String(threeDaysAheadDate.getDate()).padStart(2,'0')}`;
 
-      if(surplusRule){
-        let nearOrEnded = false;
-        if(acc.endDate){
-          const endInMonth = acc.endDate.startsWith(`${y}-${String(m).padStart(2, '0')}`);
-          nearOrEnded = endInMonth && (acc.endDate <= threeDaysAhead);
-        } else {
-          nearOrEnded = !isCurrentOrFuture || now.getDate() >= 25;
+    (getAllowanceAccounts() || []).filter(a => a.active !== false).forEach(acc => {
+      const startedByMonthEnd = !acc.startDate || acc.startDate <= monthEndStr;
+      const notEndedBeforeMonthStart = !acc.endDate || acc.endDate >= monthStartStr;
+      const isActiveInSelectedMonth = startedByMonthEnd && notEndedBeforeMonthStart;
+
+      if(isActiveInSelectedMonth){
+        const refStr = `${monthPrefix}-15`;
+        const avail = computeAllowanceAvailable(acc, refStr);
+        let effLimit = parseFloat(acc.limit) || 0;
+        if(acc.startDate && acc.endDate && typeof getBenefitTransfers === 'function'){
+          effLimit += getBenefitTransfers().filter(tr => tr.toAllowanceId === acc.id && tr.date >= acc.startDate && tr.date <= acc.endDate).reduce((s, tr) => s + (parseFloat(tr.amount) || 0), 0);
+        } else if(typeof getAllowanceMonthBonusIn === 'function'){
+          effLimit += getAllowanceMonthBonusIn(acc, m, y);
         }
-        const minSurplus = Math.max(1, Number(surplusRule.threshold) || 1);
-        if(avail >= minSurplus && nearOrEnded){
-          const id = `notif-benefit-surplus-${acc.id}-${y}-${m}`;
-          const baseId = `notif-benefit-surplus-${acc.id}`;
-          if(!dismissed.has(id) && !dismissed.has(baseId)){
-            const eventDate = acc.endDate && acc.endDate.startsWith(`${y}-${String(m).padStart(2,'0')}`)
-              ? acc.endDate
-              : `${y}-${String(m).padStart(2, '0')}-25`;
-            list.push({
-              id: id,
-              type: 'alert',
-              priority: surplusRule.color || 'teal',
-              title: (surplusRule.badgeLabel || 'Surplus Allowance') + ': ' + acc.name,
-              desc: 'You have ' + fmt(avail) + ' unspent quota available to transfer.',
-              date: eventDate,
-              month: m,
-              year: y,
-              read: isNotificationRead(id),
-              actionLabel: 'Transfer Quota',
-              actionFn: "goToApp('benefits'); openTransferAllowanceModal('" + acc.id + "'); closeNotificationDrawer();"
-            });
+        const usedPct = effLimit > 0 ? Math.max(0, Math.min(100, Math.round(((effLimit - avail) / effLimit) * 100))) : 0;
+
+        if(surplusRule){
+          let nearOrEnded = false;
+          if(acc.endDate){
+            const endInMonth = acc.endDate.startsWith(monthPrefix);
+            nearOrEnded = endInMonth && (acc.endDate <= threeDaysAhead);
+          } else {
+            nearOrEnded = isCurrentViewMonth && now.getDate() >= 25;
+          }
+          const minSurplus = Math.max(1, Number(surplusRule.threshold) || 1);
+          if(avail >= minSurplus && nearOrEnded){
+            const id = `notif-benefit-surplus-${acc.id}-${y}-${m}`;
+            const baseId = `notif-benefit-surplus-${acc.id}`;
+            if(!dismissed.has(id) && !dismissed.has(baseId)){
+              const eventDate = acc.endDate && acc.endDate.startsWith(monthPrefix)
+                ? acc.endDate
+                : `${monthPrefix}-25`;
+              const act = buildRuleNotifAction(surplusRule, { allowanceId: acc.id });
+              list.push({
+                id: id,
+                type: 'alert',
+                priority: surplusRule.color || 'teal',
+                title: (surplusRule.badgeLabel || 'Surplus Allowance') + ': ' + acc.name,
+                desc: 'You have ' + fmt(avail) + ' unspent quota available to transfer.',
+                date: eventDate,
+                month: m,
+                year: y,
+                read: isNotificationRead(id),
+                actionLabel: act.actionLabel,
+                actionFn: act.actionFn
+              });
+            }
           }
         }
 
-        // Previous-month ended allowance with unspent leftover quota (notifies on new month rollover, e.g. Dec 1 for Nov 30 ended cycle)
-        if(acc.endDate){
-          let prevBenM = m - 1, prevBenY = y;
-          if(prevBenM < 1){ prevBenM = 12; prevBenY--; }
-          const prevBenPrefix = `${prevBenY}-${String(prevBenM).padStart(2, '0')}`;
-          if(acc.endDate.startsWith(prevBenPrefix)){
-            const prevCycleAvail = computeAllowanceAvailable(acc, acc.endDate);
-            if(prevCycleAvail >= minSurplus){
-              const rollId = `notif-benefit-rollover-${acc.id}-${y}-${m}`;
-              if(!dismissed.has(rollId)){
-                list.push({
-                  id: rollId,
-                  type: 'reminder',
-                  priority: surplusRule.color || 'teal',
-                  title: 'Unspent Benefit Quota: ' + acc.name,
-                  desc: acc.name + ' ended ' + formatBenefitsDateShort(acc.endDate) + ' with ' + fmt(prevCycleAvail) + ' left. Transfer it to ' + MONTH_NAMES[m - 1] + ' income, a savings goal, or another active benefit.',
-                  date: monthStartStr,
-                  month: m,
-                  year: y,
-                  read: isNotificationRead(rollId),
-                  actionLabel: 'Transfer Quota',
-                  actionFn: "goToApp('benefits'); benefitsAllowancesView='all'; renderBenefitsPage(); openTransferAllowanceModal('" + acc.id + "'); closeNotificationDrawer();"
-                });
-              }
+        if(quotaRules.length && isCurrentViewMonth){
+          const matchedQr = quotaRules.find(qr => usedPct >= (Number(qr.threshold) || 80));
+          if(matchedQr){
+            const id = `notif-custom-${matchedQr.id}-${acc.id}-${y}-${m}`;
+            if(!dismissed.has(id)){
+              const act = buildRuleNotifAction(matchedQr, { allowanceId: acc.id });
+              list.push({
+                id: id,
+                type: 'alert',
+                priority: matchedQr.color || 'amber',
+                title: matchedQr.badgeLabel + ': ' + acc.name,
+                desc: acc.name + ' reached ' + usedPct + '% of its ' + fmt(effLimit) + ' quota (' + fmt(avail) + ' left).',
+                date: todayStr,
+                month: m,
+                year: y,
+                read: isNotificationRead(id),
+                actionLabel: act.actionLabel,
+                actionFn: act.actionFn
+              });
             }
           }
         }
       }
 
-      quotaRules.forEach(qr => {
-        if(usedPct >= (Number(qr.threshold) || 80)){
-          const id = `notif-custom-${qr.id}-${acc.id}-${y}-${m}`;
-          if(!dismissed.has(id)){
-            list.push({
-              id: id,
-              type: 'alert',
-              priority: qr.color || 'amber',
-              title: qr.badgeLabel + ': ' + acc.name,
-              desc: acc.name + ' reached ' + usedPct + '% of its ' + fmt(lim) + ' quota (' + fmt(avail) + ' left).',
-              date: monthStartStr,
-              month: m,
-              year: y,
-              read: isNotificationRead(id),
-              actionLabel: 'View Benefits',
-              actionFn: "executeWarningRuleAction('" + qr.id + "','" + encodeURIComponent(JSON.stringify({ allowanceId: acc.id })) + "'); closeNotificationDrawer();"
-            });
+      // Previous-month ended allowance with unspent leftover quota (notifies on new month rollover)
+      if(surplusRule && acc.endDate){
+        let prevBenM = m - 1, prevBenY = y;
+        if(prevBenM < 1){ prevBenM = 12; prevBenY--; }
+        const prevBenPrefix = `${prevBenY}-${String(prevBenM).padStart(2, '0')}`;
+        const minSurplus = Math.max(1, Number(surplusRule.threshold) || 1);
+        if(acc.endDate.startsWith(prevBenPrefix)){
+          const prevCycleAvail = computeAllowanceAvailable(acc, acc.endDate);
+          if(prevCycleAvail >= minSurplus){
+            const rollId = `notif-benefit-rollover-${acc.id}-${y}-${m}`;
+            if(!dismissed.has(rollId)){
+              const act = buildRuleNotifAction(surplusRule, { allowanceId: acc.id });
+              list.push({
+                id: rollId,
+                type: 'reminder',
+                priority: surplusRule.color || 'teal',
+                title: 'Unspent Benefit Quota: ' + acc.name,
+                desc: acc.name + ' ended ' + formatBenefitsDateShort(acc.endDate) + ' with ' + fmt(prevCycleAvail) + ' left. Transfer it to ' + MONTH_NAMES[m - 1] + ' income, a savings goal, or another active benefit.',
+                date: monthStartStr,
+                month: m,
+                year: y,
+                read: isNotificationRead(rollId),
+                actionLabel: act.actionLabel,
+                actionFn: act.actionFn
+              });
+            }
           }
         }
-      });
+      }
     });
 
     if(reimbRules.length){
-      const pendReimbTotal = (DB.transactions || []).filter(t => t.isReimbursable && t.recoveryStatus !== 'settled' && inMonth(t, m, y)).reduce((s, t) => {
-        const cl = parseFloat(t.claimableAmount !== undefined && t.claimableAmount !== null ? t.claimableAmount : t.amount) || 0;
+      const pendReimbTotal = (DB.transactions || []).filter(t => {
+        if(!t || !t.isReimbursable || t.recoveryStatus === 'settled') return false;
+        const pd = parseTxDate(t.date);
+        if(!pd.year || !pd.month) return false;
+        return (pd.year < y) || (pd.year === y && pd.month <= m);
+      }).reduce((s, t) => {
+        const orig = parseFloat(t.originalBillAmount || t.amount) || 0;
+        const cl = (t.claimableAmount !== undefined && t.claimableAmount !== null && parseFloat(t.claimableAmount) > 0) ? parseFloat(t.claimableAmount) : orig;
         return s + Math.max(0, cl - (parseFloat(t.recoveredAmount) || 0));
       }, 0);
       reimbRules.forEach(rr => {
         if(pendReimbTotal > 0 && pendReimbTotal >= (Number(rr.threshold) || 0)){
           const id = `notif-custom-${rr.id}-${y}-${m}`;
           if(!dismissed.has(id)){
+            const act = buildRuleNotifAction(rr, {});
             list.push({
               id: id,
               type: 'alert',
               priority: rr.color || 'amber',
               title: rr.badgeLabel + ': ' + fmt(pendReimbTotal),
               desc: rr.subhead || ('Pending reimbursements reached ' + fmt(pendReimbTotal) + '.'),
-              date: monthStartStr,
+              date: isCurrentViewMonth ? todayStr : monthEndStr,
               month: m,
               year: y,
               read: isNotificationRead(id),
-              actionLabel: 'View Reimbursements',
-              actionFn: "executeWarningRuleAction('" + rr.id + "'); closeNotificationDrawer();"
+              actionLabel: act.actionLabel,
+              actionFn: act.actionFn
             });
           }
         }
@@ -26378,91 +26723,180 @@ function getSystemNotifications(targetMonth, targetYear){
 
   // 3. Savings Goal Milestones & Deadlines (Linked to Warning Rules)
   if(cfg.goalsAlerts !== false){
-    const achRule = (typeof getActiveWarningRulesByTrigger === 'function') ? getActiveWarningRulesByTrigger('goal_achieved')[0] : { active: true, threshold: 100, color: 'teal' };
-    const dueRule = (typeof getActiveWarningRulesByTrigger === 'function') ? getActiveWarningRulesByTrigger('goal_due_within_days')[0] : { active: true, threshold: 7, color: 'amber' };
+    const achRule = (typeof getActiveWarningRulesByTrigger === 'function')
+      ? getActiveWarningRulesByTrigger('goal_achieved').slice().sort((a, b2) => (Number(b2.threshold)||100) - (Number(a.threshold)||100))[0]
+      : null;
+    const dueRule = (typeof getActiveWarningRulesByTrigger === 'function')
+      ? getActiveWarningRulesByTrigger('goal_due_within_days').slice().sort((a, b2) => (Number(a.threshold)||7) - (Number(b2.threshold)||7))[0]
+      : null;
+    const passedRule = (typeof getActiveWarningRulesByTrigger === 'function')
+      ? getActiveWarningRulesByTrigger('goal_deadline_passed')[0]
+      : null;
+
     (DB.savingsGoals || []).forEach(g => {
       if(!g || g.dismissed || g.paid || g.isAssumption) return;
-      const gSt = typeof classifySavingsGoal === 'function' ? classifySavingsGoal(g, ymd(new Date())) : null;
+      const gSt = typeof classifySavingsGoal === 'function' ? classifySavingsGoal(g, todayStr) : null;
       if(gSt && (gSt.isFullySpent || gSt.isFullySettled)) return;
       const cur = getGoalCurrentAmount(g);
       const acc = getGoalAccumulatedDeposits(g);
       const tgt = Number(g.targetAmount) || 0;
       const pct = tgt > 0 ? (acc / tgt) * 100 : 0;
-      const reached = tgt > 0 && acc >= tgt;
-      if(reached && achRule){
-        if(cur <= 0) return;
+      const achThreshold = achRule ? Math.max(1, Number(achRule.threshold) || 100) : 100;
+      const reachedTarget = tgt > 0 && acc >= tgt;
+      const metAchRule = Boolean(achRule && tgt > 0 && pct >= achThreshold);
+
+      if(metAchRule && cur > 0){
+        // Show achieved milestone only in current active month (avoid duplicating across every past/future month)
+        if(!isCurrentViewMonth) return;
         const id = `notif-goal-reached-${g.id}-${y}-${m}`;
         const baseId = `notif-goal-reached-${g.id}`;
         if(!dismissed.has(id) && !dismissed.has(baseId)){
-          const eventDate = `${y}-${String(m).padStart(2,'0')}-15`;
+          const gCtx = { goalId: g.id, goalName: g.name, amount: cur };
+          const act = buildRuleNotifAction(achRule, gCtx);
+          const secIsTransfer = achRule.actionType !== 'transfer_goal';
           list.push({
             id: id,
             type: 'reminder',
             priority: achRule.color || 'teal',
             title: (achRule.badgeLabel || 'Goal Achieved') + ': ' + g.name,
-            desc: 'You reached your savings target of ' + fmt(g.targetAmount) + '. You have ' + fmt(cur) + ' ready to spend or reallocate.',
-            date: eventDate,
+            desc: 'You reached ' + Math.round(pct) + '% of your ' + fmt(g.targetAmount) + ' target. You have ' + fmt(cur) + ' ready in vault.',
+            date: todayStr,
             month: m,
             year: y,
             read: isNotificationRead(id),
-            actionLabel: 'Pay Bill / Use Savings',
-            actionFn: `openTxModalWithGoal('${escapeHtml(g.name)}', ${cur}); closeNotificationDrawer();`,
-            secondaryActionLabel: 'Transfer Funds',
-            secondaryActionFn: `openSavingsTransferModal('${g.id}'); closeNotificationDrawer();`
+            actionLabel: act.actionLabel,
+            actionFn: act.actionFn,
+            secondaryActionLabel: secIsTransfer ? 'Transfer Funds' : 'Use Savings',
+            secondaryActionFn: secIsTransfer
+              ? `openSavingsTransferModal('${escapeHtml(g.id)}'); closeNotificationDrawer();`
+              : `openTxModalWithGoal('${escapeHtml(g.id)}', ${cur}); closeNotificationDrawer();`
           });
         }
-      } else if(dueRule && g.deadline && g.deadline.startsWith(`${y}-${String(m).padStart(2,'0')}`)){
-        const id = `notif-goal-deadline-${g.id}-${y}-${m}`;
-        const baseId = `notif-goal-deadline-${g.id}`;
-        if(!dismissed.has(id) && !dismissed.has(baseId)){
-          list.push({
-            id: id,
-            type: 'alert',
-            priority: dueRule.color || 'amber',
-            title: (dueRule.badgeLabel || 'Goal Deadline Approaching') + ': ' + g.name,
-            desc: 'Target date is ' + g.deadline + '. You have ' + fmt(cur) + ' in vault (' + fmt(Math.max(0, g.targetAmount - acc)) + ' remaining to reach target).',
-            date: g.deadline,
-            month: m,
-            year: y,
-            read: isNotificationRead(id),
-            actionLabel: cur > 0 ? 'Pay Bill / Use Savings' : 'Contribute',
-            actionFn: cur > 0 ? `openTxModalWithGoal('${escapeHtml(g.name)}', ${cur}); closeNotificationDrawer();` : `goToApp('savings'); closeNotificationDrawer();`,
-            secondaryActionLabel: cur > 0 ? 'Transfer Funds' : null,
-            secondaryActionFn: cur > 0 ? `openSavingsTransferModal('${g.id}'); closeNotificationDrawer();` : null
-          });
+      } else if(!reachedTarget && g.deadline){
+        const daysLeft = diffCalendarDays(g.deadline, todayStr);
+        if(daysLeft === null) return;
+
+        if(daysLeft < 0 && passedRule){
+          // Deadline already passed — notify in current month or deadline's own month
+          if(isCurrentViewMonth || g.deadline.startsWith(monthPrefix)){
+            const id = `notif-goal-passed-${g.id}-${y}-${m}`;
+            const baseId = `notif-goal-passed-${g.id}`;
+            if(!dismissed.has(id) && !dismissed.has(baseId)){
+              const overdueDays = Math.abs(daysLeft);
+              const act = buildRuleNotifAction(passedRule, { goalId: g.id, goalName: g.name });
+              list.push({
+                id: id,
+                type: 'alert',
+                priority: passedRule.color || 'danger',
+                title: (passedRule.badgeLabel || 'Deadline Passed') + ': ' + g.name,
+                desc: 'Target date (' + g.deadline + ') passed ' + overdueDays + ' day' + (overdueDays === 1 ? '' : 's') + ' ago with ' + fmt(Math.max(0, tgt - acc)) + ' still needed to reach ' + fmt(tgt) + '.',
+                date: g.deadline,
+                month: m,
+                year: y,
+                read: isNotificationRead(id),
+                actionLabel: act.actionLabel,
+                actionFn: act.actionFn
+              });
+            }
+          }
+        } else if(daysLeft >= 0 && dueRule){
+          // Strictly enforce configured due-within-days threshold (e.g. 0 to 7 days)
+          const dueThreshold = Math.max(1, Number(dueRule.threshold) || 7);
+          if(daysLeft <= dueThreshold && (isCurrentViewMonth || g.deadline.startsWith(monthPrefix))){
+            const id = `notif-goal-deadline-${g.id}-${y}-${m}`;
+            const baseId = `notif-goal-deadline-${g.id}`;
+            if(!dismissed.has(id) && !dismissed.has(baseId)){
+              const act = buildRuleNotifAction(dueRule, { goalId: g.id, goalName: g.name });
+              const dueText = daysLeft === 0 ? 'Due today' : ('Due in ' + daysLeft + ' day' + (daysLeft === 1 ? '' : 's'));
+              list.push({
+                id: id,
+                type: 'alert',
+                priority: dueRule.color || 'amber',
+                title: (dueRule.badgeLabel || 'Due Soon') + ': ' + g.name,
+                desc: dueText + ' (' + g.deadline + '). You have ' + fmt(cur) + ' in vault (' + fmt(Math.max(0, tgt - acc)) + ' remaining to reach target).',
+                date: g.deadline,
+                month: m,
+                year: y,
+                read: isNotificationRead(id),
+                actionLabel: act.actionLabel,
+                actionFn: act.actionFn
+              });
+            }
+          }
         }
       }
     });
   }
 
-  // 3c. Dynamic Custom Warning Rules (Transactions, Investments, Dashboard Cash Flow)
+  // 3c. Dynamic Warning Rules (Transactions, Investments, Dashboard Cash Flow)
   if(typeof getActiveWarningRulesByTrigger === 'function'){
+    // Grouped monthly alert for expenses missing a subcategory
+    const missingSubRule = getActiveWarningRulesByTrigger('tx_missing_subcat')[0];
+    if(missingSubRule){
+      const activeExpMap = new Map((DB.categories && DB.categories.expense || []).map(c => [c.name, c.subcategories || []]));
+      const missingTxs = (DB.transactions || []).filter(t => {
+        if(!t || t.type !== 'expense' || !inMonth(t, m, y)) return false;
+        if(!t.subCategory || !t.subCategory.trim()) return true;
+        if(activeExpMap.has(t.category)){
+          const allowed = activeExpMap.get(t.category) || [];
+          return t.subCategory.split(',').map(s => s.trim()).some(s => !allowed.includes(s));
+        }
+        return false;
+      });
+      if(missingTxs.length){
+        const id = `notif-missing-subcat-${y}-${m}`;
+        if(!dismissed.has(id)){
+          const latestMissing = missingTxs.slice().sort((a, b2) => (b2.date || '').localeCompare(a.date || ''))[0];
+          const act = missingTxs.length > 1 && missingSubRule.actionType === 'edit_tx'
+            ? { actionLabel: 'Review Unassigned', actionFn: `executeWarningRuleAction('${escapeHtml(missingSubRule.id)}','${encodeURIComponent(JSON.stringify({ txId: latestMissing.id, month: m, year: y }))}'); closeNotificationDrawer();` }
+            : buildRuleNotifAction(missingSubRule, { txId: latestMissing.id, month: m, year: y });
+          const filterActionFn = `if(typeof txFilter!=='undefined') txFilter='expense'; if(typeof txMonthFilter==='object'&&txMonthFilter){ txMonthFilter.viewAll=false; txMonthFilter.isCustomRange=false; txMonthFilter.month=${m}; txMonthFilter.year=${y}; } if(typeof txSelectedCategories!=='undefined') txSelectedCategories=[]; if(typeof txFilterUnassignedOnly!=='undefined') txFilterUnassignedOnly=true; goToApp('transactions'); closeNotificationDrawer();`;
+          list.push({
+            id: id,
+            type: 'alert',
+            priority: missingSubRule.color || 'danger',
+            title: (missingSubRule.name || 'Unassigned Expense Subcategory') + ' (' + missingTxs.length + ')',
+            desc: missingTxs.length + ' expense transaction' + (missingTxs.length === 1 ? '' : 's') + ' in ' + MONTH_NAMES[m - 1] + ' ' + y + ' ha' + (missingTxs.length === 1 ? 's' : 've') + ' no subcategory assigned.',
+            date: latestMissing.date || monthStartStr,
+            month: m,
+            year: y,
+            read: isNotificationRead(id),
+            actionLabel: missingTxs.length > 1 && missingSubRule.actionType === 'edit_tx' ? 'Filter Unassigned' : act.actionLabel,
+            actionFn: missingTxs.length > 1 && missingSubRule.actionType === 'edit_tx' ? filterActionFn : act.actionFn
+          });
+        }
+      }
+    }
+
     const mt = monthTotals(DB.transactions || [], m, y);
     getActiveWarningRulesByTrigger('monthly_deficit').forEach(r => {
       if(mt.income > 0 && mt.expense > mt.income){
         const id = `notif-custom-${r.id}-${y}-${m}`;
         if(!dismissed.has(id)){
+          const act = buildRuleNotifAction(r, { month: m, year: y });
           list.push({
             id: id, type: 'alert', priority: r.color || 'danger',
             title: r.badgeLabel + ': ' + MONTH_NAMES[m - 1],
             desc: 'Expenses (' + fmt(mt.expense) + ') exceeded income (' + fmt(mt.income) + ') by ' + fmt(mt.expense - mt.income) + '.',
-            date: monthStartStr, month: m, year: y, read: isNotificationRead(id),
-            actionLabel: 'Inspect', actionFn: "executeWarningRuleAction('" + r.id + "'); closeNotificationDrawer();"
+            date: isCurrentViewMonth ? todayStr : monthEndStr, month: m, year: y, read: isNotificationRead(id),
+            actionLabel: act.actionLabel, actionFn: act.actionFn
           });
         }
       }
     });
     getActiveWarningRulesByTrigger('savings_rate_below').forEach(r => {
       const rate = mt.income > 0 ? Math.round((mt.savings / mt.income) * 100) : 0;
-      if(mt.income > 0 && rate < (Number(r.threshold) || 20)){
+      const monthProgressed = !isCurrentOrFuture || (isCurrentViewMonth && (now.getDate() >= 15 || mt.savings > 0));
+      if(monthProgressed && mt.income > 0 && rate < (Number(r.threshold) || 20)){
         const id = `notif-custom-${r.id}-${y}-${m}`;
         if(!dismissed.has(id)){
+          const act = buildRuleNotifAction(r, { month: m, year: y });
           list.push({
             id: id, type: 'alert', priority: r.color || 'amber',
             title: r.badgeLabel + ' (' + rate + '%)',
             desc: 'Monthly savings rate is ' + rate + '%, below your ' + (Number(r.threshold) || 20) + '% target.',
-            date: monthStartStr, month: m, year: y, read: isNotificationRead(id),
-            actionLabel: 'View Savings', actionFn: "executeWarningRuleAction('" + r.id + "'); closeNotificationDrawer();"
+            date: isCurrentViewMonth ? todayStr : monthEndStr, month: m, year: y, read: isNotificationRead(id),
+            actionLabel: act.actionLabel, actionFn: act.actionFn
           });
         }
       }
@@ -26475,74 +26909,82 @@ function getSystemNotifications(targetMonth, targetYear){
         const topTx = bigTxs.sort((a,b) => getTransactionPersonalAmount(b) - getTransactionPersonalAmount(a))[0];
         const id = `notif-custom-${r.id}-${y}-${m}`;
         if(!dismissed.has(id)){
+          const act = buildRuleNotifAction(r, { txId: topTx.id, month: m, year: y });
           list.push({
             id: id, type: 'alert', priority: r.color || 'amber',
             title: r.badgeLabel + ': ' + fmt(getTransactionPersonalAmount(topTx)),
             desc: bigTxs.length + ' expense' + (bigTxs.length===1?'':'s') + ' exceeded ' + fmt(thr) + ' (' + (topTx.category || 'Expense') + ').',
             date: topTx.date || monthStartStr, month: m, year: y, read: isNotificationRead(id),
-            actionLabel: 'Review', actionFn: "executeWarningRuleAction('" + r.id + "','" + encodeURIComponent(JSON.stringify({ txId: topTx.id })) + "'); closeNotificationDrawer();"
+            actionLabel: act.actionLabel, actionFn: act.actionFn
           });
         }
       }
     });
-    getActiveWarningRulesByTrigger('investment_loss_pct').forEach(r => {
-      const thr = Number(r.threshold) || 10;
-      (DB.investments || []).forEach(inv => {
-        const invAmt = typeof getInvCostBasis === 'function' ? getInvCostBasis(inv) : (parseFloat(inv.initialInvested ?? inv.investedAmount) || 0);
-        const curVal = parseFloat(inv.currentValue) || 0;
-        if(invAmt > 0 && curVal < invAmt){
-          const lossPct = Math.round(((invAmt - curVal) / invAmt) * 100);
-          if(lossPct >= thr){
-            const id = `notif-custom-${r.id}-${inv.id}-${y}-${m}`;
-            if(!dismissed.has(id)){
-              list.push({
-                id: id, type: 'alert', priority: r.color || 'danger',
-                title: r.badgeLabel + ': ' + inv.name + ' (-' + lossPct + '%)',
-                desc: inv.name + ' is down ' + lossPct + '% from invested cost (' + fmt(invAmt) + ' to ' + fmt(curVal) + ').',
-                date: monthStartStr, month: m, year: y, read: isNotificationRead(id),
-                actionLabel: 'View Investments', actionFn: "executeWarningRuleAction('" + r.id + "'); closeNotificationDrawer();"
-              });
+    if(isCurrentViewMonth){
+      getActiveWarningRulesByTrigger('investment_loss_pct').forEach(r => {
+        const thr = Number(r.threshold) || 10;
+        (DB.investments || []).forEach(inv => {
+          const invAmt = typeof getInvCostBasis === 'function' ? getInvCostBasis(inv) : (parseFloat(inv.initialInvested ?? inv.investedAmount) || 0);
+          const curVal = typeof getInvCurrentValue === 'function' ? getInvCurrentValue(inv) : (parseFloat(inv.currentValue) || 0);
+          if(invAmt > 0 && curVal < invAmt){
+            const lossPct = Math.round(((invAmt - curVal) / invAmt) * 100);
+            if(lossPct >= thr){
+              const id = `notif-custom-${r.id}-${inv.id}-${y}-${m}`;
+              if(!dismissed.has(id)){
+                const act = buildRuleNotifAction(r, { invId: inv.id });
+                list.push({
+                  id: id, type: 'alert', priority: r.color || 'danger',
+                  title: r.badgeLabel + ': ' + inv.name + ' (-' + lossPct + '%)',
+                  desc: inv.name + ' is down ' + lossPct + '% from invested cost (' + fmt(invAmt) + ' to ' + fmt(curVal) + ').',
+                  date: todayStr, month: m, year: y, read: isNotificationRead(id),
+                  actionLabel: act.actionLabel, actionFn: act.actionFn
+                });
+              }
             }
           }
-        }
+        });
       });
-    });
+    }
   }
 
-  // 3b. Provident Fund / VPS Payday Reminder
-  (DB.investments || []).filter(i => (typeof isProvidentCategory === 'function' ? isProvidentCategory(i.category || i.assetType) : false) && Number(i.vpsBaseSalary) > 0).forEach(inv => {
-    const paydayDay = inv.vpsPaydayDay || 3;
-    const notifId = `notif-vps-payday-${inv.id}-${y}-${m}`;
-    const baseId = `notif-vps-payday-${inv.id}`;
-    if(!dismissed.has(notifId) && !dismissed.has(baseId)){
-      // Check if already deposited in month m, y
-      const alreadyDeposited = (DB.transactions || []).some(t => inMonth(t, m, y) && (t.description || '').includes(inv.name));
-      if(!alreadyDeposited){
-        const salary = inv.vpsBaseSalary;
-        const cutPct = inv.vpsDeductionPct !== undefined ? inv.vpsDeductionPct : 10;
-        const matchPct = inv.vpsMatchPct !== undefined ? inv.vpsMatchPct : 100;
-        const userAmt = Math.round(salary * (cutPct / 100));
-        const matchAmt = Math.round(userAmt * (matchPct / 100));
-        const eventDate = `${y}-${String(m).padStart(2, '0')}-${String(paydayDay).padStart(2, '0')}`;
+  // 3b. Provident Fund / VPS Payday Reminder (current month on/after paydayDay only)
+  if(isCurrentViewMonth){
+    (DB.investments || []).filter(i => (typeof isProvidentCategory === 'function' ? isProvidentCategory(i.category || i.assetType) : false) && Number(i.vpsBaseSalary) > 0).forEach(inv => {
+      const paydayDay = inv.vpsPaydayDay || 3;
+      if(now.getDate() < paydayDay) return;
+      if(inv.startDate && inv.startDate > monthEndStr) return;
+      const notifId = `notif-vps-payday-${inv.id}-${y}-${m}`;
+      const baseId = `notif-vps-payday-${inv.id}`;
+      if(!dismissed.has(notifId) && !dismissed.has(baseId)){
+        // Check if already deposited in month m, y
+        const alreadyDeposited = (DB.transactions || []).some(t => inMonth(t, m, y) && (t.description || '').includes(inv.name));
+        if(!alreadyDeposited){
+          const salary = inv.vpsBaseSalary;
+          const cutPct = inv.vpsDeductionPct !== undefined ? inv.vpsDeductionPct : 10;
+          const matchPct = inv.vpsMatchPct !== undefined ? inv.vpsMatchPct : 100;
+          const userAmt = Math.round(salary * (cutPct / 100));
+          const matchAmt = Math.round(userAmt * (matchPct / 100));
+          const eventDate = `${monthPrefix}-${String(paydayDay).padStart(2, '0')}`;
 
-        list.push({
-          id: notifId,
-          type: 'reminder',
-          priority: 'teal',
-          title: 'Payday Contribution: ' + inv.name,
-          desc: 'Payday scheduled on day ' + paydayDay + ' of ' + MONTH_NAMES[m - 1] + '. Log ' + fmt(userAmt) + ' salary deduction (+ ' + fmt(matchAmt) + ' employer match)?',
-          date: eventDate,
-          month: m,
-          year: y,
-          read: isNotificationRead(notifId),
-          actionLabel: 'Log Payday Deposit',
-          actionFn: `logQuickPaydayVpsDeposit('${inv.id}', ${m}, ${y}); closeNotificationDrawer();`,
-          secondaryActionLabel: 'View Fund',
-          secondaryActionFn: "goToApp('investments'); closeNotificationDrawer();"
-        });
+          list.push({
+            id: notifId,
+            type: 'reminder',
+            priority: 'teal',
+            title: 'Payday Contribution: ' + inv.name,
+            desc: 'Payday scheduled on day ' + paydayDay + ' of ' + MONTH_NAMES[m - 1] + '. Log ' + fmt(userAmt) + ' salary deduction (+ ' + fmt(matchAmt) + ' employer match)?',
+            date: eventDate,
+            month: m,
+            year: y,
+            read: isNotificationRead(notifId),
+            actionLabel: 'Log Payday Deposit',
+            actionFn: `logQuickPaydayVpsDeposit('${escapeHtml(inv.id)}', ${m}, ${y}); closeNotificationDrawer();`,
+            secondaryActionLabel: 'View Fund',
+            secondaryActionFn: "goToApp('investments'); closeNotificationDrawer();"
+          });
+        }
       }
-    }
-  });
+    });
+  }
 
   // 4. Monthly Savings Carry-Forward Prompt (Always Ask Me)
   const pendingCf = getPendingCarryForwardInfo(m, y);
@@ -26823,7 +27265,7 @@ function openTxModalWithGoal(goalIdOrName, defaultAmt){
 
 function renderAllForCurrentPage(){
   if(typeof renderNotifications === "function") renderNotifications();
-  if(typeof renderTopbarCarryForwardPill === "function") renderTopbarCarryForwardPill();
+  else if(typeof renderTopbarCarryForwardPill === "function") renderTopbarCarryForwardPill();
   renderPage(currentPage);
 }
 
@@ -27663,7 +28105,7 @@ function payBillFromReserve(goalId){
     confirmLabel: 'Pay Bill',
     tone: 'primary',
     onConfirm: () => {
-      const todayStr = ymd(new Date());
+      const todayStr = typeof getLocalTodayStr === 'function' ? getLocalTodayStr() : ymd(new Date());
       const now = new Date();
       const curM = now.getMonth() + 1, curY = now.getFullYear();
 
@@ -28170,10 +28612,76 @@ function getWarningActionLabels(){
   };
 }
 
-function ensureWarningRules(existingRules){
+function getWarningSectionActionKeys(section){
+  const map = {
+    'Budgets & Expenses': ['adjust_budget', 'view_expenses', 'open_budgets', 'open_reports'],
+    'Savings Goals': ['extend_goal', 'contribute_goal', 'transfer_goal', 'use_savings', 'open_savings'],
+    'Categories & Transactions': ['edit_tx', 'filter_unassigned', 'view_expenses', 'open_settings'],
+    'Income & Benefits': ['transfer_benefit', 'open_benefits', 'open_reimbursements'],
+    'Investments': ['open_investments', 'open_reports'],
+    'Dashboard': ['open_reports', 'open_savings', 'open_budgets', 'view_expenses']
+  };
+  return map[section] || Object.keys(getWarningActionLabels());
+}
+
+function getNotificationActionButtonLabel(actionType){
+  const map = {
+    adjust_budget: 'Edit Budget',
+    open_budgets: 'View Budgets',
+    view_expenses: 'View Transactions',
+    edit_tx: 'Edit Transaction',
+    filter_unassigned: 'Review Unassigned',
+    extend_goal: 'Extend Deadline',
+    contribute_goal: 'Contribute',
+    transfer_goal: 'Transfer Funds',
+    use_savings: 'Use Savings',
+    open_savings: 'View Savings',
+    transfer_benefit: 'Transfer Quota',
+    open_benefits: 'View Benefits',
+    open_reimbursements: 'View Claims',
+    open_investments: 'View Investments',
+    open_reports: 'View Reports',
+    open_settings: 'View Settings'
+  };
+  return map[actionType] || 'Open';
+}
+
+function buildRuleNotifAction(rule, ctxObj){
+  if(!rule) return { actionLabel: 'Open', actionFn: "closeNotificationDrawer();" };
+  const ctxEncoded = encodeURIComponent(JSON.stringify(ctxObj || {}));
+  return {
+    actionLabel: getNotificationActionButtonLabel(rule.actionType),
+    actionFn: `executeWarningRuleAction('${escapeHtml(rule.id)}','${ctxEncoded}'); closeNotificationDrawer();`
+  };
+}
+
+function getBudgetNearThresholdPct(){
+  if(typeof getActiveWarningRulesByTrigger !== 'function') return 85;
+  const rules = getActiveWarningRulesByTrigger('budget_pct_reached');
+  if(!rules.length) return null;
+  return Math.min(...rules.map(r => Math.max(1, Number(r.threshold) || 85)));
+}
+
+function getLocalTodayStr(){
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function diffCalendarDays(targetDateStr, fromDateStr){
+  if(!targetDateStr || !fromDateStr) return null;
+  const p1 = String(targetDateStr).slice(0, 10).split('-').map(Number);
+  const p2 = String(fromDateStr).slice(0, 10).split('-').map(Number);
+  if(p1.length < 3 || p2.length < 3 || p1.some(isNaN) || p2.some(isNaN)) return null;
+  const t1 = Date.UTC(p1[0], p1[1] - 1, p1[2]);
+  const t2 = Date.UTC(p2[0], p2[1] - 1, p2[2]);
+  return Math.round((t1 - t2) / 86400000);
+}
+
+function ensureWarningRules(existingRules, state){
+  const s = state || (typeof DB !== 'undefined' ? DB : null);
   const defaults = getDefaultWarningRules();
-  const deletedSet = new Set(Array.isArray(DB.deletedWarningRuleIds) ? DB.deletedWarningRuleIds : []);
-  const hasExisting = Array.isArray(existingRules) && (existingRules.length > 0 || deletedSet.size > 0 || DB.warningRulesInitialized);
+  const deletedSet = new Set(s && Array.isArray(s.deletedWarningRuleIds) ? s.deletedWarningRuleIds : []);
+  const hasExisting = Array.isArray(existingRules) && (existingRules.length > 0 || deletedSet.size > 0 || Boolean(s && s.warningRulesInitialized));
   const list = Array.isArray(existingRules) ? [...existingRules] : [];
   const byId = new Map(list.filter(r => r && r.id).map(r => [r.id, r]));
   const merged = [];
@@ -28206,12 +28714,14 @@ function ensureWarningRules(existingRules){
     });
   });
 
-  DB.warningRulesInitialized = true;
+  if(s && typeof s === 'object') s.warningRulesInitialized = true;
   return merged;
 }
 
 function getAllWarningRules(){
-  DB.warningRules = ensureWarningRules(DB.warningRules);
+  if(!Array.isArray(DB.warningRules) || !DB.warningRulesInitialized){
+    DB.warningRules = ensureWarningRules(DB.warningRules, DB);
+  }
   return DB.warningRules;
 }
 
@@ -28240,9 +28750,24 @@ function executeWarningRuleAction(ruleId, ctxStr){
   }
   const act = rule.actionType || 'open_budgets';
   if(act === 'adjust_budget'){
-    if(ctx.budgetId) openEditBudgetModal(ctx.budgetId);
-    else goToApp('budgets');
+    if(ctx.month && ctx.year){ budgetSelMonth = Number(ctx.month); budgetSelYear = Number(ctx.year); }
+    if(ctx.budgetId && (DB.budgets || []).some(b => b.id === ctx.budgetId)){
+      openEditBudgetModal(ctx.budgetId);
+    } else {
+      goToApp('budgets');
+    }
   } else if(act === 'view_expenses'){
+    if(typeof txFilter !== 'undefined') txFilter = 'expense';
+    if(typeof txFilterUnassignedOnly !== 'undefined') txFilterUnassignedOnly = false;
+    if(ctx.month && ctx.year && typeof txMonthFilter === 'object' && txMonthFilter){
+      txMonthFilter.viewAll = false;
+      txMonthFilter.isCustomRange = false;
+      txMonthFilter.month = Number(ctx.month);
+      txMonthFilter.year = Number(ctx.year);
+    }
+    if(ctx.category && typeof txSelectedCategories !== 'undefined'){
+      txSelectedCategories = [ctx.category];
+    }
     goToApp('transactions');
   } else if(act === 'extend_goal'){
     if(ctx.goalId) openRolloverGoalModal(ctx.goalId);
@@ -28258,14 +28783,25 @@ function executeWarningRuleAction(ruleId, ctxStr){
     if(ctx.goalId) openSavingsTransferModal(ctx.goalId);
     else goToApp('savings');
   } else if(act === 'use_savings'){
-    if(ctx.goalName) openTxModalWithGoal(ctx.goalName);
+    if(ctx.goalId || ctx.goalName) openTxModalWithGoal(ctx.goalId || ctx.goalName, ctx.amount);
     else goToApp('savings');
   } else if(act === 'edit_tx'){
-    if(ctx.txId) openTxModal(ctx.txId);
-    else goToApp('transactions');
+    if(ctx.txId && (DB.transactions || []).some(t => t.id === ctx.txId)){
+      openTxModal(ctx.txId);
+    } else {
+      goToApp('transactions');
+    }
   } else if(act === 'filter_unassigned'){
+    if(typeof txFilter !== 'undefined') txFilter = 'expense';
+    if(ctx.month && ctx.year && typeof txMonthFilter === 'object' && txMonthFilter){
+      txMonthFilter.viewAll = false;
+      txMonthFilter.isCustomRange = false;
+      txMonthFilter.month = Number(ctx.month);
+      txMonthFilter.year = Number(ctx.year);
+    }
+    if(typeof txSelectedCategories !== 'undefined') txSelectedCategories = [];
+    if(typeof txFilterUnassignedOnly !== 'undefined') txFilterUnassignedOnly = true;
     goToApp('transactions');
-    if(!txFilterUnassignedOnly) toggleUnassignedSubcatFilter();
   } else if(act === 'transfer_benefit'){
     const accs = (getAllowanceAccounts() || []).filter(a => a.active !== false);
     if(ctx.allowanceId) openTransferAllowanceModal(ctx.allowanceId);
@@ -28281,6 +28817,7 @@ function executeWarningRuleAction(ruleId, ctxStr){
   } else if(act === 'open_reports'){
     goToApp('reports');
   } else if(act === 'open_budgets'){
+    if(ctx.month && ctx.year){ budgetSelMonth = Number(ctx.month); budgetSelYear = Number(ctx.year); }
     goToApp('budgets');
   } else if(act === 'open_savings'){
     goToApp('savings');
@@ -28295,37 +28832,50 @@ function renderWarningBadgeSpan(rule, ctxObj, extraStyle){
   return `<span class="badge ${getWarningBadgeClass(rule.color)}" style="cursor:pointer; ${extraStyle || ''}" title="${escapeHtml(rule.subhead || rule.name)}" onclick="event.stopPropagation(); executeWarningRuleAction('${escapeHtml(rule.id)}','${ctxEncoded}')">${escapeHtml(rule.badgeLabel)}</span>`;
 }
 
-function renderBudgetWarningBadgeHtml(b){
-  const isCatOver = b.budgetAmount > 0 && b.spent > b.budgetAmount;
-  const isCatZero = b.budgetAmount > 0 && b.remaining === 0;
-  const ctx = { budgetId: b.id || (b.subRows && b.subRows[0] ? b.subRows[0].id : ''), category: b.category };
+function renderBudgetWarningBadgeHtml(b, extraStyle){
+  const spentCents = Math.round((Number(b.spent) || 0) * 100);
+  const limitCents = Math.round((Number(b.budgetAmount) || 0) * 100);
+  const isCatOver = limitCents > 0 && spentCents > limitCents;
+  const isCatZero = limitCents > 0 && spentCents === limitCents;
+  const exactPct = limitCents > 0 ? (spentCents / limitCents) * 100 : 0;
+  const ctx = {
+    budgetId: b.id || (b.subRows && b.subRows[0] ? b.subRows[0].id : ''),
+    category: b.category,
+    subCategory: b.subCategory || null,
+    month: b.month || (typeof budgetSelMonth !== 'undefined' ? budgetSelMonth : undefined),
+    year: b.year || (typeof budgetSelYear !== 'undefined' ? budgetSelYear : undefined)
+  };
+  const styleAttr = extraStyle ? ` style="${extraStyle}"` : '';
 
   if(isCatOver){
     const overRule = getActiveWarningRulesByTrigger('budget_exceeded')[0];
-    if(overRule) return renderWarningBadgeSpan(overRule, ctx);
-    return '<span class="badge badge-off">Over Budget</span>';
+    if(overRule) return renderWarningBadgeSpan(overRule, ctx, extraStyle);
+    return `<span class="badge badge-ok"${styleAttr}>On Track</span>`;
   }
   if(isCatZero){
     const zeroRule = getActiveWarningRulesByTrigger('budget_zero_remaining')[0];
-    if(zeroRule) return renderWarningBadgeSpan(zeroRule, ctx);
-    return '<span class="badge badge-off">Limit Reached</span>';
+    if(zeroRule) return renderWarningBadgeSpan(zeroRule, ctx, extraStyle);
+    return `<span class="badge badge-ok"${styleAttr}>On Track</span>`;
   }
-  if(b.budgetAmount > 0){
+  if(limitCents > 0 && spentCents < limitCents){
     const pctRules = getActiveWarningRulesByTrigger('budget_pct_reached')
-      .filter(r => b.percent >= (Number(r.threshold) || 85))
+      .filter(r => exactPct >= (Number(r.threshold) || 85))
       .sort((a, b2) => (Number(b2.threshold) || 0) - (Number(a.threshold) || 0));
     if(pctRules.length){
-      return renderWarningBadgeSpan(pctRules[0], ctx);
+      return renderWarningBadgeSpan(pctRules[0], ctx, extraStyle);
     }
   }
-  return '<span class="badge badge-ok">On track</span>';
+  return `<span class="badge badge-ok"${styleAttr}>On Track</span>`;
 }
 
 function renderGoalWarningBadgeHtml(ruleOrTrigger, g, fallbackText, fallbackClass){
-  let rule = getWarningRule(ruleOrTrigger);
-  if(!rule) rule = getActiveWarningRulesByTrigger(ruleOrTrigger)[0] || null;
+  let rule = getActiveWarningRulesByTrigger(ruleOrTrigger)[0] || null;
+  if(!rule){
+    const byId = getWarningRule(ruleOrTrigger);
+    if(byId && byId.active) rule = byId;
+  }
   if(!rule || !rule.active){
-    return `<span class="badge ${fallbackClass || 'badge-off'}">${escapeHtml(fallbackText)}</span>`;
+    return `<span class="badge ${fallbackClass || 'badge-off'}">${escapeHtml(fallbackText || 'In Progress')}</span>`;
   }
   return renderWarningBadgeSpan(rule, { goalId: g.id, goalName: g.name }, 'font-weight:700;');
 }
@@ -28362,9 +28912,9 @@ function formatWarningTriggerSummary(r){
   if(!meta) return '';
   if(!meta.needsThreshold) return meta.label;
   const val = Number(r.threshold) || 0;
-  if(meta.unit === '%') return `${meta.label.replace('%', '')}${val}%`;
-  if(meta.unit === 'Days') return `${meta.label.replace('Days', '')}${val} Days`;
-  return `${meta.label.replace('Amount', '')}${fmt(val)}`;
+  if(meta.unit === '%') return meta.label.includes('%') ? meta.label.replace('%', `${val}%`) : `${meta.label} (${val}%)`;
+  if(meta.unit === 'Days') return meta.label.includes('Days') ? meta.label.replace('Days', `${val} Days`) : `${meta.label} (${val} Days)`;
+  return meta.label.includes('Amount') ? meta.label.replace('Amount', fmt(val)) : `${meta.label} (>= ${fmt(val)})`;
 }
 
 function renderWarningSignsSettings(){
@@ -28448,12 +28998,17 @@ function toggleWarningRuleActive(ruleId, isActive){
   showToast(`Warning sign "${rule.badgeLabel}" ${rule.active ? 'activated' : 'deactivated'}`);
 }
 
-function populateWarningActionSelect(selectedAction){
+function populateWarningActionSelect(selectedAction, section){
   const actSel = document.getElementById('warning-rule-action');
   if(!actSel) return;
   const map = getWarningActionLabels();
-  actSel.innerHTML = Object.entries(map).map(([k, lbl]) =>
-    `<option value="${escapeHtml(k)}" ${k === selectedAction ? 'selected' : ''}>${escapeHtml(lbl)}</option>`
+  const sec = section || document.getElementById('warning-rule-section')?.value || '';
+  const allowedKeys = sec ? getWarningSectionActionKeys(sec).slice() : Object.keys(map);
+  if(selectedAction && map[selectedAction] && !allowedKeys.includes(selectedAction)){
+    allowedKeys.push(selectedAction);
+  }
+  actSel.innerHTML = allowedKeys.map(k =>
+    `<option value="${escapeHtml(k)}" ${k === selectedAction ? 'selected' : ''}>${escapeHtml(map[k] || k)}</option>`
   ).join('');
 }
 
@@ -28489,7 +29044,8 @@ function onWarningRuleTriggerChange(presetThreshold, presetAction){
       inp.value = 0;
     }
   }
-  populateWarningActionSelect(presetAction || (meta ? meta.defaultAction : 'open_budgets'));
+  const sec = document.getElementById('warning-rule-section')?.value || (meta ? meta.section : '');
+  populateWarningActionSelect(presetAction || (meta ? meta.defaultAction : 'open_budgets'), sec);
 }
 
 function openWarningRuleModal(ruleId){
