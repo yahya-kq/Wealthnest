@@ -4080,7 +4080,7 @@ table.inv-tbl .num { text-align:right; font-family:var(--font-mono); font-varian
         </div>
         <div id="tx-modal-amount-col">
           <label class="field-label" id="tx-modal-amount-label" style="margin-bottom:3px;">Amount <span style="color:var(--rose);">*</span></label>
-          <input type="text" inputmode="decimal" id="tx-amount" placeholder="0.00" class="field-input figure" style="padding:6px 10px;" required onblur="evaluateTxAmountInput(this); onTxAllowanceChange();" onchange="evaluateTxAmountInput(this); onTxAllowanceChange();" oninput="onTxAllowanceChange();">
+          <input type="text" inputmode="decimal" id="tx-amount" placeholder="0.00" class="field-input figure" style="padding:6px 10px;" required onblur="evaluateTxAmountInput(this); onTxAllowanceChange(); if(typeof updateTxSavingsFundBar==='function') updateTxSavingsFundBar();" onchange="evaluateTxAmountInput(this); onTxAllowanceChange(); if(typeof updateTxSavingsFundBar==='function') updateTxSavingsFundBar();" oninput="onTxAllowanceChange(); if(typeof updateTxSavingsFundBar==='function') updateTxSavingsFundBar();">
         </div>
       </div>
 
@@ -4109,6 +4109,12 @@ table.inv-tbl .num { text-align:right; font-family:var(--font-mono); font-varian
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- Compact Savings Funding Bar (Shown ONLY when logging or editing a goal-funded expense) -->
+      <div id="tx-savings-fund-bar" class="tx-reimb-inline-note hidden" style="padding:6px 10px;">
+        <div id="tx-savings-fund-text" style="font-size:12px; font-weight:600; color:var(--teal); min-width:0;"></div>
+        <button type="button" onclick="detachTxSavingsGoal()" title="Detach savings goal" aria-label="Detach savings goal" style="border:none; background:transparent; color:var(--muted); cursor:pointer; font-size:13px; padding:2px 4px; line-height:1;">✕</button>
       </div>
 
       <!-- Editable Reimbursable Claimable Amount Bar (Shown when a Reimbursable Tag is selected) -->
@@ -4678,15 +4684,19 @@ table.inv-tbl .num { text-align:right; font-family:var(--font-mono); font-varian
 
     <input type="hidden" id="pay-goal-bill-id">
 
-    <div class="card" style="padding:14px; background:var(--surface-2); border:1px solid var(--line-soft); margin-bottom:16px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-        <span class="text-xs muted" style="text-transform:uppercase; font-weight:600;">Bill Amount</span>
-        <span class="figure" id="pay-goal-bill-amount" style="font-size:18px; font-weight:700; color:var(--ink);">PKR 0</span>
+    <div class="card" style="padding:14px; background:var(--surface-2); border:1px solid var(--line-soft); margin-bottom:14px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px;">
+        <label class="text-xs muted" for="pay-goal-bill-amount-input" style="text-transform:uppercase; font-weight:600; margin:0;">Bill Amount</label>
+        <div class="cb-amt-box" style="height:34px; padding:2px 10px;">
+          <span class="text-xs muted" id="pay-goal-bill-curr" style="font-weight:700;">PKR</span>
+          <input type="text" inputmode="decimal" id="pay-goal-bill-amount-input" class="figure" style="width:105px; font-size:15px;" oninput="updatePayGoalBillSplitLine()" onblur="evaluateTxAmountInput(this); updatePayGoalBillSplitLine();" onkeydown="if(event.key==='Enter'){ event.preventDefault(); evaluateTxAmountInput(this); updatePayGoalBillSplitLine(); }" required>
+        </div>
       </div>
-      <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
         <span class="text-xs muted">Expense Category</span>
         <span id="pay-goal-bill-category-label" style="font-size:13px; font-weight:600; color:var(--primary);"></span>
       </div>
+      <div id="pay-goal-bill-split-line" class="text-xs figure" style="margin-top:8px; padding-top:8px; border-top:1px solid var(--line-soft); font-weight:600; color:var(--teal);"></div>
     </div>
 
     <form onsubmit="handleExecutePayGoalBill(event)">
@@ -10885,13 +10895,36 @@ function inMonth(tx, month, year){
   const pd = parseTxDate(tx.date);
   return pd.month === month && pd.year === year;
 }
+function getTransactionSavingsFundedAmount(t){
+  if(!t || t.type !== 'expense' || t.isGoalRolloverOut || t.isTransfer) return 0;
+  const rawAmt = parseFloat(t.amount) || 0;
+  if(rawAmt <= 0) return 0;
+  if(t.savingsFundedAmount !== undefined && t.savingsFundedAmount !== null && !isNaN(t.savingsFundedAmount)){
+    return Math.max(0, Math.min(rawAmt, parseFloat(t.savingsFundedAmount) || 0));
+  }
+  if(t.fundedFromReserve){
+    return rawAmt;
+  }
+  if(typeof t.description === 'string' && t.description.includes('Funded from ')){
+    return rawAmt;
+  }
+  return 0;
+}
+
 function getTransactionPersonalAmount(t){
   if(!t) return 0;
   if(t.type !== 'expense') return parseFloat(t.amount) || 0;
-  if(!t.companyCovered) return parseFloat(t.amount) || 0;
-  if(t.personalShare !== undefined && !isNaN(t.personalShare)) return Math.max(0, parseFloat(t.personalShare) || 0);
-  const cov = t.companyCoveredAmount !== undefined ? parseFloat(t.companyCoveredAmount) || 0 : (parseFloat(t.amount) || 0);
-  return Math.max(0, (parseFloat(t.amount) || 0) - cov);
+  let baseAmt = parseFloat(t.amount) || 0;
+  if(t.companyCovered){
+    if(t.personalShare !== undefined && !isNaN(t.personalShare)){
+      baseAmt = Math.max(0, parseFloat(t.personalShare) || 0);
+    } else {
+      const cov = t.companyCoveredAmount !== undefined ? parseFloat(t.companyCoveredAmount) || 0 : baseAmt;
+      baseAmt = Math.max(0, baseAmt - cov);
+    }
+  }
+  const savFunded = getTransactionSavingsFundedAmount(t);
+  return Math.max(0, Math.round((baseAmt - savFunded) * 100) / 100);
 }
 
 function getTxSubcategoryShares(t){
@@ -10991,7 +11024,7 @@ function expenseByCategory(txs){
 function spentFor(txs, month, year, category, subCategory){
   return txs.filter(t=>{
     if(!inMonth(t,month,year) || t.type!=='expense') return false;
-    if(t.fundedFromReserve) return false; // Pre-funded from sinking fund reserve; does not count against monthly limit
+    if(getTransactionPersonalAmount(t) <= 0) return false;
     if(t.category!==category) return false;
     if(subCategory){
       if(!t.subCategory) return false;
@@ -13875,6 +13908,16 @@ function generateReportPDFContent(month, year, scopeObj) {
     if(totals.companyCovered > 0){
       const benNames = benefitUsageRows.map(b => b.name).join(', ');
       memoItems.push(`<strong>Company-Covered Benefits (Off-Ledger):</strong> ${fmtMoney(totals.companyCovered)}${benNames ? ` via ${escapeHtml(benNames)}` : ''}. Paid by employer and excluded from personal expenses above.`);
+    }
+    const savFundedPeriodTxs = txsInPeriod.filter(t => t && t.type === 'expense' && getTransactionSavingsFundedAmount(t) > 0);
+    if(savFundedPeriodTxs.length){
+      const totalSavFundedPeriod = savFundedPeriodTxs.reduce((s, t) => s + getTransactionSavingsFundedAmount(t), 0);
+      const goalNamesList = [...new Set(savFundedPeriodTxs.map(t => {
+        if(t.linkedGoalName) return t.linkedGoalName;
+        const gObj = (DB.savingsGoals || []).find(g => g.id === t.linkedGoalId);
+        return gObj ? gObj.name : '';
+      }).filter(Boolean))].join(', ');
+      memoItems.push(`<strong>Paid From Savings Goals (Pre-Funded):</strong> ${fmtMoney(totalSavFundedPeriod)}${goalNamesList ? ` via ${escapeHtml(goalNamesList)}` : ''}. Excluded from personal expenses above.`);
     }
     if(pendingReimbTotal > 0){
       memoItems.push(`<strong>Pending Reimbursements Receivable:</strong> ${fmtMoney(pendingReimbTotal)} across ${reimbTxs.filter(t => t.recoveryStatus !== 'settled').length} open claim(s).`);
@@ -16929,6 +16972,21 @@ function renderTransactions(){
       }
     }
 
+    const savFundedAmt = (t.type === 'expense' && typeof getTransactionSavingsFundedAmount === 'function')
+      ? getTransactionSavingsFundedAmount(t)
+      : 0;
+    const savGoalLabel = t.linkedGoalName || ((DB.savingsGoals || []).find(g => g.id === t.linkedGoalId)?.name) || 'Savings';
+    if(savFundedAmt > 0 && !t.companyCovered){
+      const extraCash = Math.max(0, Math.round(((parseFloat(t.amount) || 0) - savFundedAmt) * 100) / 100);
+      if(extraCash > 0){
+        amountBreakdownHtml = `<div style="font-size:10.5px; font-weight:600; line-height:1.25; margin-top:2px; white-space:nowrap;">
+          <span style="color:var(--teal);">${escapeHtml(savGoalLabel)}: ${fmt(savFundedAmt)}</span>
+          <span style="color:var(--muted); margin:0 2px;">&bull;</span>
+          <span style="color:var(--rose);">Cash: ${fmt(extraCash)}</span>
+        </div>`;
+      }
+    }
+
     const persMethodBadges = (!t.companyCovered || (t.personalShare && t.personalShare > 0))
       ? displayMethods.map(m => `<span class="badge badge-off" style="font-size:12px; font-weight:500; margin-right:4px; display:inline-block;">${escapeHtml(m)}</span>`).join('')
       : '';
@@ -16949,6 +17007,7 @@ function renderTransactions(){
           ${t.type === 'investment' ? `<span class="badge ${t.invAction === 'sell' ? 'badge-ok' : 'badge-primary'}" style="font-size:10px; padding:1px 6px;">${t.invAction === 'sell' ? 'Investment Sale' : 'Investment Buy'}</span>` : ''}
           ${catDeletedBadge}
           ${t.tag ? renderTagBadgeHtml(t.tag, '10px') : ''}
+          ${savFundedAmt > 0 ? `<span class="badge" style="background:rgba(13,148,136,0.10); color:var(--teal); border:1px solid rgba(13,148,136,0.25); font-size:10px; font-weight:600; padding:1px 6px;" title="From ${escapeHtml(savGoalLabel)}">From Savings</span>` : ''}
           ${typeof renderTxAmountWarningBadgesHtml === 'function' ? renderTxAmountWarningBadgesHtml(t) : ''}
           ${t.isReimbursable ? (t.recoveryStatus === 'settled' ? `<span class="badge badge-ok" style="font-size:10px; padding:1px 6px;">Reimbursed</span>` : (t.recoveryStatus === 'partial' || (parseFloat(t.recoveredAmount) || 0) > 0 ? `<span class="badge" style="font-size:10px; padding:1px 6px; cursor:pointer; background:var(--primary-light); color:var(--primary);" onclick="goToCompanyBenefitsClaims()" title="Partial reimbursement claim">Partial Claim</span>` : `<span class="badge badge-warn" style="font-size:10px; padding:1px 6px; cursor:pointer;" onclick="goToCompanyBenefitsClaims()" title="Pending reimbursement claim">Pending Claim</span>`)) : ''}
         </div>
@@ -17219,8 +17278,21 @@ function confirmDelete(){
       }
     }
     DB.transactions = (DB.transactions || []).filter(transaction => transaction.id !== value);
+    if(deletedTx && Array.isArray(DB.goalRollovers)){
+      DB.goalRollovers = DB.goalRollovers.filter(r => !(r.type === 'bill_reserve_paid' && r.inTxId === value));
+    }
     if(Array.isArray(DB.savingsGoals)){
-      DB.savingsGoals.forEach(g => { g.currentAmount = getGoalCurrentAmount(g); });
+      DB.savingsGoals.forEach(g => {
+        if(deletedTx && (g.paidTxId === value || (deletedTx.linkedGoalId && g.id === deletedTx.linkedGoalId))){
+          if(typeof getGoalPayoutTransactions === 'function' && getGoalPayoutTransactions(g).length === 0){
+            g.paid = false;
+            g.paidDate = null;
+            g.paidTxId = null;
+            g.isBillPaid = false;
+          }
+        }
+        g.currentAmount = getGoalCurrentAmount(g);
+      });
     }
   }
   if(type === 'budget') DB.budgets = (DB.budgets || []).filter(budget => budget.id !== value);
@@ -17671,6 +17743,41 @@ function populateTxTagSelect(selectedTag = ''){
   onTxTagChange();
 }
 
+let _txLinkedSavingsGoalId = null;
+
+function updateTxSavingsFundBar(){
+  const bar = document.getElementById('tx-savings-fund-bar');
+  const txt = document.getElementById('tx-savings-fund-text');
+  if(!bar || !txt) return;
+  if(txType !== 'expense' || !_txLinkedSavingsGoalId){
+    bar.classList.add('hidden');
+    return;
+  }
+  const goal = (DB.savingsGoals || []).find(g => g.id === _txLinkedSavingsGoalId);
+  if(!goal){
+    bar.classList.add('hidden');
+    return;
+  }
+  const avail = getGoalCurrentAmount(goal, editingTxId);
+  const rawAmt = typeof parseTxBenefitNumber === 'function'
+    ? parseTxBenefitNumber(document.getElementById('tx-amount')?.value)
+    : (parseFloat(document.getElementById('tx-amount')?.value) || 0);
+  const entered = Math.max(0, rawAmt || 0);
+  const fromSav = Math.min(entered, avail);
+  const extraCash = Math.max(0, Math.round((entered - fromSav) * 100) / 100);
+  if(extraCash > 0){
+    txt.innerHTML = `From <strong>${escapeHtml(goal.name)}</strong>: <span class="figure">${fmt(fromSav)}</span> &middot; <span style="color:var(--rose);">Cash: <span class="figure">${fmt(extraCash)}</span></span>`;
+  } else {
+    txt.innerHTML = `From <strong>${escapeHtml(goal.name)}</strong>: <span class="figure">${fmt(fromSav || avail)}</span>`;
+  }
+  bar.classList.remove('hidden');
+}
+
+function detachTxSavingsGoal(){
+  _txLinkedSavingsGoalId = null;
+  updateTxSavingsFundBar();
+}
+
 let txClaimableManuallyEdited = false;
 
 function getTxMaxClaimableLimit(){
@@ -18099,13 +18206,16 @@ function openTxModal(editId = null){
 
       const claimInput = document.getElementById('tx-claimable-amount');
       if(claimInput) claimInput.value = (tx.claimableAmount !== undefined && tx.claimableAmount !== null) ? String(tx.claimableAmount) : '';
+      _txLinkedSavingsGoalId = (tx.type === 'expense' && tx.linkedGoalId) ? tx.linkedGoalId : null;
       populateTxTagSelect(tx.tag || '');
       if(typeof updateTxReimbInlineNote === 'function') updateTxReimbInlineNote();
+      if(typeof updateTxSavingsFundBar === 'function') updateTxSavingsFundBar();
       return;
     }
   }
 
   // Add Mode
+  _txLinkedSavingsGoalId = null;
   if(modalTitle) modalTitle.textContent = 'Add Transaction';
   if(modalSubmit) modalSubmit.textContent = 'Save Transaction';
   document.getElementById('tx-date').value = ymd(new Date());
@@ -18119,12 +18229,14 @@ function openTxModal(editId = null){
   if(claimInput) claimInput.value = '';
   txClaimableManuallyEdited = false;
   populateTxTagSelect('');
+  if(typeof updateTxSavingsFundBar === 'function') updateTxSavingsFundBar();
   const savingInEl = document.getElementById('tx-saving-in');
   if(savingInEl) savingInEl.value = 'Bank Account';
 }
 
 function closeTxModal(){
   editingTxId = null;
+  _txLinkedSavingsGoalId = null;
   selectedModalSubcategories = [];
   selectedModalPaymentMethods = ['Cash'];
   selectedTxBenefitIds = [];
@@ -18146,6 +18258,8 @@ function closeTxModal(){
   if(allwBox) allwBox.classList.add('hidden');
   const claimWrap = document.getElementById('tx-claimable-wrap');
   if(claimWrap) claimWrap.classList.add('hidden');
+  const savBar = document.getElementById('tx-savings-fund-bar');
+  if(savBar) savBar.classList.add('hidden');
   const itemWrap = document.getElementById('tx-subcat-itemized-wrap');
   if(itemWrap) itemWrap.classList.add('hidden');
   document.getElementById('tx-modal-backdrop').classList.add('hidden');
@@ -18392,6 +18506,8 @@ function setTxType(t){
   if(tagBenRow) tagBenRow.classList.toggle('hidden', t !== 'expense');
   if(t !== 'expense'){
     if(claimWrap) claimWrap.classList.add('hidden');
+    const savBar = document.getElementById('tx-savings-fund-bar');
+    if(savBar) savBar.classList.add('hidden');
     if(allwBox) allwBox.classList.add('hidden');
     const itemWrap = document.getElementById('tx-subcat-itemized-wrap');
     if(itemWrap) itemWrap.classList.add('hidden');
@@ -19048,6 +19164,16 @@ function handleSaveTransaction(e){
     }
   }
 
+  let linkedSavGoal = (txType === 'expense' && _txLinkedSavingsGoalId)
+    ? (DB.savingsGoals || []).find(g => g.id === _txLinkedSavingsGoalId)
+    : null;
+  let savFundedVal = 0;
+  if(linkedSavGoal){
+    const availSav = getGoalCurrentAmount(linkedSavGoal, editingTxId);
+    const baseOutflow = hasBenefits ? finalPersonalShare : finalAmount;
+    savFundedVal = Math.max(0, Math.round(Math.min(baseOutflow, availSav) * 100) / 100);
+  }
+
   if(editingTxId){
     const index = DB.transactions.findIndex(t => t.id === editingTxId);
     if(index !== -1){
@@ -19093,9 +19219,18 @@ function handleSaveTransaction(e){
         claimableAmount: claimableVal !== undefined ? claimableVal : undefined,
         isReimbursable: isReimbursableVal,
         recoveryStatus: nextRecStatus,
-        recoveredAmount: isReimbursableVal ? prevRec : undefined
+        recoveredAmount: isReimbursableVal ? prevRec : undefined,
+        fundedFromReserve: (linkedSavGoal && savFundedVal > 0) ? true : undefined,
+        linkedGoalId: (linkedSavGoal && savFundedVal > 0) ? linkedSavGoal.id : undefined,
+        linkedGoalName: (linkedSavGoal && savFundedVal > 0) ? linkedSavGoal.name : undefined,
+        savingsFundedAmount: (linkedSavGoal && savFundedVal > 0) ? savFundedVal : undefined
       };
       DB.transactions[index] = updatedTx;
+      if(prevTx.linkedGoalId){
+        const oldG = (DB.savingsGoals || []).find(g => g.id === prevTx.linkedGoalId);
+        if(oldG) oldG.currentAmount = getGoalCurrentAmount(oldG);
+      }
+      if(linkedSavGoal) linkedSavGoal.currentAmount = getGoalCurrentAmount(linkedSavGoal);
       highlightedTxId = editingTxId;
       showToast('Transaction updated successfully', 'success');
     }
@@ -19125,9 +19260,14 @@ function handleSaveTransaction(e){
       isReimbursable: isReimbursableVal,
       recoveryStatus: isReimbursableVal ? 'pending' : undefined,
       recoveredAmount: isReimbursableVal ? 0 : undefined,
+      fundedFromReserve: (linkedSavGoal && savFundedVal > 0) ? true : undefined,
+      linkedGoalId: (linkedSavGoal && savFundedVal > 0) ? linkedSavGoal.id : undefined,
+      linkedGoalName: (linkedSavGoal && savFundedVal > 0) ? linkedSavGoal.name : undefined,
+      savingsFundedAmount: (linkedSavGoal && savFundedVal > 0) ? savFundedVal : undefined,
       createdAt: new Date().toISOString()
     };
     DB.transactions.unshift(newTx);
+    if(linkedSavGoal) linkedSavGoal.currentAmount = getGoalCurrentAmount(linkedSavGoal);
     highlightedTxId = newId;
 
     // Reset filters if current filter would conceal the new transaction
@@ -20530,22 +20670,27 @@ function classifySavingsGoal(g, todayStr){
   const reached = accumulated >= targetAmt && targetAmt > 0;
   const rollList = Array.isArray(DB.goalRollovers) ? DB.goalRollovers : [];
   const transferOutRecords = rollList.filter(r => {
+    if(!r || r.type === 'bill_reserve_paid') return false;
     if(r.targetGoalId && r.targetGoalId === g.id) return false;
     return r.goalId ? (r.goalId === g.id) : (r.goalName === g.name);
   });
   const totalTransferredOut = transferOutRecords.reduce((s, r) => s + (parseFloat(r.amount) || 0), 0);
   const lastTransferOut = transferOutRecords[transferOutRecords.length - 1] || null;
+  const payoutTxs = typeof getGoalPayoutTransactions === 'function' ? getGoalPayoutTransactions(g) : [];
+  const totalSpentFromVault = payoutTxs.reduce((s, t) => s + getTransactionSavingsFundedAmount(t), 0);
+  const lastPayoutTx = payoutTxs[0] || null;
+  const isFullySpent = Boolean(g.paid) || (totalSpentFromVault > 0 && cur === 0);
   const isFullySettled = totalTransferredOut > 0 && cur === 0;
   const isPartiallyTransferred = totalTransferredOut > 0 && cur > 0;
-  const isExpired = !g.dismissed && !isFullySettled && !reached && Boolean(g.deadline && g.deadline < todayStr);
+  const isExpired = !g.dismissed && !isFullySettled && !isFullySpent && !reached && Boolean(g.deadline && g.deadline < todayStr);
   let isDueSoon = false;
-  if(!g.dismissed && !isFullySettled && !reached && !isExpired && g.deadline){
+  if(!g.dismissed && !isFullySettled && !isFullySpent && !reached && !isExpired && g.deadline){
     const dDiff = Math.ceil((new Date(g.deadline).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));
     if(dDiff >= 0 && dDiff <= 7) isDueSoon = true;
   }
 
   let statusKey = 'in_progress';
-  if(g.paid) statusKey = 'paid';
+  if(g.paid || isFullySpent) statusKey = 'paid';
   else if(g.dismissed) statusKey = 'dismissed';
   else if(isFullySettled) statusKey = 'settled';
   else if(isPartiallyTransferred) statusKey = 'partial';
@@ -20555,6 +20700,7 @@ function classifySavingsGoal(g, todayStr){
   return {
     statusKey, accumulated, cur, targetAmt, reached,
     totalTransferredOut, lastTransferOut,
+    payoutTxs, totalSpentFromVault, lastPayoutTx, isFullySpent,
     isFullySettled, isPartiallyTransferred, isExpired, isDueSoon
   };
 }
@@ -20771,7 +20917,24 @@ function getGoalAccumulatedDeposits(goal){
   return Math.round((deposits + transferredIn) * 100) / 100;
 }
 
-function getGoalCurrentAmount(goal){
+function getGoalPayoutTransactions(goal, excludeTxId = null){
+  if(!goal) return [];
+  const txs = Array.isArray(DB.transactions) ? DB.transactions : [];
+  return txs.filter(t => {
+    if(!t || t.type !== 'expense' || t.isGoalRolloverOut || t.isTransfer) return false;
+    if(excludeTxId && t.id === excludeTxId) return false;
+    if(t.linkedGoalId) return t.linkedGoalId === goal.id;
+    if(goal.paidTxId && t.id === goal.paidTxId) return true;
+    return typeof t.description === 'string' && t.description.includes('Funded from ' + goal.name);
+  });
+}
+
+function getTotalSavingsUsedAllTime(){
+  const txs = Array.isArray(DB.transactions) ? DB.transactions : [];
+  return Math.round(txs.reduce((s, t) => s + getTransactionSavingsFundedAmount(t), 0) * 100) / 100;
+}
+
+function getGoalCurrentAmount(goal, excludeTxId = null){
   if(!goal) return 0;
   const txs = Array.isArray(DB.transactions) ? DB.transactions : [];
   // Direct contributions deposited into this goal (excluding rollover inflows which are counted in transferredIn)
@@ -20783,17 +20946,19 @@ function getGoalCurrentAmount(goal){
     if(goal.deadline && t.date && t.date > goal.deadline) return false;
     return true;
   }).reduce((acc, t) => acc + (parseFloat(t.amount) || 0), 0);
-  // Real expenses funded from this goal (excluding any legacy transfer outflows)
-  const used = txs.filter(t => t.type === 'expense' && !t.isGoalRolloverOut && !t.isTransfer && (t.description || '').includes('Funded from ' + goal.name))
-                  .reduce((acc, t) => acc + (parseFloat(t.amount) || 0), 0);
-  // Net rollovers tracked in DB.goalRollovers
+  // Real expenses funded from this goal (unified across Pay Expense, Use Savings, and Pay Bill from Reserve)
+  const used = getGoalPayoutTransactions(goal, excludeTxId)
+    .reduce((acc, t) => acc + getTransactionSavingsFundedAmount(t), 0);
+  // Net rollovers tracked in DB.goalRollovers (exclude bill_reserve_paid since it is already counted via used)
   const rollList = Array.isArray(DB.goalRollovers) ? DB.goalRollovers : [];
   const transferredOut = rollList.filter(r => {
+    if(!r || r.type === 'bill_reserve_paid') return false;
     if(r.targetGoalId && r.targetGoalId === goal.id) return false;
     if(r.goalId) return r.goalId === goal.id;
     return r.goalName === goal.name;
   }).reduce((acc, r) => acc + (parseFloat(r.amount) || 0), 0);
   const transferredIn = rollList.filter(r => {
+    if(!r || r.type === 'bill_reserve_paid') return false;
     if(r.goalId && r.goalId === goal.id) return false;
     if(r.targetGoalId) return r.targetGoalId === goal.id;
     return r.type === 'goal_to_savings' && r.targetGoalName === goal.name;
@@ -20872,7 +21037,7 @@ function renderSavings(){
   // 3. Calculate All-Time Cumulative Unspent Savings
   const allSavingsTxs = (DB.transactions || []).filter(t => t.type === 'savings' && !t.isGoalRolloverIn);
   const allSavingsDeposited = allSavingsTxs.reduce((s, t) => s + (parseFloat(t.amount) || 0), 0);
-  const allSavingsUsed = (DB.transactions || []).filter(t => t.type === 'expense' && (t.description || '').includes('Funded from')).reduce((s, t) => s + (parseFloat(t.amount) || 0), 0);
+  const allSavingsUsed = getTotalSavingsUsedAllTime();
   const allDrawdownsToIncome = (DB.goalRollovers || []).filter(r => r.type === 'goal_to_income').reduce((s, r) => s + (parseFloat(r.amount) || 0), 0);
   const netTotalSavingsAllTime = Math.max(0, Math.round((allSavingsDeposited - allSavingsUsed - allDrawdownsToIncome) * 100) / 100);
 
@@ -20974,7 +21139,7 @@ function renderSavings(){
   // 9. Clean 4-Zone Goal Card (100% existing functionality preserved)
   function renderSingleGoalCard(g){
     const st = classifySavingsGoal(g, todayStr);
-    const { accumulated, cur, targetAmt, reached, totalTransferredOut, lastTransferOut, isFullySettled, isPartiallyTransferred, isExpired, isDueSoon } = st;
+    const { accumulated, cur, targetAmt, reached, totalTransferredOut, lastTransferOut, totalSpentFromVault, lastPayoutTx, isFullySpent, isFullySettled, isPartiallyTransferred, isExpired, isDueSoon } = st;
     const pct = reached ? 100 : (targetAmt > 0 ? Math.min(100, (accumulated / targetAmt) * 100) : 0);
     const rem = reached ? 0 : Math.max(0, targetAmt - accumulated);
     const savingInLabel = g.savingIn || 'Bank Account';
@@ -20982,7 +21147,7 @@ function renderSavings(){
 
     let cardBorder = '';
     if(g.dismissed) cardBorder = 'border-color:rgba(225,29,72,0.28);';
-    else if(isFullySettled || reached) cardBorder = 'border-color:rgba(13,148,136,0.32);';
+    else if(isFullySettled || isFullySpent || reached) cardBorder = 'border-color:rgba(13,148,136,0.32);';
     else if(isExpired) cardBorder = 'border-color:rgba(225,29,72,0.35);';
 
     let statusBadge = '<span class="badge badge-off">In Progress</span>';
@@ -20991,7 +21156,7 @@ function renderSavings(){
       : null;
     const customDueDays = dueSoonRule ? Math.max(1, Number(dueSoonRule.threshold) || 7) : 7;
     let isDynamicDueSoon = isDueSoon;
-    if(!reached && !isFullySettled && !g.dismissed && !g.paid && g.deadline && g.deadline >= todayStr){
+    if(!reached && !isFullySettled && !isFullySpent && !g.dismissed && !g.paid && g.deadline && g.deadline >= todayStr){
       const dDiff = Math.ceil((new Date(g.deadline + 'T00:00:00') - new Date(todayStr + 'T00:00:00')) / 86400000);
       isDynamicDueSoon = dDiff >= 0 && dDiff <= customDueDays;
     }
@@ -21000,6 +21165,7 @@ function renderSavings(){
       : null;
 
     if(g.paid) statusBadge = '<span class="badge badge-ok">Paid</span>';
+    else if(isFullySpent) statusBadge = '<span class="badge badge-ok">Used</span>';
     else if(g.dismissed) statusBadge = '<span class="badge badge-over">Dismissed</span>';
     else if(isFullySettled) statusBadge = '<span class="badge badge-ok">Settled</span>';
     else if(isPartiallyTransferred) statusBadge = '<span class="badge badge-ok">Partially Transferred</span>';
@@ -21021,7 +21187,7 @@ function renderSavings(){
       } else if(isPartiallyTransferred){
         noteHtml = `<div class="sav-gc-note"><span style="color:var(--teal); font-weight:700;">↳</span><span>Transferred <strong>${fmt(totalTransferredOut)}</strong> to <strong>${destLabel}</strong> (${destDateLabel}) · <strong>${fmt(cur)}</strong> in vault</span></div>`;
       }
-    } else if(!reached && !isFullySettled && !g.dismissed && g.deadline){
+    } else if(!reached && !isFullySettled && !isFullySpent && !g.dismissed && g.deadline){
       const monthsRemaining = getGoalMonthsRemaining(g);
       const monthlyPacing = getGoalMonthlyPacing(g);
       if(monthlyPacing > 0){
@@ -21033,9 +21199,9 @@ function renderSavings(){
 
     // Compact right-hand progress figure (no triple repetition of "Settled")
     let rightFigureHtml = '';
-    if(isFullySettled){
-      rightFigureHtml = `<span class="sav-gc-pct" style="color:var(--teal);">100% <span class="muted" style="font-weight:500;">· ${fmt(0)} in vault</span></span>`;
-    } else if(isPartiallyTransferred){
+    if(isFullySettled || isFullySpent){
+      rightFigureHtml = `<span class="sav-gc-pct" style="color:var(--teal);">${Math.round(pct)}% <span class="muted" style="font-weight:500;">· ${fmt(0)} in vault</span></span>`;
+    } else if(isPartiallyTransferred || totalSpentFromVault > 0){
       rightFigureHtml = `<span class="sav-gc-pct" style="color:var(--ink);">${Math.round(pct)}% <span class="muted" style="font-weight:500;">· ${fmt(cur)} in vault</span></span>`;
     } else if(reached){
       rightFigureHtml = `<span class="sav-gc-pct" style="color:var(--teal);">100% <span class="muted" style="font-weight:500;">· ${fmt(cur)} in vault</span></span>`;
@@ -21043,12 +21209,13 @@ function renderSavings(){
       rightFigureHtml = `<span class="sav-gc-pct" style="color:var(--primary);">${Math.round(pct)}% <span class="muted" style="font-weight:500;">· ${fmt(rem)} left</span></span>`;
     }
 
-    const canContribute = !reached && !isFullySettled && !g.dismissed;
+    const canContribute = !reached && !isFullySettled && !isFullySpent && !g.dismissed;
     const canReverseTransfer = Boolean(lastTransferOut);
+    const canReversePayment = Boolean(lastPayoutTx);
     const canUseSavings = cur > 0;
     const canTransfer = cur > 0;
-    const canExtend = !reached && g.deadline && !isFullySettled && !g.dismissed && !g.paid;
-    const canDismiss = !g.dismissed && !reached && !isFullySettled && !g.paid;
+    const canExtend = !reached && g.deadline && !isFullySettled && !isFullySpent && !g.dismissed && !g.paid;
+    const canDismiss = !g.dismissed && !reached && !isFullySettled && !isFullySpent && !g.paid;
     const safeName = (g.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 
     return `
@@ -21088,18 +21255,21 @@ function renderSavings(){
         <!-- Zone 4: Tidy Footer Actions -->
         <div class="sav-gc-footer">
           <div class="sav-gc-actions">
-            ${(g.type === 'bill' && reached && !g.paid) ? `
+            ${(g.type === 'bill' && reached && !g.paid && cur > 0) ? `
               <button type="button" onclick="openPayGoalBillModal('${g.id}')" class="btn-primary" style="padding:0 12px; font-size:12px; height:29px; background:var(--teal); border-color:var(--teal);">Pay Expense</button>
             ` : ''}
             ${canContribute && !g.paid ? `
               <button type="button" onclick="showContributeRow('${g.id}')" class="btn-primary" style="padding:0 12px; font-size:12px; height:29px;">Contribute</button>
             ` : ''}
             <button type="button" onclick="openGoalContributionsModal('${g.id}')" class="btn-ghost" style="padding:0 11px; font-size:12px; height:29px;">History</button>
+            ${canReversePayment ? `
+              <button type="button" onclick="reverseGoalPayout('${escapeHtml(g.id)}','${escapeHtml(lastPayoutTx.id)}')" class="btn-ghost" style="padding:0 11px; font-size:12px; height:29px; color:#B45309; border-color:rgba(217,119,6,0.4);">Reverse Payment</button>
+            ` : ''}
             ${canReverseTransfer ? `
               <button type="button" onclick="reverseGoalRollover('${lastTransferOut.id}')" class="btn-ghost" style="padding:0 11px; font-size:12px; height:29px; color:#B45309; border-color:rgba(217,119,6,0.4);">Reverse Transfer</button>
             ` : ''}
             ${canUseSavings ? `
-              <button type="button" onclick="openTxModalWithGoal('${safeName}')" class="btn-ghost" style="padding:0 11px; font-size:12px; height:29px; color:var(--teal); border-color:rgba(13,148,136,0.35);">Use Savings</button>
+              <button type="button" onclick="openTxModalWithGoal('${escapeHtml(g.id)}')" class="btn-ghost" style="padding:0 11px; font-size:12px; height:29px; color:var(--teal); border-color:rgba(13,148,136,0.35);">Use Savings</button>
             ` : ''}
             ${((g.purpose === 'Household' || g.purpose === 'Personal' || g.purpose === 'bill_reserve') && !isFullySettled && cur > 0) ? `
               <button type="button" onclick="payBillFromReserve('${g.id}')" class="btn-primary" style="padding:0 11px; font-size:12px; height:29px; background:#2563EB; border-color:#2563EB;">Pay Bill from Reserve</button>
@@ -21191,7 +21361,7 @@ function showContributeRow(id){
         </select>
       </div>
       <div style="grid-column:1 / -1; display:flex; align-items:center; gap:8px;">
-        <input type="number" min="0" step="any" id="contribute-amount-${id}" placeholder="Contribution Amount" class="field-input figure" style="flex:1;">
+        <input type="text" inputmode="decimal" id="contribute-amount-${id}" placeholder="Contribution Amount" class="field-input figure" style="flex:1;" onblur="evaluateTxAmountInput(this)" onkeydown="if(event.key==='Enter'){ event.preventDefault(); evaluateTxAmountInput(this); contribute('${id}'); }">
         <button onclick="contribute('${id}')" class="btn-dark" style="padding:7px 16px; height:34px;">Add</button>
         <button onclick="document.getElementById('contribute-row-${id}').innerHTML=''" style="background:none; border:none; color:var(--muted); cursor:pointer; font-size:16px;">✕</button>
       </div>
@@ -21200,7 +21370,8 @@ function showContributeRow(id){
 }
 
 function contribute(id){
-  const val = parseFloat(document.getElementById('contribute-amount-'+id).value);
+  const amtEl = document.getElementById('contribute-amount-'+id);
+  const val = typeof evaluateTxAmountInput === 'function' ? evaluateTxAmountInput(amtEl) : parseFloat(amtEl?.value);
   const dateValue = document.getElementById('contribute-date-'+id)?.value || ymd(new Date());
   const paymentValue = document.getElementById('contribute-payment-'+id)?.value || 'Bank Transfer';
   const goal = DB.savingsGoals.find(g=>g.id===id);
@@ -21776,15 +21947,39 @@ function handleSaveEditGoal(e){
 }
 
 /* ---------- Pay Goal Bill Workflow ---------- */
+function updatePayGoalBillSplitLine(){
+  const id = document.getElementById('pay-goal-bill-id')?.value;
+  const g = (DB.savingsGoals || []).find(item => item.id === id);
+  const splitEl = document.getElementById('pay-goal-bill-split-line');
+  const amtInp = document.getElementById('pay-goal-bill-amount-input');
+  if(!g || !splitEl || !amtInp) return;
+  const avail = getGoalCurrentAmount(g);
+  const raw = typeof parseTxBenefitNumber === 'function' ? parseTxBenefitNumber(amtInp.value) : (parseFloat(amtInp.value) || 0);
+  const payAmt = Math.max(0, raw || 0);
+  const fromSav = Math.min(payAmt, avail);
+  const extraCash = Math.max(0, Math.round((payAmt - fromSav) * 100) / 100);
+  const leftInJar = Math.max(0, Math.round((avail - fromSav) * 100) / 100);
+  if(extraCash > 0){
+    splitEl.innerHTML = `From ${escapeHtml(g.name)}: ${fmt(fromSav)} &middot; <span style="color:var(--rose);">Cash: ${fmt(extraCash)}</span>`;
+  } else if(leftInJar > 0){
+    splitEl.innerHTML = `From ${escapeHtml(g.name)}: ${fmt(fromSav)} &middot; <span class="muted">Left: ${fmt(leftInJar)}</span>`;
+  } else {
+    splitEl.innerHTML = `From ${escapeHtml(g.name)}: ${fmt(fromSav)}`;
+  }
+}
+
 function openPayGoalBillModal(id){
   const g = DB.savingsGoals.find(item => item.id === id);
   if(!g) return;
+  const avail = getGoalCurrentAmount(g);
   document.getElementById('pay-goal-bill-id').value = id;
   const subEl = document.getElementById('pay-goal-bill-sub');
-  if(subEl) subEl.textContent = `${g.name} • Target: ${fmt(g.targetAmount)}`;
+  if(subEl) subEl.textContent = `${g.name} · Vault: ${fmt(avail)}`;
 
-  const amtEl = document.getElementById('pay-goal-bill-amount');
-  if(amtEl) amtEl.textContent = fmt(g.targetAmount);
+  const currEl = document.getElementById('pay-goal-bill-curr');
+  if(currEl) currEl.textContent = currencySymbol();
+  const amtInp = document.getElementById('pay-goal-bill-amount-input');
+  if(amtInp) amtInp.value = String(avail > 0 ? Math.min(g.targetAmount || avail, avail) : (g.targetAmount || ''));
 
   const catLabel = document.getElementById('pay-goal-bill-category-label');
   if(catLabel) catLabel.textContent = `${g.category || 'Fitness'}${g.subCategory ? ` / ${g.subCategory}` : ''}`;
@@ -21800,6 +21995,7 @@ function openPayGoalBillModal(id){
     methodSel.innerHTML = methods.map(m => `<option value="${escapeHtml(m.name || m)}">${escapeHtml(m.name || m)}</option>`).join('');
   }
 
+  updatePayGoalBillSplitLine();
   const modal = document.getElementById('pay-goal-bill-modal-backdrop');
   if(modal) modal.classList.remove('hidden');
 }
@@ -21815,6 +22011,8 @@ function handleExecutePayGoalBill(e){
   const g = DB.savingsGoals.find(item => item.id === id);
   if(!g) return;
 
+  const amtInp = document.getElementById('pay-goal-bill-amount-input');
+  const payAmt = amtInp ? (typeof evaluateTxAmountInput === 'function' ? evaluateTxAmountInput(amtInp) : parseFloat(amtInp.value)) : g.targetAmount;
   const date = document.getElementById('pay-goal-bill-date').value;
   const method = document.getElementById('pay-goal-bill-method').value;
   const renew = document.getElementById('pay-goal-bill-renew')?.checked;
@@ -21823,25 +22021,38 @@ function handleExecutePayGoalBill(e){
     showToast('Please select a payment date', 'error');
     return;
   }
+  if(!payAmt || isNaN(payAmt) || payAmt <= 0){
+    showToast('Please enter a valid bill amount greater than 0', 'error');
+    return;
+  }
 
-  // Create expense transaction
+  const vaultAvail = getGoalCurrentAmount(g);
+  const fundedAmt = Math.max(0, Math.round(Math.min(payAmt, vaultAvail) * 100) / 100);
+
+  // Create sinking-fund expense transaction (zero double-counting on monthly budget/cash flow)
   const expTx = {
     id: uid(),
     date,
     type: 'expense',
     category: g.category || 'Fitness',
     subCategory: g.subCategory || null,
-    amount: g.targetAmount,
+    amount: payAmt,
     paymentMethod: method,
     paymentMethods: [method],
-    note: `Paid from ${g.name} Goal`,
-    description: `Bill paid: ${g.name}`
+    description: `Paid from ${g.name}`,
+    fundedFromReserve: fundedAmt > 0,
+    linkedGoalId: g.id,
+    linkedGoalName: g.name,
+    savingsFundedAmount: fundedAmt,
+    createdAt: new Date().toISOString()
   };
   if(!Array.isArray(DB.transactions)) DB.transactions = [];
   DB.transactions.unshift(expTx);
 
   g.paid = true;
   g.paidDate = date;
+  g.paidTxId = expTx.id;
+  g.currentAmount = getGoalCurrentAmount(g);
 
   if(renew){
     let days = 90;
@@ -21872,7 +22083,36 @@ function handleExecutePayGoalBill(e){
   saveDB(true);
   closePayGoalBillModal();
   renderAllForCurrentPage();
-  showToast(`Recorded ${fmt(g.targetAmount)} payment for "${g.name}" under ${g.category}`);
+  showToast(`Paid ${fmt(payAmt)} for "${g.name}"`, 'success');
+}
+
+function reverseGoalPayout(goalId, txId){
+  const g = (DB.savingsGoals || []).find(item => item.id === goalId);
+  const tx = (DB.transactions || []).find(t => t.id === txId);
+  if(!g || !tx) return;
+  const fundedAmt = getTransactionSavingsFundedAmount(tx) || (parseFloat(tx.amount) || 0);
+  openAppConfirmModal({
+    title: 'Reverse Goal Payment',
+    html: `Reverse <strong>${escapeHtml(fmt(tx.amount))}</strong> paid from <strong>${escapeHtml(g.name)}</strong>? <strong>${escapeHtml(fmt(fundedAmt))}</strong> will return to the goal.`,
+    confirmLabel: 'Reverse Payment',
+    tone: 'danger',
+    onConfirm: () => {
+      DB.transactions = (DB.transactions || []).filter(t => t.id !== txId);
+      if(Array.isArray(DB.goalRollovers)){
+        DB.goalRollovers = DB.goalRollovers.filter(r => !(r.type === 'bill_reserve_paid' && r.inTxId === txId));
+      }
+      if(g.paidTxId === txId || getGoalPayoutTransactions(g).length === 0){
+        g.paid = false;
+        g.paidDate = null;
+        g.paidTxId = null;
+        g.isBillPaid = false;
+      }
+      g.currentAmount = getGoalCurrentAmount(g);
+      saveDB(true);
+      renderAllForCurrentPage();
+      showToast(`Reversed payment and restored ${fmt(fundedAmt)} to "${g.name}"`, 'success');
+    }
+  });
 }
 
 /* ---------------- render: investments ---------------- */
@@ -24588,7 +24828,14 @@ function restoreRecycleItem(id){
       }
     }
     if(Array.isArray(DB.savingsGoals)){
-      DB.savingsGoals.forEach(g => { g.currentAmount = getGoalCurrentAmount(g); });
+      DB.savingsGoals.forEach(g => {
+        g.currentAmount = getGoalCurrentAmount(g);
+        if(tx && tx.type === 'expense' && tx.linkedGoalId && g.id === tx.linkedGoalId && g.type === 'bill' && g.currentAmount === 0){
+          g.paid = true;
+          g.paidTxId = tx.id;
+          g.paidDate = tx.date || ymd(new Date());
+        }
+      });
     }
   }
   if(entry.type === 'budget' && payload.budget){
@@ -26137,6 +26384,8 @@ function getSystemNotifications(targetMonth, targetYear){
     const dueRule = (typeof getActiveWarningRulesByTrigger === 'function') ? getActiveWarningRulesByTrigger('goal_due_within_days')[0] : { active: true, threshold: 7, color: 'amber' };
     (DB.savingsGoals || []).forEach(g => {
       if(!g || g.dismissed || g.paid || g.isAssumption) return;
+      const gSt = typeof classifySavingsGoal === 'function' ? classifySavingsGoal(g, ymd(new Date())) : null;
+      if(gSt && (gSt.isFullySpent || gSt.isFullySettled)) return;
       const cur = getGoalCurrentAmount(g);
       const acc = getGoalAccumulatedDeposits(g);
       const tgt = Number(g.targetAmount) || 0;
@@ -26540,16 +26789,38 @@ function executeSavingsRollover(amount, monthKey){
   showToast('Rolled over ' + fmt(amount) + ' into current month income!', 'success');
 }
 
-function openTxModalWithGoal(goalName, defaultAmt){
+function openTxModalWithGoal(goalIdOrName, defaultAmt){
+  const g = (DB.savingsGoals || []).find(item => item.id === goalIdOrName || item.name === goalIdOrName);
   openTxModal();
   setTxType('expense');
-  const descEl = document.getElementById('tx-description');
-  if(descEl) descEl.value = 'Funded from ' + goalName;
-  if(defaultAmt && defaultAmt > 0){
+  if(g){
+    _txLinkedSavingsGoalId = g.id;
+    const avail = getGoalCurrentAmount(g);
+    const amtToFill = (defaultAmt && defaultAmt > 0) ? defaultAmt : avail;
     const amtEl = document.getElementById('tx-amount');
-    if(amtEl) amtEl.value = defaultAmt;
+    if(amtEl && amtToFill > 0) amtEl.value = String(amtToFill);
+    const descEl = document.getElementById('tx-description');
+    if(descEl) descEl.value = 'Paid from ' + g.name;
+    // Pre-select linked expense category for bill goals if present
+    if(g.type === 'bill' && g.category){
+      const catSel = document.getElementById('tx-category');
+      if(catSel && Array.from(catSel.options).some(o => o.value === g.category)){
+        catSel.value = g.category;
+        onTxCategoryChange();
+        if(g.subCategory && typeof renderModalSubcategories === 'function'){
+          renderModalSubcategories([g.subCategory]);
+        }
+      }
+    }
+    updateTxSavingsFundBar();
+  } else {
+    const descEl = document.getElementById('tx-description');
+    if(descEl) descEl.value = 'Funded from ' + goalIdOrName;
+    if(defaultAmt && defaultAmt > 0){
+      const amtEl = document.getElementById('tx-amount');
+      if(amtEl) amtEl.value = String(defaultAmt);
+    }
   }
-  showToast('Logging expense funded by ' + goalName);
 }
 
 function renderAllForCurrentPage(){
@@ -26936,7 +27207,7 @@ let _rollAllDestY = 0;
 function openRollAllSavingsModal(){
   const allSavingsTxs = (DB.transactions || []).filter(t => t.type === 'savings' && !t.isGoalRolloverIn);
   const allSavingsDeposited = allSavingsTxs.reduce((s, t) => s + (parseFloat(t.amount) || 0), 0);
-  const allSavingsUsed = (DB.transactions || []).filter(t => t.type === 'expense' && (t.description || '').includes('Funded from')).reduce((s, t) => s + (parseFloat(t.amount) || 0), 0);
+  const allSavingsUsed = typeof getTotalSavingsUsedAllTime === 'function' ? getTotalSavingsUsedAllTime() : 0;
   const allDrawdownsToIncome = (DB.goalRollovers || []).filter(r => r.type === 'goal_to_income').reduce((s, r) => s + (parseFloat(r.amount) || 0), 0);
   _rollAllTotalAmount = Math.max(0, Math.round((allSavingsDeposited - allSavingsUsed - allDrawdownsToIncome) * 100) / 100);
 
@@ -27406,9 +27677,11 @@ function payBillFromReserve(goalId){
         amount: cur,
         date: todayStr,
         paymentMethod: g.savingIn || 'Bank Account',
-        description: 'Bill paid from ' + g.name + ' reserve',
+        description: 'Paid from ' + g.name,
         fundedFromReserve: true,
         linkedGoalId: g.id,
+        linkedGoalName: g.name,
+        savingsFundedAmount: cur,
         createdAt: new Date().toISOString()
       };
       DB.transactions = DB.transactions || [];
@@ -27431,6 +27704,10 @@ function payBillFromReserve(goalId){
       };
       DB.goalRollovers.push(rollRecord);
       g.isBillPaid = true;
+      g.paid = true;
+      g.paidDate = todayStr;
+      g.paidTxId = tx.id;
+      g.currentAmount = getGoalCurrentAmount(g);
 
       saveDB(true);
       renderAllForCurrentPage();
