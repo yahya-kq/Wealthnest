@@ -13256,9 +13256,20 @@ function getReportVisibleProjectTrackers(){
   const trackers = getConfiguredProjectTrackers();
   return trackers.filter(pt => {
     if(!pt) return false;
+    if(pt.savedInReports) return true;
+    if(pt.deletedFromSettings) return false;
     if(pt.active !== false) return true;
     return (DB.transactions || []).some(tx => tx.projectTrackerId === pt.id || (!tx.projectTrackerId && tx.projectTracker === pt.name));
   });
+}
+
+function toggleProjectTrackerSavedInReports(ptId){
+  const pt = getProjectTrackerByIdOrName(ptId);
+  if(!pt) return;
+  pt.savedInReports = !Boolean(pt.savedInReports);
+  saveDB(true);
+  renderReports();
+  showToast(pt.savedInReports ? `"${pt.name}" saved in Reports` : `"${pt.name}" unsaved from Reports`, 'success');
 }
 
 function selectReportProjectTracker(ptId){
@@ -13307,9 +13318,10 @@ function renderReportProjectTrackersTab(ws, agg){
         }).join('')}
       </div>
       <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+        <button type="button" class="${activePt.savedInReports ? 'btn-primary' : 'btn-ghost'}" style="height:34px; padding:0 12px; font-size:12.5px;" onclick="toggleProjectTrackerSavedInReports('${escapeHtml(activePt.id)}')">${activePt.savedInReports ? 'Saved' : 'Save'}</button>
         <button type="button" class="btn-primary" style="height:34px; padding:0 14px; font-size:12.5px;" onclick="downloadProjectTrackerPDF('${escapeHtml(activePt.id)}')">Download PDF</button>
         <button type="button" class="btn-ghost" style="height:34px; padding:0 12px; font-size:12.5px;" onclick="downloadProjectTrackerCSV('${escapeHtml(activePt.id)}')">CSV</button>
-        <button type="button" class="btn-ghost" style="height:34px; padding:0 12px; font-size:12.5px; color:var(--rose);" onclick="deleteProjectTracker('${escapeHtml(activePt.id)}')">Remove</button>
+        <button type="button" class="btn-ghost" style="height:34px; padding:0 12px; font-size:12.5px; color:var(--rose);" onclick="deleteProjectTrackerFromReports('${escapeHtml(activePt.id)}')">Remove</button>
       </div>
     </div>
 
@@ -17544,7 +17556,8 @@ function requestDelete(type, value, label){
     investment: customInvMsg,
     'sold-investment': customSoldMsg,
     tag: `Move tag "${safeLabel}" to the Recycle Bin? Affected transactions will be untagged and restored if you recover this tag within 30 days.`,
-    'project-tracker': `Move "${safeLabel}" to the Recycle Bin? It will be removed from Reports and linked transactions until restored within 30 days.`,
+    'project-tracker': `Move "${safeLabel}" to the Recycle Bin? Connected transactions will be unlinked unless saved in Reports. Restorable for 30 days.`,
+    'project-tracker-report': `Remove "${safeLabel}" from Reports and unlink its transactions? Restorable for 30 days.`,
     'payment-method': `Move payment method "${safeLabel}" to the Recycle Bin? Matching transactions will temporarily use "Other" and revert if restored within 30 days.`,
     'warning-rule': `Move warning sign "${safeLabel}" to the Recycle Bin? You can restore it anytime within 30 days.`,
     'recycle-permanent': `Permanently delete "${safeLabel}"? This cannot be undone.`,
@@ -17563,6 +17576,7 @@ function requestDelete(type, value, label){
     'sold-investment': 'Delete Closed Trade?',
     tag: 'Delete Tag?',
     'project-tracker': 'Delete Milestone?',
+    'project-tracker-report': 'Remove Milestone from Reports?',
     'payment-method': 'Delete Payment Method?',
     'warning-rule': 'Delete Warning Sign?',
     'recycle-permanent': 'Delete Permanently?',
@@ -17581,6 +17595,7 @@ function requestDelete(type, value, label){
     'sold-investment': 'Closed Trade',
     tag: 'Tag',
     'project-tracker': 'Milestone',
+    'project-tracker-report': 'Milestone Report',
     'payment-method': 'Payment Method',
     'warning-rule': 'Warning Sign',
     'recycle-permanent': 'Permanent Deletion Warning',
@@ -17692,7 +17707,7 @@ function confirmDelete(){
       isReimbursable: tx.isReimbursable
     }));
     restorePayload = {tag: {...tag}, affectedTxs};
-  } else if(type === 'project-tracker'){
+  } else if(type === 'project-tracker' || type === 'project-tracker-report'){
     const ptList = getConfiguredProjectTrackers();
     const pt = ptList.find(p => p.id === value);
     if(!pt){ closeConfirmModal(); return; }
@@ -17702,7 +17717,7 @@ function confirmDelete(){
       projectTrackerId: tx.projectTrackerId,
       projectTracker: tx.projectTracker
     }));
-    restorePayload = {projectTracker: {...pt}, affectedTxs};
+    restorePayload = {projectTracker: {...pt}, affectedTxs, fromReports: type === 'project-tracker-report'};
   } else if(type === 'payment-method'){
     const methodName = value;
     activityLabel = methodName;
@@ -17826,6 +17841,25 @@ function confirmDelete(){
     }
   }
   if(type === 'project-tracker'){
+    const ptList = getConfiguredProjectTrackers();
+    const targetPt = ptList.find(p => p.id === value);
+    if(targetPt && targetPt.savedInReports){
+      targetPt.deletedFromSettings = true;
+      targetPt.active = false;
+    } else {
+      DB.projectTrackers = ptList.filter(p => p.id !== value);
+      const removedPt = restorePayload.projectTracker;
+      if(removedPt){
+        (DB.transactions || []).forEach(tx => {
+          if(tx.projectTrackerId === removedPt.id || (!tx.projectTrackerId && tx.projectTracker === removedPt.name)){
+            delete tx.projectTrackerId;
+            delete tx.projectTracker;
+          }
+        });
+      }
+    }
+  }
+  if(type === 'project-tracker-report'){
     DB.projectTrackers = getConfiguredProjectTrackers().filter(p => p.id !== value);
     const removedPt = restorePayload.projectTracker;
     if(removedPt){
@@ -17928,6 +17962,12 @@ function confirmDelete(){
   }
   if(type === 'allowance' && typeof renderAllowanceTrackerWidget === 'function'){
     renderAllowanceTrackerWidget();
+  }
+  if(type === 'tag' && typeof renderTagsSettings === 'function'){
+    renderTagsSettings();
+  }
+  if((type === 'project-tracker' || type === 'project-tracker-report') && typeof renderProjectTrackersSettings === 'function'){
+    renderProjectTrackersSettings();
   }
   if(typeof renderRecycleBin === 'function') renderRecycleBin();
   showToast(`Moved "${activityLabel}" to Recycle Bin (kept 30 days)`);
@@ -18232,7 +18272,7 @@ function populateTxProjectTrackerPills(selectedIdOrName = ''){
   const wrap = document.getElementById('tx-project-tracker-wrap');
   const box = document.getElementById('tx-project-tracker-pills');
   if(!wrap || !box) return;
-  const all = getConfiguredProjectTrackers();
+  const all = getConfiguredProjectTrackers().filter(p => p && !p.deletedFromSettings);
   const active = all.filter(p => p && p.active !== false);
   const matched = selectedIdOrName ? getProjectTrackerByIdOrName(selectedIdOrName) : null;
   selectedTxProjectTrackerId = matched ? matched.id : '';
@@ -24920,6 +24960,30 @@ function toggleTagActive(tagId, isActive){
   showToast(`Tag "${tag.name}" ${tag.active ? 'activated' : 'deactivated'}`, 'success');
 }
 
+function syncHexColorPair(pickerId, hexId, isFromHex){
+  const picker = document.getElementById(pickerId);
+  const hexEl = document.getElementById(hexId);
+  if(!picker || !hexEl) return;
+  if(isFromHex){
+    let v = String(hexEl.value || '').trim();
+    if(v && !v.startsWith('#')) v = '#' + v;
+    if(/^#[0-9a-f]{6}$/i.test(v)){
+      picker.value = v;
+    }
+  } else {
+    hexEl.value = String(picker.value || '#2563EB').toUpperCase();
+  }
+}
+
+function resolveHexInputValue(pickerId, hexId, fallback = '#2563EB'){
+  const hexEl = document.getElementById(hexId);
+  const picker = document.getElementById(pickerId);
+  let v = String(hexEl?.value || '').trim();
+  if(v && !v.startsWith('#')) v = '#' + v;
+  if(/^#[0-9a-f]{6}$/i.test(v)) return v.toUpperCase();
+  return String(picker?.value || fallback).toUpperCase();
+}
+
 function renderTagsSettings(){
   const container = document.getElementById('settings-tags-container');
   if(!container) return;
@@ -24958,13 +25022,17 @@ function renderTagsSettings(){
         <h3 class="section-title" style="margin-bottom:8px;">Add Tag</h3>
         <form onsubmit="handleAddTag(event)" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
           <input type="text" id="new-tag-name" placeholder="Tag name" class="field-input" style="flex:1; min-width:160px;" required maxlength="16" autocomplete="off">
-          <div style="display:inline-flex; align-items:center; gap:6px;">
-            <input type="color" id="new-tag-color" value="#0D9488" title="Primary color" aria-label="Primary color" style="width:36px; height:36px; padding:2px; border-radius:8px; border:1px solid var(--line); background:var(--surface); cursor:pointer;">
+          <div style="display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <input type="color" id="new-tag-color" value="#0D9488" oninput="syncHexColorPair('new-tag-color','new-tag-hex',false)" title="Color" aria-label="Color" style="width:34px; height:34px; padding:2px; border-radius:8px; border:1px solid var(--line); background:var(--surface); cursor:pointer;">
+            <input type="text" id="new-tag-hex" value="#0D9488" oninput="syncHexColorPair('new-tag-color','new-tag-hex',true)" placeholder="#0D9488" maxlength="7" class="field-input figure" style="width:86px; height:34px; padding:4px 8px; font-size:12px; text-transform:uppercase;">
             <label style="display:inline-flex; align-items:center; gap:4px; font-size:12px; font-weight:600; color:var(--muted); cursor:pointer;">
-              <input type="checkbox" id="new-tag-mix" onchange="document.getElementById('new-tag-color2').classList.toggle('hidden', !this.checked)" style="width:14px; height:14px; accent-color:var(--primary);">
+              <input type="checkbox" id="new-tag-mix" onchange="document.getElementById('new-tag-mix-wrap').classList.toggle('hidden', !this.checked)" style="width:14px; height:14px; accent-color:var(--primary);">
               Mix
             </label>
-            <input type="color" id="new-tag-color2" value="#2563EB" class="hidden" title="Second color" aria-label="Second color" style="width:36px; height:36px; padding:2px; border-radius:8px; border:1px solid var(--line); background:var(--surface); cursor:pointer;">
+            <span id="new-tag-mix-wrap" class="hidden" style="display:inline-flex; align-items:center; gap:6px;">
+              <input type="color" id="new-tag-color2" value="#2563EB" oninput="syncHexColorPair('new-tag-color2','new-tag-hex2',false)" title="Second color" aria-label="Second color" style="width:34px; height:34px; padding:2px; border-radius:8px; border:1px solid var(--line); background:var(--surface); cursor:pointer;">
+              <input type="text" id="new-tag-hex2" value="#2563EB" oninput="syncHexColorPair('new-tag-color2','new-tag-hex2',true)" placeholder="#2563EB" maxlength="7" class="field-input figure" style="width:86px; height:34px; padding:4px 8px; font-size:12px; text-transform:uppercase;">
+            </span>
           </div>
           <label style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; color:var(--ink); cursor:pointer;">
             <input type="checkbox" id="new-tag-reimbursable" checked style="width:15px; height:15px; accent-color:var(--primary);">
@@ -25009,8 +25077,8 @@ function handleAddTag(e){
   DB.tags.push({
     id: 'tag-' + uid(),
     name: name,
-    color: colorSel ? colorSel.value : '#0D9488',
-    color2: (mixChk && mixChk.checked && color2Sel) ? color2Sel.value : '',
+    color: resolveHexInputValue('new-tag-color', 'new-tag-hex', '#0D9488'),
+    color2: (mixChk && mixChk.checked) ? resolveHexInputValue('new-tag-color2', 'new-tag-hex2', '#2563EB') : '',
     isReimbursement: reimbInput ? reimbInput.checked : false,
     active: true
   });
@@ -25027,8 +25095,10 @@ function selectEditTagColor(hex){
   const hidden = document.getElementById('edit-tag-color');
   if(hidden) hidden.value = hex;
   const customPicker = document.getElementById('edit-tag-custom-color');
-  if(customPicker && /^#[0-9a-f]{6}$/i.test(String(hex || '').trim())){
-    customPicker.value = hex;
+  const hexInp = document.getElementById('edit-tag-hex');
+  if(/^#[0-9a-f]{6}$/i.test(String(hex || '').trim())){
+    if(customPicker) customPicker.value = hex;
+    if(hexInp) hexInp.value = String(hex).toUpperCase();
   }
   document.querySelectorAll('#edit-tag-swatches .tag-color-swatch').forEach(btn => {
     btn.classList.toggle('active', (btn.dataset.color || '').toLowerCase() === String(hex).toLowerCase());
@@ -25057,12 +25127,15 @@ function promptRenameTag(tagId){
   }
   selectEditTagColor(currentColor);
   const editMixChk = document.getElementById('edit-tag-mix');
+  const editMixWrap = document.getElementById('edit-tag-mix-wrap');
   const editColor2El = document.getElementById('edit-tag-color2');
+  const editHex2El = document.getElementById('edit-tag-hex2');
   if(editMixChk && editColor2El){
     const hasC2 = Boolean(tag.color2);
     editMixChk.checked = hasC2;
     editColor2El.value = tag.color2 || '#2563EB';
-    editColor2El.classList.toggle('hidden', !hasC2);
+    if(editHex2El) editHex2El.value = String(tag.color2 || '#2563EB').toUpperCase();
+    if(editMixWrap) editMixWrap.classList.toggle('hidden', !hasC2);
   }
 
   const backdrop = document.getElementById('edit-tag-modal-backdrop');
@@ -25101,11 +25174,11 @@ function handleSaveEditTag(e){
   const newReimb = Boolean(document.getElementById('edit-tag-reimbursable')?.checked);
   const newActive = document.getElementById('edit-tag-active') ? Boolean(document.getElementById('edit-tag-active').checked) : (tag.active !== false);
 
-  const newColor2 = (document.getElementById('edit-tag-mix')?.checked && document.getElementById('edit-tag-color2'))
-    ? document.getElementById('edit-tag-color2').value
+  const newColor2 = document.getElementById('edit-tag-mix')?.checked
+    ? resolveHexInputValue('edit-tag-color2', 'edit-tag-hex2', '#2563EB')
     : '';
   tag.name = cleanName;
-  tag.color = newColor;
+  tag.color = resolveHexInputValue('edit-tag-custom-color', 'edit-tag-hex', newColor);
   tag.color2 = newColor2;
   tag.isReimbursement = newReimb;
   tag.active = newActive;
@@ -25154,7 +25227,7 @@ let editingProjectTrackerId = null;
 function renderProjectTrackersSettings(){
   const container = document.getElementById('settings-trackers-container');
   if(!container) return;
-  const trackers = getConfiguredProjectTrackers();
+  const trackers = getConfiguredProjectTrackers().filter(p => p && !p.deletedFromSettings);
 
   container.innerHTML = `
     <div class="card" style="padding:22px; margin-bottom:18px;">
@@ -25167,19 +25240,26 @@ function renderProjectTrackersSettings(){
           const isActive = pt.active !== false;
           const linkedCount = (DB.transactions || []).filter(tx => tx.projectTrackerId === pt.id || (!tx.projectTrackerId && tx.projectTracker === pt.name)).length;
           if(editingProjectTrackerId === pt.id){
+            const pid = escapeHtml(pt.id);
+            const c1 = escapeHtml(String(pt.color || '#2563EB').toUpperCase());
+            const c2 = escapeHtml(String(pt.color2 || '#DD0000').toUpperCase());
             return `
             <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; background:var(--surface-2); border:1px solid var(--primary); border-radius:10px; gap:8px; flex-wrap:wrap;">
-              <input type="text" id="edit-pt-name-${escapeHtml(pt.id)}" value="${escapeHtml(pt.name)}" class="field-input" style="flex:1; min-width:150px; height:32px; padding:4px 10px;" maxlength="28">
-              <div style="display:inline-flex; align-items:center; gap:6px;">
-                <input type="color" id="edit-pt-color-${escapeHtml(pt.id)}" value="${escapeHtml(pt.color || '#2563EB')}" title="Primary color" aria-label="Primary color" style="width:32px; height:32px; padding:2px; border-radius:7px; border:1px solid var(--line); background:var(--surface); cursor:pointer;">
+              <input type="text" id="edit-pt-name-${pid}" value="${escapeHtml(pt.name)}" class="field-input" style="flex:1; min-width:150px; height:32px; padding:4px 10px;" maxlength="28">
+              <div style="display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <input type="color" id="edit-pt-color-${pid}" value="${c1}" oninput="syncHexColorPair('edit-pt-color-${pid}','edit-pt-hex-${pid}',false)" title="Color" aria-label="Color" style="width:32px; height:32px; padding:2px; border-radius:7px; border:1px solid var(--line); background:var(--surface); cursor:pointer;">
+                <input type="text" id="edit-pt-hex-${pid}" value="${c1}" oninput="syncHexColorPair('edit-pt-color-${pid}','edit-pt-hex-${pid}',true)" placeholder="#2563EB" maxlength="7" class="field-input figure" style="width:82px; height:32px; padding:4px 8px; font-size:12px; text-transform:uppercase;">
                 <label style="display:inline-flex; align-items:center; gap:4px; font-size:12px; font-weight:600; color:var(--muted); cursor:pointer;">
-                  <input type="checkbox" id="edit-pt-mix-${escapeHtml(pt.id)}" ${pt.color2 ? 'checked' : ''} onchange="document.getElementById('edit-pt-color2-${escapeHtml(pt.id)}').classList.toggle('hidden', !this.checked)" style="width:14px; height:14px; accent-color:var(--primary);">
+                  <input type="checkbox" id="edit-pt-mix-${pid}" ${pt.color2 ? 'checked' : ''} onchange="document.getElementById('edit-pt-mix-wrap-${pid}').classList.toggle('hidden', !this.checked)" style="width:14px; height:14px; accent-color:var(--primary);">
                   Mix
                 </label>
-                <input type="color" id="edit-pt-color2-${escapeHtml(pt.id)}" value="${escapeHtml(pt.color2 || '#DD0000')}" class="${pt.color2 ? '' : 'hidden'}" title="Second color" aria-label="Second color" style="width:32px; height:32px; padding:2px; border-radius:7px; border:1px solid var(--line); background:var(--surface); cursor:pointer;">
+                <span id="edit-pt-mix-wrap-${pid}" class="${pt.color2 ? '' : 'hidden'}" style="display:inline-flex; align-items:center; gap:6px;">
+                  <input type="color" id="edit-pt-color2-${pid}" value="${c2}" oninput="syncHexColorPair('edit-pt-color2-${pid}','edit-pt-hex2-${pid}',false)" title="Second color" aria-label="Second color" style="width:32px; height:32px; padding:2px; border-radius:7px; border:1px solid var(--line); background:var(--surface); cursor:pointer;">
+                  <input type="text" id="edit-pt-hex2-${pid}" value="${c2}" oninput="syncHexColorPair('edit-pt-color2-${pid}','edit-pt-hex2-${pid}',true)" placeholder="#DD0000" maxlength="7" class="field-input figure" style="width:82px; height:32px; padding:4px 8px; font-size:12px; text-transform:uppercase;">
+                </span>
               </div>
               <div style="display:flex; align-items:center; gap:6px;">
-                <button type="button" onclick="saveEditProjectTracker('${escapeHtml(pt.id)}')" class="btn-primary" style="padding:4px 12px; font-size:12px; height:30px;">Save</button>
+                <button type="button" onclick="saveEditProjectTracker('${pid}')" class="btn-primary" style="padding:4px 12px; font-size:12px; height:30px;">Save</button>
                 <button type="button" onclick="cancelEditProjectTracker()" class="btn-ghost" style="padding:4px 10px; font-size:12px; height:30px;">Cancel</button>
               </div>
             </div>`;
@@ -25208,13 +25288,17 @@ function renderProjectTrackersSettings(){
         <h3 class="section-title" style="margin-bottom:8px;">Add Milestone</h3>
         <form onsubmit="handleAddProjectTracker(event)" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
           <input type="text" id="new-pt-name" placeholder="Milestone name" class="field-input" style="flex:1; min-width:180px;" required maxlength="28" autocomplete="off">
-          <div style="display:inline-flex; align-items:center; gap:6px;">
-            <input type="color" id="new-pt-color" value="#2563EB" title="Primary color" aria-label="Primary color" style="width:36px; height:36px; padding:2px; border-radius:8px; border:1px solid var(--line); background:var(--surface); cursor:pointer;">
+          <div style="display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <input type="color" id="new-pt-color" value="#2563EB" oninput="syncHexColorPair('new-pt-color','new-pt-hex',false)" title="Color" aria-label="Color" style="width:36px; height:36px; padding:2px; border-radius:8px; border:1px solid var(--line); background:var(--surface); cursor:pointer;">
+            <input type="text" id="new-pt-hex" value="#2563EB" oninput="syncHexColorPair('new-pt-color','new-pt-hex',true)" placeholder="#2563EB" maxlength="7" class="field-input figure" style="width:88px; height:36px; padding:4px 8px; font-size:12px; text-transform:uppercase;">
             <label style="display:inline-flex; align-items:center; gap:4px; font-size:12px; font-weight:600; color:var(--muted); cursor:pointer;">
-              <input type="checkbox" id="new-pt-mix" onchange="document.getElementById('new-pt-color2').classList.toggle('hidden', !this.checked)" style="width:14px; height:14px; accent-color:var(--primary);">
+              <input type="checkbox" id="new-pt-mix" onchange="document.getElementById('new-pt-mix-wrap').classList.toggle('hidden', !this.checked)" style="width:14px; height:14px; accent-color:var(--primary);">
               Mix
             </label>
-            <input type="color" id="new-pt-color2" value="#DD0000" class="hidden" title="Second color" aria-label="Second color" style="width:36px; height:36px; padding:2px; border-radius:8px; border:1px solid var(--line); background:var(--surface); cursor:pointer;">
+            <span id="new-pt-mix-wrap" class="hidden" style="display:inline-flex; align-items:center; gap:6px;">
+              <input type="color" id="new-pt-color2" value="#DD0000" oninput="syncHexColorPair('new-pt-color2','new-pt-hex2',false)" title="Second color" aria-label="Second color" style="width:36px; height:36px; padding:2px; border-radius:8px; border:1px solid var(--line); background:var(--surface); cursor:pointer;">
+              <input type="text" id="new-pt-hex2" value="#DD0000" oninput="syncHexColorPair('new-pt-color2','new-pt-hex2',true)" placeholder="#DD0000" maxlength="7" class="field-input figure" style="width:88px; height:36px; padding:4px 8px; font-size:12px; text-transform:uppercase;">
+            </span>
           </div>
           <button type="submit" class="btn-primary" style="height:36px; padding:0 16px;">Add</button>
         </form>
@@ -25225,21 +25309,19 @@ function renderProjectTrackersSettings(){
 function handleAddProjectTracker(e){
   if(e) e.preventDefault();
   const input = document.getElementById('new-pt-name');
-  const colorSel = document.getElementById('new-pt-color');
   const name = (input?.value || '').trim();
   if(!name) return;
   const list = getConfiguredProjectTrackers();
-  if(list.some(p => String(p.name || '').trim().toLowerCase() === name.toLowerCase())){
+  if(list.some(p => !p.deletedFromSettings && String(p.name || '').trim().toLowerCase() === name.toLowerCase())){
     showToast(`Milestone "${name}" already exists`, 'warning');
     return;
   }
   const mixChk = document.getElementById('new-pt-mix');
-  const color2Sel = document.getElementById('new-pt-color2');
   list.push({
     id: 'pt-' + uid(),
     name,
-    color: colorSel ? colorSel.value : '#2563EB',
-    color2: (mixChk && mixChk.checked && color2Sel) ? color2Sel.value : '',
+    color: resolveHexInputValue('new-pt-color', 'new-pt-hex', '#2563EB'),
+    color2: (mixChk && mixChk.checked) ? resolveHexInputValue('new-pt-color2', 'new-pt-hex2', '#DD0000') : '',
     active: true,
     createdAt: new Date().toISOString()
   });
@@ -25288,8 +25370,10 @@ function saveEditProjectTracker(ptId){
   const mixEl = document.getElementById(`edit-pt-mix-${ptId}`);
   const color2El = document.getElementById(`edit-pt-color2-${ptId}`);
   pt.name = newName;
-  if(colorEl) pt.color = colorEl.value;
-  pt.color2 = (mixEl && mixEl.checked && color2El) ? color2El.value : '';
+  pt.color = resolveHexInputValue(`edit-pt-color-${ptId}`, `edit-pt-hex-${ptId}`, pt.color || '#2563EB');
+  pt.color2 = mixEl && mixEl.checked
+    ? resolveHexInputValue(`edit-pt-color2-${ptId}`, `edit-pt-hex2-${ptId}`, pt.color2 || '#DD0000')
+    : '';
   (DB.transactions || []).forEach(tx => {
     if(tx.projectTrackerId === pt.id) tx.projectTracker = newName;
   });
@@ -25305,6 +25389,13 @@ function deleteProjectTracker(ptId){
   const pt = list.find(p => p.id === ptId);
   if(!pt) return;
   requestDelete('project-tracker', ptId, pt.name);
+}
+
+function deleteProjectTrackerFromReports(ptId){
+  const list = getConfiguredProjectTrackers();
+  const pt = list.find(p => p.id === ptId);
+  if(!pt) return;
+  requestDelete('project-tracker-report', ptId, pt.name);
 }
 
 
@@ -25679,10 +25770,14 @@ function restoreRecycleItem(id){
       }
     });
   }
-  if(entry.type === 'project-tracker' && payload.projectTracker){
+  if((entry.type === 'project-tracker' || entry.type === 'project-tracker-report') && payload.projectTracker){
     if(!Array.isArray(DB.projectTrackers)) DB.projectTrackers = [];
-    if(!DB.projectTrackers.some(p => p.id === payload.projectTracker.id || p.name.toLowerCase() === payload.projectTracker.name.toLowerCase())){
-      DB.projectTrackers.push(payload.projectTracker);
+    const existing = DB.projectTrackers.find(p => p.id === payload.projectTracker.id || p.name.toLowerCase() === payload.projectTracker.name.toLowerCase());
+    if(existing){
+      existing.deletedFromSettings = false;
+      if(payload.projectTracker.active !== undefined) existing.active = payload.projectTracker.active;
+    } else {
+      DB.projectTrackers.push({ ...payload.projectTracker, deletedFromSettings: false });
     }
     (payload.affectedTxs || []).forEach(ref => {
       const tx = (DB.transactions || []).find(t => t.id === ref.id);
@@ -25804,6 +25899,7 @@ function formatRecycleTypeLabel(type){
     'sold-investment': 'Closed Trade',
     tag: 'Tag',
     'project-tracker': 'Milestone',
+    'project-tracker-report': 'Milestone Report',
     'payment-method': 'Payment Method',
     'warning-rule': 'Warning Sign',
     category: 'Category',
@@ -26533,6 +26629,8 @@ function renderSettings(){
   renderActivityLog();
   renderRecycleBin();
   renderWarningSignsSettings();
+  if(settingsRulesSubTab === 'tags') renderTagsSettings();
+  if(settingsRulesSubTab === 'trackers') renderProjectTrackersSettings();
 }
 function renderActivityLog(){
   const container=document.getElementById('activity-log');
@@ -29457,6 +29555,8 @@ var settingsWarningsFilter = 'all';
 function setSettingsWarningsFilter(filter){
   settingsWarningsFilter = filter;
   renderWarningSignsSettings();
+  if(settingsRulesSubTab === 'tags') renderTagsSettings();
+  if(settingsRulesSubTab === 'trackers') renderProjectTrackersSettings();
 }
 
 function formatWarningTriggerSummary(r){
@@ -30085,13 +30185,17 @@ function dispatchDesktopNotification(title, options){
       <div style="margin-bottom:14px;">
         <label class="field-label">Tag Color</label>
         <div id="edit-tag-swatches" class="tag-color-swatches"></div>
-        <div style="display:flex; align-items:center; gap:8px; margin-top:8px;">
+        <div style="display:flex; align-items:center; gap:8px; margin-top:8px; flex-wrap:wrap;">
           <input type="color" id="edit-tag-custom-color" value="#0D9488" oninput="selectEditTagColor(this.value)" title="Custom color" aria-label="Custom color" style="width:32px; height:32px; padding:2px; border-radius:7px; border:1px solid var(--line); background:var(--surface); cursor:pointer;">
+          <input type="text" id="edit-tag-hex" value="#0D9488" oninput="selectEditTagColor(this.value)" placeholder="#0D9488" maxlength="7" class="field-input figure" style="width:84px; height:32px; padding:4px 8px; font-size:12px; text-transform:uppercase;">
           <label style="display:inline-flex; align-items:center; gap:4px; font-size:12px; font-weight:600; color:var(--muted); cursor:pointer;">
-            <input type="checkbox" id="edit-tag-mix" onchange="document.getElementById('edit-tag-color2').classList.toggle('hidden', !this.checked)" style="width:14px; height:14px; accent-color:var(--primary);">
+            <input type="checkbox" id="edit-tag-mix" onchange="document.getElementById('edit-tag-mix-wrap').classList.toggle('hidden', !this.checked)" style="width:14px; height:14px; accent-color:var(--primary);">
             Mix
           </label>
-          <input type="color" id="edit-tag-color2" value="#2563EB" class="hidden" title="Second color" aria-label="Second color" style="width:32px; height:32px; padding:2px; border-radius:7px; border:1px solid var(--line); background:var(--surface); cursor:pointer;">
+          <span id="edit-tag-mix-wrap" class="hidden" style="display:inline-flex; align-items:center; gap:6px;">
+            <input type="color" id="edit-tag-color2" value="#2563EB" oninput="syncHexColorPair('edit-tag-color2','edit-tag-hex2',false)" title="Second color" aria-label="Second color" style="width:32px; height:32px; padding:2px; border-radius:7px; border:1px solid var(--line); background:var(--surface); cursor:pointer;">
+            <input type="text" id="edit-tag-hex2" value="#2563EB" oninput="syncHexColorPair('edit-tag-color2','edit-tag-hex2',true)" placeholder="#2563EB" maxlength="7" class="field-input figure" style="width:84px; height:32px; padding:4px 8px; font-size:12px; text-transform:uppercase;">
+          </span>
         </div>
       </div>
 
