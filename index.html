@@ -7706,6 +7706,7 @@ function exportFinancesJSON(){
       allowanceAccounts: Array.isArray(DB.allowanceAccounts) ? DB.allowanceAccounts : [],
       warningRules: Array.isArray(DB.warningRules) ? DB.warningRules : [],
       tags: Array.isArray(DB.tags) ? DB.tags : [],
+      projectTrackers: Array.isArray(DB.projectTrackers) ? DB.projectTrackers : [],
       goalRollovers: Array.isArray(DB.goalRollovers) ? DB.goalRollovers : [],
       recurring: Array.isArray(DB.recurring) ? DB.recurring : [],
       debts: Array.isArray(DB.debts) ? DB.debts : [],
@@ -13251,15 +13252,60 @@ function renderReportSavingsTab(ws, agg){
 /* ==================== 6. PROJECT TRACKER TAB ==================== */
 let reportSelectedTrackerId = null;
 let reportTrackerShowDate = false;
+let reportTrackerShowAll = false;
 
-function getReportVisibleProjectTrackers(){
+function getMilestoneCreatedInfo(pt){
+  const shortM = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const dayNames = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  let dt = null;
+  if(pt && pt.createdAt){
+    const parsed = new Date(pt.createdAt);
+    if(!isNaN(parsed.getTime())) dt = parsed;
+  }
+  if(!dt && pt){
+    const linked = getTrackerMatchedTxs(pt, DB.transactions || []);
+    if(linked.length){
+      const earliest = linked[linked.length - 1];
+      const pd = parseTxDate(earliest.date);
+      if(pd.year) dt = new Date(pd.year, pd.month - 1, pd.day);
+    }
+  }
+  if(!dt) dt = new Date();
+  const y = dt.getFullYear();
+  const m = dt.getMonth() + 1;
+  const d = dt.getDate();
+  return {
+    year: y,
+    month: m,
+    day: d,
+    monthYear: `${shortM[m - 1]} ${y}`,
+    fullDayDate: `${dayNames[dt.getDay()]}, ${shortM[m - 1]} ${d}, ${y}`
+  };
+}
+
+function getReportVisibleProjectTrackers(periodTxs = null, includeAll = false){
   const trackers = getConfiguredProjectTrackers();
+  const hasPeriodFilter = Array.isArray(periodTxs);
+  const selY = reportSelYear === 'ALL' ? null : Number(reportSelYear);
+  const selMs = (reportSelMonths instanceof Set && reportSelMonths.size) ? reportSelMonths : null;
   return trackers.filter(pt => {
     if(!pt) return false;
-    if(pt.savedInReports) return true;
-    if(pt.deletedFromSettings) return false;
-    if(pt.active !== false) return true;
-    return (DB.transactions || []).some(tx => tx.projectTrackerId === pt.id || (!tx.projectTrackerId && tx.projectTracker === pt.name));
+    if(pt.deletedFromSettings && !pt.savedInReports) return false;
+    const periodMatchCount = hasPeriodFilter ? getTrackerMatchedTxs(pt, periodTxs).length : 0;
+    const anyTxCount = getTrackerMatchedTxs(pt, DB.transactions || []).length;
+    if(!includeAll){
+      if(pt.active === false && !pt.savedInReports && periodMatchCount === 0) return false;
+      if(hasPeriodFilter){
+        if(periodMatchCount > 0) return true;
+        const cInfo = getMilestoneCreatedInfo(pt);
+        const createdInPeriod = (!selY || cInfo.year === selY) && (!selMs || selMs.has(cInfo.month));
+        if(createdInPeriod && anyTxCount === 0) return true;
+        return false;
+      }
+    } else {
+      if(pt.active === false && !pt.savedInReports && anyTxCount === 0) return false;
+    }
+    return true;
   });
 }
 
@@ -13269,7 +13315,12 @@ function toggleProjectTrackerSavedInReports(ptId){
   pt.savedInReports = !Boolean(pt.savedInReports);
   saveDB(true);
   renderReports();
-  showToast(pt.savedInReports ? `"${pt.name}" saved in Reports` : `"${pt.name}" unsaved from Reports`, 'success');
+  showToast(pt.savedInReports ? `"${pt.name}" saved in Reports` : `"${pt.name}" unsaved`, 'success');
+}
+
+function toggleReportTrackerShowAll(checked){
+  reportTrackerShowAll = Boolean(checked);
+  renderReports();
 }
 
 function selectReportProjectTracker(ptId){
@@ -13291,9 +13342,17 @@ function getTrackerMatchedTxs(pt, periodTxs){
 }
 
 function renderReportProjectTrackersTab(ws, agg){
-  const visible = getReportVisibleProjectTrackers();
+  const visible = getReportVisibleProjectTrackers(agg.periodTxs, reportTrackerShowAll);
+  const allPossible = getReportVisibleProjectTrackers(null, true);
   if(!visible.length){
     ws.innerHTML = `
+      <div style="display:flex; justify-content:flex-end; margin-bottom:12px;">
+        ${allPossible.length ? `
+          <label style="display:inline-flex; align-items:center; gap:7px; font-size:12.5px; font-weight:600; color:var(--muted); cursor:pointer; user-select:none;">
+            <input type="checkbox" ${reportTrackerShowAll ? 'checked' : ''} onchange="toggleReportTrackerShowAll(this.checked)" style="width:15px; height:15px; accent-color:var(--primary);">
+            <span>Show All</span>
+          </label>` : ''}
+      </div>
       <div class="rep-card" style="text-align:center; padding:36px 20px;">
         <h2 class="rep-card-title" style="margin:0;">No milestones yet.</h2>
       </div>`;
@@ -13304,23 +13363,34 @@ function renderReportProjectTrackersTab(ws, agg){
   reportSelectedTrackerId = activePt.id;
   const txs = getTrackerMatchedTxs(activePt, agg.periodTxs);
   const totalSpent = txs.reduce((s, t) => s + (parseFloat(t.amount) || 0), 0);
+  const cInfo = getMilestoneCreatedInfo(activePt);
+  const isSaved = Boolean(activePt.savedInReports);
+
+  const selectorHtml = visible.length === 1
+    ? `<div class="btn-chip active" style="display:inline-flex; align-items:center; gap:7px; cursor:default;">
+        <span style="width:8px; height:8px; border-radius:50%; background:${getBadgeSwatchBackground(activePt.color, activePt.color2)}; display:inline-block;"></span>
+        <span>${escapeHtml(activePt.name)}</span>
+        ${activePt.active === false ? '<span style="font-size:10.5px; opacity:0.8;">(Disabled)</span>' : ''}
+      </div>`
+    : `<select id="rep-milestone-select" class="rep-select" onchange="selectReportProjectTracker(this.value)" style="min-width:190px; font-weight:700;">
+        ${visible.map(pt => `<option value="${escapeHtml(pt.id)}" ${pt.id === activePt.id ? 'selected' : ''}>${escapeHtml(pt.name)}${pt.active === false ? ' (Disabled)' : ''}${pt.savedInReports ? ' [Saved]' : ''}</option>`).join('')}
+      </select>`;
 
   ws.innerHTML = `
     <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:16px;">
-      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
-        ${visible.map(pt => {
-          const isSel = pt.id === activePt.id;
-          return `<button type="button" class="btn-chip ${isSel ? 'active' : ''}" onclick="selectReportProjectTracker('${escapeHtml(pt.id)}')" style="display:inline-flex; align-items:center; gap:6px;">
-            <span style="width:8px; height:8px; border-radius:50%; background:${getBadgeSwatchBackground(pt.color, pt.color2)}; display:inline-block;"></span>
-            <span>${escapeHtml(pt.name)}</span>
-            ${pt.active === false ? '<span style="font-size:10.5px; opacity:0.8;">(Disabled)</span>' : ''}
-          </button>`;
-        }).join('')}
+      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+        ${selectorHtml}
+        <label style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; color:var(--muted); cursor:pointer; user-select:none;">
+          <input type="checkbox" id="rep-tracker-show-all" ${reportTrackerShowAll ? 'checked' : ''} onchange="toggleReportTrackerShowAll(this.checked)" style="width:14px; height:14px; accent-color:var(--primary);">
+          <span>Show All</span>
+        </label>
       </div>
       <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
-        <button type="button" class="${activePt.savedInReports ? 'btn-primary' : 'btn-ghost'}" style="height:34px; padding:0 12px; font-size:12.5px;" onclick="toggleProjectTrackerSavedInReports('${escapeHtml(activePt.id)}')">${activePt.savedInReports ? 'Saved' : 'Save'}</button>
+        <button type="button" id="rep-tracker-save-btn" class="${isSaved ? 'btn-primary' : 'btn-ghost'}" style="height:34px; padding:0 12px; font-size:12.5px; display:inline-flex; align-items:center; gap:6px;" onclick="toggleProjectTrackerSavedInReports('${escapeHtml(activePt.id)}')">
+          ${isSaved ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
+          <span>${isSaved ? 'Saved' : 'Save'}</span>
+        </button>
         <button type="button" class="btn-primary" style="height:34px; padding:0 14px; font-size:12.5px;" onclick="downloadProjectTrackerPDF('${escapeHtml(activePt.id)}')">Download PDF</button>
-        <button type="button" class="btn-ghost" style="height:34px; padding:0 12px; font-size:12.5px;" onclick="downloadProjectTrackerCSV('${escapeHtml(activePt.id)}')">CSV</button>
         <button type="button" class="btn-ghost" style="height:34px; padding:0 12px; font-size:12.5px; color:var(--rose);" onclick="deleteProjectTrackerFromReports('${escapeHtml(activePt.id)}')">Remove</button>
       </div>
     </div>
@@ -13328,12 +13398,15 @@ function renderReportProjectTrackersTab(ws, agg){
     <div class="rep-card" style="padding:18px 20px;">
       <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding-bottom:14px; border-bottom:1px solid var(--line-soft);">
         <div>
-          <div class="text-xs muted" style="font-weight:600;">${escapeHtml(activePt.name)} &middot; ${escapeHtml(agg.periodLabel)}</div>
-          <div class="figure" style="font-size:24px; font-weight:800; color:var(--ink); margin-top:2px;">${fmt(totalSpent)}</div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span style="width:9px; height:9px; border-radius:50%; background:${getBadgeSwatchBackground(activePt.color, activePt.color2)}; display:inline-block;"></span>
+            <span class="text-xs muted" style="font-weight:600;">${escapeHtml(activePt.name)} &middot; Created ${escapeHtml(cInfo.monthYear)} &middot; ${escapeHtml(agg.periodLabel)}</span>
+          </div>
+          <div class="figure" style="font-size:24px; font-weight:800; color:var(--ink); margin-top:4px;">${fmt(totalSpent)}</div>
         </div>
         <label style="display:inline-flex; align-items:center; gap:7px; font-size:12.5px; font-weight:600; color:var(--muted); cursor:pointer; user-select:none;">
           <input type="checkbox" id="rep-tracker-show-date" ${reportTrackerShowDate ? 'checked' : ''} onchange="toggleReportTrackerShowDate(this.checked)" style="width:15px; height:15px; accent-color:var(--primary);">
-          <span>Show Month / Date</span>
+          <span>Show Date</span>
         </label>
       </div>
 
@@ -13342,19 +13415,21 @@ function renderReportProjectTrackersTab(ws, agg){
           <table class="rep-table">
             <thead>
               <tr>
-                <th>Category / Subcategory</th>
+                <th>Category</th>
+                <th>Subcategory</th>
                 ${reportTrackerShowDate ? '<th>Date</th>' : ''}
                 <th style="text-align:right;">Amount</th>
               </tr>
             </thead>
             <tbody>
               ${txs.map(t => {
-                const subLabel = t.subCategory ? ` <span class="muted" style="font-weight:500;">/ ${escapeHtml(t.subCategory)}</span>` : '';
+                const subText = t.subCategory ? escapeHtml(t.subCategory) : '<span class="muted">-</span>';
                 const pd = parseTxDate(t.date);
                 const dateNice = pd.year ? `${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][pd.month - 1]} ${pd.day}, ${pd.year}` : escapeHtml(t.date || '');
                 return `
                   <tr>
-                    <td><strong>${escapeHtml(t.category || 'Expense')}</strong>${subLabel}</td>
+                    <td><strong>${escapeHtml(t.category || 'Expense')}</strong></td>
+                    <td class="muted">${subText}</td>
                     ${reportTrackerShowDate ? `<td class="muted">${dateNice}</td>` : ''}
                     <td class="rep-num figure" style="font-weight:700;">${fmt(t.amount)}</td>
                   </tr>`;
@@ -13365,44 +13440,6 @@ function renderReportProjectTrackersTab(ws, agg){
       ` : `<p class="empty-note" style="margin:18px 0 6px; text-align:center;">No expenses tagged with ${escapeHtml(activePt.name)} in ${escapeHtml(agg.periodLabel)}.</p>`}
     </div>
   `;
-}
-
-function downloadProjectTrackerCSV(ptId){
-  const pt = getProjectTrackerByIdOrName(ptId);
-  if(!pt) return;
-  const agg = getReportAggregate(reportSelYear, reportSelMonths);
-  const txs = getTrackerMatchedTxs(pt, agg.periodTxs);
-  if(!txs.length){
-    showToast(`No ${pt.name} expenses in ${agg.periodLabel} to export`, 'info');
-    return;
-  }
-  const headers = ['Project Tracker', 'Date', 'Category', 'Subcategory', 'Amount', 'Currency', 'Payment Method', 'Note'];
-  const curCode = (DB && DB.currency && DB.currency.code) ? DB.currency.code : 'PKR';
-  const rows = txs.map(t => [
-    pt.name,
-    t.date || '',
-    t.category || '',
-    t.subCategory || '',
-    t.amount || 0,
-    curCode,
-    t.paymentMethod || '',
-    t.description || ''
-  ]);
-  const csvEscape = v => {
-    const s = String(v ?? '');
-    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
-  const csv = [headers.join(','), ...rows.map(r => r.map(csvEscape).join(','))].join('\n');
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${pt.name.replace(/[^a-zA-Z0-9]+/g, '_')}_${agg.periodLabel.replace(/[^a-zA-Z0-9]+/g, '_')}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-  showToast(`Exported ${pt.name} CSV`, 'success');
 }
 
 function downloadProjectTrackerPDF(ptId){
@@ -14418,48 +14455,105 @@ function generateReportPDFContent(month, year, scopeObj) {
     const soloId = scopeObj && scopeObj.soloTrackerId ? scopeObj.soloTrackerId : null;
     const trackerList = soloId
       ? [getProjectTrackerByIdOrName(soloId)].filter(Boolean)
-      : getReportVisibleProjectTrackers();
-    const showDatesInPdf = Boolean(typeof reportTrackerShowDate !== 'undefined' && reportTrackerShowDate);
+      : getReportVisibleProjectTrackers(txsInPeriod, true);
+    const shortM = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const dayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
     const trackerBlocks = trackerList.map(pt => {
       const tList = getTrackerMatchedTxs(pt, txsInPeriod);
       if(!soloId && !tList.length) return '';
       const tSum = tList.reduce((s, t) => s + (parseFloat(t.amount) || 0), 0);
+      const cInfo = getMilestoneCreatedInfo(pt);
+
+      // Category summary breakdown for this milestone
+      const catTotals = {};
+      tList.forEach(t => {
+        const cName = t.category || 'Expense';
+        catTotals[cName] = (catTotals[cName] || 0) + (parseFloat(t.amount) || 0);
+      });
+      const catSummaryRows = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+
       const rowsHtml = tList.length
         ? tList.map(t => {
-            const subTxt = t.subCategory ? ` / ${escapeHtml(t.subCategory)}` : '';
+            const subTxt = t.subCategory ? escapeHtml(t.subCategory) : '<span class="muted">-</span>';
             const pd = parseTxDate(t.date);
-            const dtTxt = (showDatesInPdf && pd.year) ? `${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][pd.month - 1]} ${pd.day}, ${pd.year}` : '';
+            let dtTxt = escapeHtml(t.date || '-');
+            if(pd.year){
+              const dObj = new Date(pd.year, pd.month - 1, pd.day);
+              dtTxt = `${dayNames[dObj.getDay()]}, ${shortM[pd.month - 1]} ${pd.day}, ${pd.year}`;
+            }
+            const noteTxt = t.description ? escapeHtml(t.description) : '<span class="muted">-</span>';
             return `<tr>
-              <td><strong>${escapeHtml(t.category || 'Expense')}</strong><span class="muted">${subTxt}</span></td>
-              ${showDatesInPdf ? `<td class="muted">${dtTxt}</td>` : ''}
-              <td class="num"><strong>${fmtMoney(t.amount)}</strong></td>
+              <td class="cell-strong">${escapeHtml(t.category || 'Expense')}</td>
+              <td>${subTxt}</td>
+              <td class="muted num-left">${dtTxt}</td>
+              <td class="muted">${noteTxt}</td>
+              <td class="num cell-strong">${fmtMoney(t.amount)}</td>
             </tr>`;
           }).join('')
-        : `<tr><td colspan="${showDatesInPdf ? 3 : 2}" class="pdf-empty-cell">No expenses recorded in this period.</td></tr>`;
+        : `<tr><td colspan="5" class="pdf-empty-cell">No expenses recorded in this period.</td></tr>`;
+
+      const kpiStrip = soloId ? `
+        <div class="pdf-kpi-grid" style="grid-template-columns:repeat(3, 1fr); margin-bottom:14px;">
+          <div class="pdf-kpi-card kpi-navy">
+            <div class="pdf-kpi-label">Total Spent</div>
+            <div class="pdf-kpi-val">${fmtMoney(tSum)}</div>
+          </div>
+          <div class="pdf-kpi-card kpi-emerald">
+            <div class="pdf-kpi-label">Created</div>
+            <div class="pdf-kpi-val" style="font-size:12.5px;">${escapeHtml(cInfo.fullDayDate)}</div>
+          </div>
+          <div class="pdf-kpi-card kpi-gold">
+            <div class="pdf-kpi-label">Entries</div>
+            <div class="pdf-kpi-val">${tList.length}</div>
+          </div>
+        </div>
+        ${catSummaryRows.length ? `
+          <div class="pdf-section" style="margin-bottom:12px;">
+            <div class="pdf-sec-head">
+              <div><div class="pdf-sec-title">Category Breakdown</div></div>
+            </div>
+            <table class="pdf-table pdf-table-compact">
+              <thead><tr><th>Category</th><th class="num">Share</th><th class="num">Total</th></tr></thead>
+              <tbody>
+                ${catSummaryRows.map(([cName, cAmt]) => {
+                  const pct = tSum > 0 ? Math.round((cAmt / tSum) * 100) : 0;
+                  return `<tr><td class="cell-strong">${escapeHtml(cName)}</td><td class="num muted">${pct}%</td><td class="num cell-strong">${fmtMoney(cAmt)}</td></tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        ` : ''}
+      ` : '';
+
       return `
-        <div class="pdf-section" style="margin-top:12px;">
+        ${kpiStrip}
+        <div class="pdf-section" style="margin-top:${soloId ? '4px' : '12px'};">
           <div class="pdf-sec-head">
             <div>
               <div class="pdf-sec-title">${escapeHtml(pt.name)}</div>
-              <div class="pdf-sec-sub">Milestone &middot; Total: ${fmtMoney(tSum)}</div>
+              <div class="pdf-sec-sub">Created ${escapeHtml(cInfo.fullDayDate)} &middot; Total ${fmtMoney(tSum)}</div>
             </div>
           </div>
           <table class="pdf-table">
             <thead>
               <tr>
-                <th>Category / Subcategory</th>
-                ${showDatesInPdf ? '<th>Date</th>' : ''}
-                <th class="num">Amount</th>
+                <th style="width:20%;">Category</th>
+                <th style="width:22%;">Subcategory</th>
+                <th style="width:22%;">Date</th>
+                <th style="width:20%;">Note</th>
+                <th class="num" style="width:16%;">Amount</th>
               </tr>
             </thead>
             <tbody>${rowsHtml}</tbody>
+            ${tList.length ? `<tfoot><tr><td colspan="4">Total ${escapeHtml(pt.name)}</td><td class="num">${fmtMoney(tSum)}</td></tr></tfoot>` : ''}
           </table>
         </div>
       `;
     }).filter(Boolean);
 
     if(trackerBlocks.length){
-      const estPtH = 95 + trackerBlocks.length * 140;
+      const estPtH = soloId ? 380 : (110 + trackerBlocks.length * 160);
       addAtomicBlock(trackerBlocks.join(''), estPtH);
     }
   }
@@ -25395,6 +25489,10 @@ function deleteProjectTrackerFromReports(ptId){
   const list = getConfiguredProjectTrackers();
   const pt = list.find(p => p.id === ptId);
   if(!pt) return;
+  if(pt.savedInReports){
+    showToast(`Please unsave "${pt.name}" before removing it.`, 'error');
+    return;
+  }
   requestDelete('project-tracker-report', ptId, pt.name);
 }
 
