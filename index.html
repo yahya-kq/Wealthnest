@@ -3296,6 +3296,7 @@ table.inv-tbl .num { text-align:right; font-family:var(--font-mono); font-varian
           <button type="button" class="rep-sub-tab" data-rtab="budgets" onclick="setReportTab('budgets')">Budgets</button>
           <button type="button" class="rep-sub-tab" data-rtab="investments" onclick="setReportTab('investments')">Investments</button>
           <button type="button" class="rep-sub-tab" data-rtab="savings" onclick="setReportTab('savings')">Savings</button>
+          <button type="button" class="rep-sub-tab" data-rtab="trackers" onclick="setReportTab('trackers')">Project Tracker</button>
         </div>
 
         <div class="rep-filters">
@@ -3323,7 +3324,12 @@ table.inv-tbl .num { text-align:right; font-family:var(--font-mono); font-varian
               <span>Download Report</span>
               <svg id="report-download-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="transition:transform 0.15s;"><polyline points="6 9 12 15 18 9"/></svg>
             </button>
-            <div id="report-download-menu" class="hidden" style="position:absolute; right:0; top:calc(100% + 6px); min-width:224px; z-index:70; background:var(--surface); border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow-lg); padding:6px; overflow:hidden;">
+            <div id="report-download-menu" class="hidden" style="position:absolute; right:0; top:calc(100% + 6px); min-width:236px; z-index:70; background:var(--surface); border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow-lg); padding:6px; overflow:hidden;">
+              <label onclick="event.stopPropagation()" style="display:flex; align-items:center; gap:8px; padding:8px 12px; font-size:12px; font-weight:600; color:var(--ink); cursor:pointer;">
+                <input type="checkbox" id="report-pdf-include-trackers" style="width:14px; height:14px; accent-color:var(--primary);">
+                <span>Include Project Tracker</span>
+              </label>
+              <div style="height:1px; background:var(--line); margin:4px 0;"></div>
               <button type="button" onclick="triggerScopedReportPDF('monthly')" onmouseover="this.style.background='var(--surface-2)'" onmouseout="this.style.background='transparent'" style="width:100%; padding:10px 12px; border-radius:8px; text-align:left; background:transparent; border:none; display:flex; align-items:center; justify-content:space-between; font-size:12.5px; color:var(--ink); cursor:pointer;">
                 <span style="font-weight:700;">Monthly Report</span>
                 <span style="font-size:11px; font-weight:700; color:var(--primary);">PDF</span>
@@ -3703,6 +3709,7 @@ table.inv-tbl .num { text-align:right; font-family:var(--font-mono); font-varian
       <div class="chip-row mb-4 hidden" id="settings-rules-subtabs" style="display:flex; gap:8px;">
         <button type="button" class="btn-chip active" id="subtab-rules-warnings" onclick="setRulesSubTab('warnings')">Warning Signs</button>
         <button type="button" class="btn-chip" id="subtab-rules-tags" onclick="setRulesSubTab('tags')">Tags</button>
+        <button type="button" class="btn-chip" id="subtab-rules-trackers" onclick="setRulesSubTab('trackers')">Project Tracker</button>
       </div>
 
       <!-- Sub-tabs for System (Account | Alerts | Backup | Recycle Bin) -->
@@ -3814,6 +3821,9 @@ table.inv-tbl .num { text-align:right; font-family:var(--font-mono); font-varian
       </div>
       <div id="settings-tags" class="hidden">
         <div id="settings-tags-container"></div>
+      </div>
+      <div id="settings-trackers" class="hidden">
+        <div id="settings-trackers-container"></div>
       </div>
     </section>
   </main>
@@ -4109,6 +4119,12 @@ table.inv-tbl .num { text-align:right; font-family:var(--font-mono); font-varian
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- Clean Project Tracker Pill Strip (Shown only when Active Project Trackers exist) -->
+      <div id="tx-project-tracker-wrap" class="hidden" style="margin-bottom:8px;">
+        <label class="field-label" style="margin-bottom:4px;">Project Tracker</label>
+        <div id="tx-project-tracker-pills" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
       </div>
 
       <!-- Compact Savings Funding Bar (Shown ONLY when logging or editing a goal-funded expense) -->
@@ -6557,6 +6573,36 @@ function getConfiguredTags(state){
   return s.tags;
 }
 
+function getConfiguredProjectTrackers(state){
+  const s = state || (typeof DB !== 'undefined' ? DB : null);
+  if(!s || typeof s !== 'object') return [];
+  if(!Array.isArray(s.projectTrackers)) s.projectTrackers = [];
+  s.projectTrackers.forEach(pt => {
+    if(pt && typeof pt === 'object' && pt.active === undefined) pt.active = true;
+  });
+  return s.projectTrackers;
+}
+
+function getProjectTrackerByIdOrName(idOrName){
+  const list = getConfiguredProjectTrackers();
+  if(!idOrName) return null;
+  const key = String(idOrName).trim().toLowerCase();
+  return list.find(pt => pt.id === idOrName || String(pt.name || '').trim().toLowerCase() === key) || null;
+}
+
+function getTransactionProjectTracker(tx){
+  if(!tx) return null;
+  if(tx.projectTrackerId){
+    const byId = getProjectTrackerByIdOrName(tx.projectTrackerId);
+    if(byId) return byId;
+  }
+  if(tx.projectTracker){
+    const byName = getProjectTrackerByIdOrName(tx.projectTracker);
+    if(byName) return byName;
+  }
+  return null;
+}
+
 function mergeDefaultCategories(cats, state){
   if(!cats) cats = { income:[], expense:[], savings:[], investments:[] };
   if(!Array.isArray(cats.income)) cats.income = [];
@@ -6654,6 +6700,7 @@ function ensureDemoBudgetData(){
   ensureDeletedDefaults(DB);
   DB.tags = getConfiguredTags(DB);
   DB.tags.forEach(t => { if (t && typeof t === 'object' && t.active === undefined) t.active = true; });
+  DB.projectTrackers = getConfiguredProjectTrackers(DB);
 
   DB.categories = mergeDefaultCategories(DB.categories || {}, DB);
   DB.budgets = DB.budgets || [];
@@ -6730,6 +6777,7 @@ function sanitizeLoadedDB(parsed){
   parsed.warningRules = ensureWarningRules(parsed.warningRules, parsed);
   parsed.tags = getConfiguredTags(parsed);
   parsed.tags.forEach(t => { if (t && typeof t === 'object' && t.active === undefined) t.active = true; });
+  parsed.projectTrackers = getConfiguredProjectTrackers(parsed);
   if(parsed.categories && Array.isArray(parsed.categories.savings)){
     parsed.categories.savings = parsed.categories.savings.filter(c => c !== 'Monthly Savings' && c !== 'Monthly Savings Allocation (General)' && c !== 'Monthly Savings Pool');
   }
@@ -11356,7 +11404,7 @@ function ensureReportDefaults(){
 
 function goToReports(tab = 'overview', periodOpts = null){
   ensureReportDefaults();
-  const validTabs = ['overview', 'cashflow', 'budgets', 'investments', 'savings'];
+  const validTabs = ['overview', 'cashflow', 'budgets', 'investments', 'savings', 'trackers'];
   reportActiveTab = validTabs.includes(tab) ? tab : 'overview';
   if(periodOpts){
     if(periodOpts.all){
@@ -11433,7 +11481,8 @@ function initReportSelectors(){
     cashflow: 'Income sources and monthly cash movement.',
     budgets: 'Budget limits, variance, and category spend.',
     investments: 'Portfolio value, allocation, and realized returns.',
-    savings: 'Goal targets, deposits, and funding timelines.'
+    savings: 'Goal targets, deposits, and funding timelines.',
+    trackers: 'Project and milestone expenses grouped by category and subcategory.'
   };
   const subEl = document.getElementById('reports-page-subtitle');
   if(subEl) subEl.textContent = subMap[reportActiveTab] || subMap.overview;
@@ -11917,6 +11966,7 @@ function renderReports(){
   else if(reportActiveTab === 'budgets') renderReportBudgetsTab(ws, agg);
   else if(reportActiveTab === 'investments') renderReportInvestmentsTab(ws);
   else if(reportActiveTab === 'savings') renderReportSavingsTab(ws, agg);
+  else if(reportActiveTab === 'trackers') renderReportProjectTrackersTab(ws, agg);
   bindReportPopovers(ws);
   fitReportVbars();
   requestAnimationFrame(fitReportVbars);
@@ -13198,6 +13248,169 @@ function renderReportSavingsTab(ws, agg){
   `;
 }
 
+/* ==================== 6. PROJECT TRACKER TAB ==================== */
+let reportSelectedTrackerId = null;
+let reportTrackerShowDate = false;
+
+function getReportVisibleProjectTrackers(){
+  const trackers = getConfiguredProjectTrackers();
+  return trackers.filter(pt => {
+    if(!pt) return false;
+    if(pt.active !== false) return true;
+    return (DB.transactions || []).some(tx => tx.projectTrackerId === pt.id || (!tx.projectTrackerId && tx.projectTracker === pt.name));
+  });
+}
+
+function selectReportProjectTracker(ptId){
+  reportSelectedTrackerId = ptId;
+  renderReports();
+}
+
+function toggleReportTrackerShowDate(checked){
+  reportTrackerShowDate = Boolean(checked);
+  renderReports();
+}
+
+function getTrackerMatchedTxs(pt, periodTxs){
+  if(!pt) return [];
+  const list = Array.isArray(periodTxs) ? periodTxs : (DB.transactions || []);
+  return list.filter(tx => tx && tx.type === 'expense' && (tx.projectTrackerId === pt.id || (!tx.projectTrackerId && tx.projectTracker === pt.name)))
+    .slice()
+    .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+}
+
+function renderReportProjectTrackersTab(ws, agg){
+  const visible = getReportVisibleProjectTrackers();
+  if(!visible.length){
+    ws.innerHTML = `
+      <div class="rep-card" style="text-align:center; padding:36px 20px;">
+        <h2 class="rep-card-title" style="margin-bottom:6px;">No Project Trackers Yet</h2>
+        <p class="muted text-xs" style="margin:0 0 16px;">Create a Project Tracker (for example: Germany or House) in Settings to track its expenses here.</p>
+        <button type="button" class="btn-primary" onclick="goToApp('settings'); setRulesSubTab('trackers');">Open Project Tracker Settings</button>
+      </div>`;
+    return;
+  }
+
+  let activePt = visible.find(p => p.id === reportSelectedTrackerId) || visible[0];
+  reportSelectedTrackerId = activePt.id;
+  const txs = getTrackerMatchedTxs(activePt, agg.periodTxs);
+  const totalSpent = txs.reduce((s, t) => s + (parseFloat(t.amount) || 0), 0);
+
+  ws.innerHTML = `
+    <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:16px;">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+        ${visible.map(pt => {
+          const isSel = pt.id === activePt.id;
+          return `<button type="button" class="btn-chip ${isSel ? 'active' : ''}" onclick="selectReportProjectTracker('${escapeHtml(pt.id)}')" style="display:inline-flex; align-items:center; gap:6px;">
+            <span style="width:8px; height:8px; border-radius:50%; background:${isSel ? 'currentColor' : (pt.color || '#2563EB')}; display:inline-block;"></span>
+            <span>${escapeHtml(pt.name)}</span>
+            ${pt.active === false ? '<span style="font-size:10.5px; opacity:0.8;">(Disabled)</span>' : ''}
+          </button>`;
+        }).join('')}
+      </div>
+      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+        <button type="button" class="btn-primary" style="height:34px; padding:0 14px; font-size:12.5px;" onclick="downloadProjectTrackerPDF('${escapeHtml(activePt.id)}')">Download PDF</button>
+        <button type="button" class="btn-ghost" style="height:34px; padding:0 12px; font-size:12.5px;" onclick="downloadProjectTrackerCSV('${escapeHtml(activePt.id)}')">CSV</button>
+        <button type="button" class="btn-ghost" style="height:34px; padding:0 12px; font-size:12.5px; color:var(--rose);" onclick="deleteProjectTracker('${escapeHtml(activePt.id)}')">Remove</button>
+      </div>
+    </div>
+
+    <div class="rep-card" style="padding:18px 20px;">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding-bottom:14px; border-bottom:1px solid var(--line-soft);">
+        <div>
+          <div class="text-xs muted" style="font-weight:600;">${escapeHtml(activePt.name)} &middot; ${escapeHtml(agg.periodLabel)}</div>
+          <div class="figure" style="font-size:24px; font-weight:800; color:var(--ink); margin-top:2px;">${fmt(totalSpent)}</div>
+        </div>
+        <label style="display:inline-flex; align-items:center; gap:7px; font-size:12.5px; font-weight:600; color:var(--muted); cursor:pointer; user-select:none;">
+          <input type="checkbox" id="rep-tracker-show-date" ${reportTrackerShowDate ? 'checked' : ''} onchange="toggleReportTrackerShowDate(this.checked)" style="width:15px; height:15px; accent-color:var(--primary);">
+          <span>Show Month / Date</span>
+        </label>
+      </div>
+
+      ${txs.length ? `
+        <div style="overflow-x:auto; margin-top:8px;">
+          <table class="rep-table">
+            <thead>
+              <tr>
+                <th>Category / Subcategory</th>
+                ${reportTrackerShowDate ? '<th>Date</th>' : ''}
+                <th style="text-align:right;">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${txs.map(t => {
+                const subLabel = t.subCategory ? ` <span class="muted" style="font-weight:500;">/ ${escapeHtml(t.subCategory)}</span>` : '';
+                const pd = parseTxDate(t.date);
+                const dateNice = pd.year ? `${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][pd.month - 1]} ${pd.day}, ${pd.year}` : escapeHtml(t.date || '');
+                return `
+                  <tr>
+                    <td><strong>${escapeHtml(t.category || 'Expense')}</strong>${subLabel}</td>
+                    ${reportTrackerShowDate ? `<td class="muted">${dateNice}</td>` : ''}
+                    <td class="rep-num figure" style="font-weight:700;">${fmt(t.amount)}</td>
+                  </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      ` : `<p class="empty-note" style="margin:18px 0 6px; text-align:center;">No expenses tagged with ${escapeHtml(activePt.name)} in ${escapeHtml(agg.periodLabel)}.</p>`}
+    </div>
+  `;
+}
+
+function downloadProjectTrackerCSV(ptId){
+  const pt = getProjectTrackerByIdOrName(ptId);
+  if(!pt) return;
+  const agg = getReportAggregate(reportSelYear, reportSelMonths);
+  const txs = getTrackerMatchedTxs(pt, agg.periodTxs);
+  if(!txs.length){
+    showToast(`No ${pt.name} expenses in ${agg.periodLabel} to export`, 'info');
+    return;
+  }
+  const headers = ['Project Tracker', 'Date', 'Category', 'Subcategory', 'Amount', 'Currency', 'Payment Method', 'Note'];
+  const curCode = (DB && DB.currency && DB.currency.code) ? DB.currency.code : 'PKR';
+  const rows = txs.map(t => [
+    pt.name,
+    t.date || '',
+    t.category || '',
+    t.subCategory || '',
+    t.amount || 0,
+    curCode,
+    t.paymentMethod || '',
+    t.description || ''
+  ]);
+  const csvEscape = v => {
+    const s = String(v ?? '');
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const csv = [headers.join(','), ...rows.map(r => r.map(csvEscape).join(','))].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${pt.name.replace(/[^a-zA-Z0-9]+/g, '_')}_${agg.periodLabel.replace(/[^a-zA-Z0-9]+/g, '_')}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast(`Exported ${pt.name} CSV`, 'success');
+}
+
+function downloadProjectTrackerPDF(ptId){
+  const pt = getProjectTrackerByIdOrName(ptId);
+  if(!pt) return;
+  ensureReportDefaults();
+  const yrs = reportYearOptions();
+  const customSel = {
+    modules: ['project_trackers'],
+    soloTrackerId: pt.id,
+    allYears: reportSelYear === 'ALL',
+    years: reportSelYear === 'ALL' ? yrs : [Number(reportSelYear) || new Date().getFullYear()],
+    allMonths: reportSelMonths.size === 12,
+    months: [...reportSelMonths].sort((a, b) => a - b)
+  };
+  downloadReportPDF('custom', customSel);
+}
+
 /* ---------------- Executive PDF Report Generation Engine ---------------- */
 
 const CUSTOM_REPORT_MODULE_DEFS = [
@@ -13207,7 +13420,8 @@ const CUSTOM_REPORT_MODULE_DEFS = [
   { id: 'savings', label: 'Savings Goals' },
   { id: 'investments', label: 'Investments' },
   { id: 'reimbursements', label: 'Benefits & Reimbursements' },
-  { id: 'income_statement', label: 'Income Statement' }
+  { id: 'income_statement', label: 'Income Statement' },
+  { id: 'project_trackers', label: 'Project Trackers' }
 ];
 let customReportModules = new Set(CUSTOM_REPORT_MODULE_DEFS.map(m => m.id));
 let customReportYears = new Set();
@@ -13338,7 +13552,8 @@ function buildReportPDFScope(scope, customSel){
   const todayStr = ymd(now);
   const curY = now.getFullYear();
   const curM = now.getMonth() + 1;
-  const allMods = CUSTOM_REPORT_MODULE_DEFS.map(m => m.id);
+  const incTrackers = Boolean(document.getElementById('report-pdf-include-trackers')?.checked);
+  const allMods = CUSTOM_REPORT_MODULE_DEFS.map(m => m.id).filter(id => id !== 'project_trackers' || incTrackers);
   const todayReadable = now.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 
   if(scope === 'custom' && customSel){
@@ -13352,16 +13567,18 @@ function buildReportPDFScope(scope, customSel){
       : `${mLabel} · ${yLabel}`;
     const goalYears = customSel.allYears ? 'ALL' : customSel.years;
     const goalMonths = customSel.allMonths ? [1,2,3,4,5,6,7,8,9,10,11,12] : mArr;
+    const soloPt = customSel.soloTrackerId ? getProjectTrackerByIdOrName(customSel.soloTrackerId) : null;
     return {
       scope: 'custom',
       isWhole: Boolean(customSel.allYears && customSel.allMonths),
-      docTypeLabel: 'Custom Financial Report',
+      soloTrackerId: customSel.soloTrackerId || null,
+      docTypeLabel: soloPt ? `${soloPt.name} Project Tracker` : 'Custom Financial Report',
       modules: (Array.isArray(customSel.modules) && customSel.modules.length) ? customSel.modules : allMods,
       baseMonth: mArr[mArr.length - 1] || curM,
       baseYear: customSel.years[customSel.years.length - 1] || curY,
       periodLabel: label,
       periodSub: `Generated ${todayReadable}`,
-      filenameTag: 'Custom_Report_' + label.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, ''),
+      filenameTag: (soloPt ? `${soloPt.name}_Tracker_` : 'Custom_Report_') + label.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, ''),
       matchTx: t => {
         const d = parseTxDate(t.date);
         if(!d.year) return false;
@@ -14185,6 +14402,56 @@ function generateReportPDFContent(month, year, scopeObj) {
       </div>
     `;
     addAtomicBlock(incomeStatementBlock, estIsH);
+  }
+
+  if (modSet.has('project_trackers')) {
+    const soloId = scopeObj && scopeObj.soloTrackerId ? scopeObj.soloTrackerId : null;
+    const trackerList = soloId
+      ? [getProjectTrackerByIdOrName(soloId)].filter(Boolean)
+      : getReportVisibleProjectTrackers();
+    const showDatesInPdf = Boolean(typeof reportTrackerShowDate !== 'undefined' && reportTrackerShowDate);
+    const trackerBlocks = trackerList.map(pt => {
+      const tList = getTrackerMatchedTxs(pt, txsInPeriod);
+      if(!soloId && !tList.length) return '';
+      const tSum = tList.reduce((s, t) => s + (parseFloat(t.amount) || 0), 0);
+      const rowsHtml = tList.length
+        ? tList.map(t => {
+            const subTxt = t.subCategory ? ` / ${escapeHtml(t.subCategory)}` : '';
+            const pd = parseTxDate(t.date);
+            const dtTxt = (showDatesInPdf && pd.year) ? `${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][pd.month - 1]} ${pd.day}, ${pd.year}` : '';
+            return `<tr>
+              <td><strong>${escapeHtml(t.category || 'Expense')}</strong><span class="muted">${subTxt}</span></td>
+              ${showDatesInPdf ? `<td class="muted">${dtTxt}</td>` : ''}
+              <td class="num"><strong>${fmtMoney(t.amount)}</strong></td>
+            </tr>`;
+          }).join('')
+        : `<tr><td colspan="${showDatesInPdf ? 3 : 2}" class="pdf-empty-cell">No expenses recorded in this period.</td></tr>`;
+      return `
+        <div class="pdf-section" style="margin-top:12px;">
+          <div class="pdf-sec-head">
+            <div>
+              <div class="pdf-sec-title">${escapeHtml(pt.name)}</div>
+              <div class="pdf-sec-sub">Project Tracker &middot; Total: ${fmtMoney(tSum)}</div>
+            </div>
+          </div>
+          <table class="pdf-table">
+            <thead>
+              <tr>
+                <th>Category / Subcategory</th>
+                ${showDatesInPdf ? '<th>Date</th>' : ''}
+                <th class="num">Amount</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      `;
+    }).filter(Boolean);
+
+    if(trackerBlocks.length){
+      const estPtH = 95 + trackerBlocks.length * 140;
+      addAtomicBlock(trackerBlocks.join(''), estPtH);
+    }
   }
 
   if(!pages.length){
@@ -17187,6 +17454,7 @@ function renderTransactions(){
           ${t.type === 'investment' ? `<span class="badge ${t.invAction === 'sell' ? 'badge-ok' : 'badge-primary'}" style="font-size:10px; padding:1px 6px;">${t.invAction === 'sell' ? 'Investment Sale' : 'Investment Buy'}</span>` : ''}
           ${catDeletedBadge}
           ${t.tag ? renderTagBadgeHtml(t.tag, '10px') : ''}
+          ${(() => { const pt = getTransactionProjectTracker(t); return pt ? `<span class="badge" style="background:rgba(37,99,235,0.10); color:${pt.color || '#2563EB'}; border:1px solid rgba(37,99,235,0.22); font-size:10px; font-weight:600; padding:1px 6px;" title="Project Tracker">${escapeHtml(pt.name)}</span>` : ''; })()}
           ${savFundedAmt > 0 ? `<span class="badge" style="background:rgba(13,148,136,0.10); color:var(--teal); border:1px solid rgba(13,148,136,0.25); font-size:10px; font-weight:600; padding:1px 6px;" title="From ${escapeHtml(savGoalLabel)}">From Savings</span>` : ''}
           ${typeof renderTxAmountWarningBadgesHtml === 'function' ? renderTxAmountWarningBadgesHtml(t) : ''}
           ${t.isReimbursable ? (t.recoveryStatus === 'settled' ? `<span class="badge badge-ok" style="font-size:10px; padding:1px 6px;">Reimbursed</span>` : (t.recoveryStatus === 'partial' || (parseFloat(t.recoveredAmount) || 0) > 0 ? `<span class="badge" style="font-size:10px; padding:1px 6px; cursor:pointer; background:var(--primary-light); color:var(--primary);" onclick="goToCompanyBenefitsClaims()" title="Partial reimbursement claim">Partial Claim</span>` : `<span class="badge badge-warn" style="font-size:10px; padding:1px 6px; cursor:pointer;" onclick="goToCompanyBenefitsClaims()" title="Pending reimbursement claim">Pending Claim</span>`)) : ''}
@@ -17269,6 +17537,7 @@ function requestDelete(type, value, label){
     investment: customInvMsg,
     'sold-investment': customSoldMsg,
     tag: `Move tag "${safeLabel}" to the Recycle Bin? Affected transactions will be untagged and restored if you recover this tag within 30 days.`,
+    'project-tracker': `Move Project Tracker "${safeLabel}" to the Recycle Bin? It will be removed from Reports and linked transactions until restored within 30 days.`,
     'payment-method': `Move payment method "${safeLabel}" to the Recycle Bin? Matching transactions will temporarily use "Other" and revert if restored within 30 days.`,
     'warning-rule': `Move warning sign "${safeLabel}" to the Recycle Bin? You can restore it anytime within 30 days.`,
     'recycle-permanent': `Permanently delete "${safeLabel}"? This cannot be undone.`,
@@ -17286,6 +17555,7 @@ function requestDelete(type, value, label){
     investment: 'Delete Investment?',
     'sold-investment': 'Delete Closed Trade?',
     tag: 'Delete Tag?',
+    'project-tracker': 'Delete Project Tracker?',
     'payment-method': 'Delete Payment Method?',
     'warning-rule': 'Delete Warning Sign?',
     'recycle-permanent': 'Delete Permanently?',
@@ -17303,6 +17573,7 @@ function requestDelete(type, value, label){
     investment: 'Investment',
     'sold-investment': 'Closed Trade',
     tag: 'Tag',
+    'project-tracker': 'Project Tracker',
     'payment-method': 'Payment Method',
     'warning-rule': 'Warning Sign',
     'recycle-permanent': 'Permanent Deletion Warning',
@@ -17414,6 +17685,17 @@ function confirmDelete(){
       isReimbursable: tx.isReimbursable
     }));
     restorePayload = {tag: {...tag}, affectedTxs};
+  } else if(type === 'project-tracker'){
+    const ptList = getConfiguredProjectTrackers();
+    const pt = ptList.find(p => p.id === value);
+    if(!pt){ closeConfirmModal(); return; }
+    activityLabel = pt.name;
+    const affectedTxs = (DB.transactions || []).filter(tx => tx.projectTrackerId === pt.id || (!tx.projectTrackerId && tx.projectTracker === pt.name)).map(tx => ({
+      id: tx.id,
+      projectTrackerId: tx.projectTrackerId,
+      projectTracker: tx.projectTracker
+    }));
+    restorePayload = {projectTracker: {...pt}, affectedTxs};
   } else if(type === 'payment-method'){
     const methodName = value;
     activityLabel = methodName;
@@ -17532,6 +17814,18 @@ function confirmDelete(){
         if(tx.tag === removedTagName){
           delete tx.tag;
           delete tx.isReimbursable;
+        }
+      });
+    }
+  }
+  if(type === 'project-tracker'){
+    DB.projectTrackers = getConfiguredProjectTrackers().filter(p => p.id !== value);
+    const removedPt = restorePayload.projectTracker;
+    if(removedPt){
+      (DB.transactions || []).forEach(tx => {
+        if(tx.projectTrackerId === removedPt.id || (!tx.projectTrackerId && tx.projectTracker === removedPt.name)){
+          delete tx.projectTrackerId;
+          delete tx.projectTracker;
         }
       });
     }
@@ -17925,6 +18219,47 @@ function onTxSubcatItemizedAmountChange(preserveExistingAmount = false){
 }
 
 
+let selectedTxProjectTrackerId = '';
+
+function populateTxProjectTrackerPills(selectedIdOrName = ''){
+  const wrap = document.getElementById('tx-project-tracker-wrap');
+  const box = document.getElementById('tx-project-tracker-pills');
+  if(!wrap || !box) return;
+  const all = getConfiguredProjectTrackers();
+  const active = all.filter(p => p && p.active !== false);
+  const matched = selectedIdOrName ? getProjectTrackerByIdOrName(selectedIdOrName) : null;
+  selectedTxProjectTrackerId = matched ? matched.id : '';
+
+  if(txType !== 'expense' || (active.length === 0 && !matched)){
+    wrap.classList.add('hidden');
+    box.innerHTML = '';
+    return;
+  }
+
+  const pillsList = [...active];
+  if(matched && matched.active === false){
+    pillsList.push(matched);
+  }
+
+  wrap.classList.remove('hidden');
+  box.innerHTML = [
+    `<button type="button" class="btn-chip ${!selectedTxProjectTrackerId ? 'active' : ''}" style="padding:4px 11px; font-size:12px;" onclick="selectTxProjectTracker('')">None</button>`,
+    ...pillsList.map(pt => {
+      const isSel = selectedTxProjectTrackerId === pt.id;
+      const dotColor = pt.color || '#2563EB';
+      return `<button type="button" class="btn-chip ${isSel ? 'active' : ''}" style="padding:4px 11px; font-size:12px; display:inline-flex; align-items:center; gap:6px;" onclick="selectTxProjectTracker('${escapeHtml(pt.id)}')">
+        <span style="width:7px; height:7px; border-radius:50%; background:${isSel ? 'currentColor' : dotColor}; display:inline-block;"></span>
+        <span>${escapeHtml(pt.name)}${pt.active === false ? ' (Disabled)' : ''}</span>
+      </button>`;
+    })
+  ].join('');
+}
+
+function selectTxProjectTracker(ptId){
+  selectedTxProjectTrackerId = ptId || '';
+  populateTxProjectTrackerPills(selectedTxProjectTrackerId);
+}
+
 /* ---------------- Tag & Claim Helper Functions ---------------- */
 function populateTxTagSelect(selectedTag = ''){
   const tagSel = document.getElementById('tx-tag');
@@ -18308,6 +18643,7 @@ function openTxModal(editId = null){
   const modalSubmit = document.getElementById('tx-modal-submit');
   document.getElementById('tx-modal-backdrop').classList.remove('hidden');
 
+  const selectedPt = (txType === 'expense' && selectedTxProjectTrackerId) ? getProjectTrackerByIdOrName(selectedTxProjectTrackerId) : null;
   if(editingTxId){
     const tx = DB.transactions.find(t => t.id === editingTxId);
     if(tx){
@@ -18406,6 +18742,7 @@ function openTxModal(editId = null){
       if(claimInput) claimInput.value = (tx.claimableAmount !== undefined && tx.claimableAmount !== null) ? String(tx.claimableAmount) : '';
       _txLinkedSavingsGoalId = (tx.type === 'expense' && tx.linkedGoalId) ? tx.linkedGoalId : null;
       populateTxTagSelect(tx.tag || '');
+      populateTxProjectTrackerPills(tx.projectTrackerId || tx.projectTracker || '');
       if(typeof updateTxReimbInlineNote === 'function') updateTxReimbInlineNote();
       if(typeof updateTxSavingsFundBar === 'function') updateTxSavingsFundBar();
       return;
@@ -18427,6 +18764,7 @@ function openTxModal(editId = null){
   if(claimInput) claimInput.value = '';
   txClaimableManuallyEdited = false;
   populateTxTagSelect('');
+  populateTxProjectTrackerPills('');
   if(typeof updateTxSavingsFundBar === 'function') updateTxSavingsFundBar();
   const savingInEl = document.getElementById('tx-saving-in');
   if(savingInEl) savingInEl.value = 'Bank Account';
@@ -18749,11 +19087,13 @@ function setTxType(t){
     if(allwWrap) allwWrap.classList.remove('hidden');
     populateTxAllowanceSelect(Array.isArray(selectedTxBenefitIds) ? selectedTxBenefitIds.slice() : [], document.getElementById('tx-date')?.value || ymd(new Date()), editingTxId);
     if(typeof updateTxReimbInlineNote === 'function') updateTxReimbInlineNote();
+    if(typeof populateTxProjectTrackerPills === 'function') populateTxProjectTrackerPills(selectedTxProjectTrackerId);
   } else {
     if(allwWrap) allwWrap.classList.add('hidden');
     const allwSel = document.getElementById('tx-allowance');
     if(allwSel) allwSel.value = '';
     if(typeof updateTxBenefitTriggerLabel === 'function') updateTxBenefitTriggerLabel();
+    if(typeof populateTxProjectTrackerPills === 'function') populateTxProjectTrackerPills('');
   }
 
   if(t === 'investment'){
@@ -19087,7 +19427,8 @@ function handleSaveTransaction(e){
     }
 
     // If editing an existing investment transaction, reverse previous effect first cleanly
-    if(editingTxId){
+    const selectedPt = (txType === 'expense' && selectedTxProjectTrackerId) ? getProjectTrackerByIdOrName(selectedTxProjectTrackerId) : null;
+  if(editingTxId){
       const prevIdx = (DB.transactions || []).findIndex(t => t.id === editingTxId);
       if(prevIdx !== -1){
         const prevTx = DB.transactions[prevIdx];
@@ -19372,6 +19713,7 @@ function handleSaveTransaction(e){
     savFundedVal = Math.max(0, Math.round(Math.min(baseOutflow, availSav) * 100) / 100);
   }
 
+  const selectedPt = (txType === 'expense' && selectedTxProjectTrackerId) ? getProjectTrackerByIdOrName(selectedTxProjectTrackerId) : null;
   if(editingTxId){
     const index = DB.transactions.findIndex(t => t.id === editingTxId);
     if(index !== -1){
@@ -19414,6 +19756,8 @@ function handleSaveTransaction(e){
         amount: finalAmount,
         originalBillAmount: nextOrigBill,
         tag: tagVal || undefined,
+        projectTrackerId: selectedPt ? selectedPt.id : undefined,
+        projectTracker: selectedPt ? selectedPt.name : undefined,
         claimableAmount: claimableVal !== undefined ? claimableVal : undefined,
         isReimbursable: isReimbursableVal,
         recoveryStatus: nextRecStatus,
@@ -19454,6 +19798,8 @@ function handleSaveTransaction(e){
       amount: finalAmount,
       originalBillAmount: isReimbursableVal ? finalAmount : undefined,
       tag: tagVal || undefined,
+      projectTrackerId: selectedPt ? selectedPt.id : undefined,
+      projectTracker: selectedPt ? selectedPt.name : undefined,
       claimableAmount: claimableVal !== undefined ? claimableVal : undefined,
       isReimbursable: isReimbursableVal,
       recoveryStatus: isReimbursableVal ? 'pending' : undefined,
@@ -24382,7 +24728,9 @@ function renderSettingsTabs(){
     } else if(settingsTab === 'rules'){
       subText = settingsRulesSubTab === 'tags'
         ? 'Manage short tags and reimbursement rules.'
-        : 'Configure dynamic alerts and click actions.';
+        : (settingsRulesSubTab === 'trackers'
+          ? 'Manage project trackers for separate expense reporting.'
+          : 'Configure dynamic alerts and click actions.');
     } else if(settingsTab === 'system'){
       const sysSubs = {
         account: 'Update profile, currency, and cloud sync.',
@@ -24410,11 +24758,14 @@ function renderSettingsTabs(){
   if(settingsTab === 'rules'){
     document.getElementById('settings-warnings')?.classList.toggle('hidden', settingsRulesSubTab!=='warnings');
     document.getElementById('settings-tags')?.classList.toggle('hidden', settingsRulesSubTab!=='tags');
+    document.getElementById('settings-trackers')?.classList.toggle('hidden', settingsRulesSubTab!=='trackers');
     document.getElementById('subtab-rules-warnings')?.classList.toggle('active', settingsRulesSubTab==='warnings');
     document.getElementById('subtab-rules-tags')?.classList.toggle('active', settingsRulesSubTab==='tags');
+    document.getElementById('subtab-rules-trackers')?.classList.toggle('active', settingsRulesSubTab==='trackers');
   } else {
     document.getElementById('settings-warnings')?.classList.add('hidden');
     document.getElementById('settings-tags')?.classList.add('hidden');
+    document.getElementById('settings-trackers')?.classList.add('hidden');
   }
 
   // System views
@@ -24444,6 +24795,7 @@ function setRulesSubTab(sub){
   renderSettingsTabs();
   if(sub === 'warnings') renderWarningSignsSettings();
   if(sub === 'tags') renderTagsSettings();
+  if(sub === 'trackers') renderProjectTrackersSettings();
 }
 
 function setSystemSubTab(sub){
@@ -24462,6 +24814,7 @@ function triggerSettingsTabAction(t){
   if(t==='rules'){
     if(settingsRulesSubTab === 'warnings') renderWarningSignsSettings();
     if(settingsRulesSubTab === 'tags') renderTagsSettings();
+    if(settingsRulesSubTab === 'trackers') renderProjectTrackersSettings();
   }
   if(t==='system'){
     if(settingsSystemSubTab === 'account') renderSettingsAccount();
@@ -24767,6 +25120,157 @@ function deleteTag(tagId){
   const tag = DB.tags.find(t => t.id === tagId);
   if(!tag) return;
   requestDelete('tag', tagId, tag.name);
+}
+
+let editingProjectTrackerId = null;
+
+function renderProjectTrackersSettings(){
+  const container = document.getElementById('settings-trackers-container');
+  if(!container) return;
+  const trackers = getConfiguredProjectTrackers();
+
+  container.innerHTML = `
+    <div class="card" style="padding:22px; margin-bottom:18px;">
+      <div style="margin-bottom:16px;">
+        <h2 class="section-title" style="margin:0 0 4px 0;">Project Tracker</h2>
+        <p class="text-xs muted" style="margin:0;">Track milestone or project expenses in Reports without cluttering Short Tags or changing monthly KPIs.</p>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:20px;" id="settings-trackers-list">
+        ${trackers.length ? trackers.map(pt => {
+          const isActive = pt.active !== false;
+          const linkedCount = (DB.transactions || []).filter(tx => tx.projectTrackerId === pt.id || (!tx.projectTrackerId && tx.projectTracker === pt.name)).length;
+          if(editingProjectTrackerId === pt.id){
+            return `
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; background:var(--surface-2); border:1px solid var(--primary); border-radius:10px; gap:8px; flex-wrap:wrap;">
+              <input type="text" id="edit-pt-name-${escapeHtml(pt.id)}" value="${escapeHtml(pt.name)}" class="field-input" style="flex:1; min-width:150px; height:32px; padding:4px 10px;" maxlength="28">
+              <select id="edit-pt-color-${escapeHtml(pt.id)}" class="field-input" style="width:120px; height:32px; padding:4px 8px;">
+                <option value="#2563EB" ${(pt.color || '#2563EB')==='#2563EB'?'selected':''}>Blue</option>
+                <option value="#0D9488" ${pt.color==='#0D9488'?'selected':''}>Teal</option>
+                <option value="#7C3AED" ${pt.color==='#7C3AED'?'selected':''}>Purple</option>
+                <option value="#D97706" ${pt.color==='#D97706'?'selected':''}>Amber</option>
+                <option value="#E11D48" ${pt.color==='#E11D48'?'selected':''}>Rose</option>
+              </select>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <button type="button" onclick="saveEditProjectTracker('${escapeHtml(pt.id)}')" class="btn-primary" style="padding:4px 12px; font-size:12px; height:30px;">Save</button>
+                <button type="button" onclick="cancelEditProjectTracker()" class="btn-ghost" style="padding:4px 10px; font-size:12px; height:30px;">Cancel</button>
+              </div>
+            </div>`;
+          }
+          return `
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; background:var(--surface-2); border:1px solid var(--line-soft); border-radius:10px; gap:10px; flex-wrap:wrap; ${isActive ? '' : 'opacity:0.65;'}">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:${pt.color || '#2563EB'};"></span>
+              <span style="font-weight:700; font-size:13.5px; color:var(--ink);">${escapeHtml(pt.name)}</span>
+              ${!isActive ? '<span class="badge badge-off" style="font-size:11px; padding:2px 7px;">Disabled</span>' : ''}
+              ${linkedCount > 0 ? `<span class="text-xs muted">${linkedCount} linked</span>` : ''}
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <label class="wn-switch" title="${isActive ? 'Disable in Transactions' : 'Enable in Transactions'}">
+                <input type="checkbox" data-pt-active="${escapeHtml(pt.id)}" ${isActive ? 'checked' : ''} onchange="toggleProjectTrackerActive('${escapeHtml(pt.id)}', this.checked)" aria-label="Toggle ${escapeHtml(pt.name)} active">
+                <span class="wn-switch-track"></span>
+              </label>
+              <button type="button" onclick="startEditProjectTracker('${escapeHtml(pt.id)}')" class="btn-ghost" style="padding:4px 10px; font-size:12px; height:28px;">Edit</button>
+              <button type="button" onclick="deleteProjectTracker('${escapeHtml(pt.id)}')" class="btn-ghost" style="padding:4px 10px; font-size:12px; height:28px; color:var(--rose);">Delete</button>
+            </div>
+          </div>`;
+        }).join('') : '<p class="empty-note" style="margin:0;">No project trackers yet. Add one below (for example: Germany, House).</p>'}
+      </div>
+
+      <div class="settings-add-section" style="margin-top:16px;">
+        <h3 class="section-title" style="margin-bottom:8px;">Add Project Tracker</h3>
+        <form onsubmit="handleAddProjectTracker(event)" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <input type="text" id="new-pt-name" placeholder="Tracker name (e.g. Germany)" class="field-input" style="flex:1; min-width:180px;" required maxlength="28" autocomplete="off">
+          <select id="new-pt-color" class="field-input" style="width:130px;">
+            <option value="#2563EB">Blue</option>
+            <option value="#0D9488">Teal</option>
+            <option value="#7C3AED">Purple</option>
+            <option value="#D97706">Amber</option>
+            <option value="#E11D48">Rose</option>
+          </select>
+          <button type="submit" class="btn-primary" style="height:36px; padding:0 16px;">Add</button>
+        </form>
+      </div>
+    </div>`;
+}
+
+function handleAddProjectTracker(e){
+  if(e) e.preventDefault();
+  const input = document.getElementById('new-pt-name');
+  const colorSel = document.getElementById('new-pt-color');
+  const name = (input?.value || '').trim();
+  if(!name) return;
+  const list = getConfiguredProjectTrackers();
+  if(list.some(p => String(p.name || '').trim().toLowerCase() === name.toLowerCase())){
+    showToast(`Project Tracker "${name}" already exists`, 'warning');
+    return;
+  }
+  list.push({
+    id: 'pt-' + uid(),
+    name,
+    color: colorSel ? colorSel.value : '#2563EB',
+    active: true,
+    createdAt: new Date().toISOString()
+  });
+  saveDB(true);
+  renderProjectTrackersSettings();
+  if(input) input.value = '';
+  showToast(`Project Tracker "${name}" added`, 'success');
+}
+
+function toggleProjectTrackerActive(ptId, isChecked){
+  const list = getConfiguredProjectTrackers();
+  const pt = list.find(p => p.id === ptId);
+  if(!pt) return;
+  pt.active = Boolean(isChecked);
+  saveDB(true);
+  renderProjectTrackersSettings();
+  renderAllForCurrentPage();
+  showToast(`"${pt.name}" ${pt.active ? 'enabled in Transactions' : 'disabled in Transactions'}`, 'success');
+}
+
+function startEditProjectTracker(ptId){
+  editingProjectTrackerId = ptId;
+  renderProjectTrackersSettings();
+}
+
+function cancelEditProjectTracker(){
+  editingProjectTrackerId = null;
+  renderProjectTrackersSettings();
+}
+
+function saveEditProjectTracker(ptId){
+  const list = getConfiguredProjectTrackers();
+  const pt = list.find(p => p.id === ptId);
+  if(!pt) return;
+  const nameEl = document.getElementById(`edit-pt-name-${ptId}`);
+  const colorEl = document.getElementById(`edit-pt-color-${ptId}`);
+  const newName = (nameEl?.value || '').trim();
+  if(!newName){
+    showToast('Name cannot be empty', 'warning');
+    return;
+  }
+  if(list.some(p => p.id !== ptId && String(p.name || '').trim().toLowerCase() === newName.toLowerCase())){
+    showToast(`Project Tracker "${newName}" already exists`, 'warning');
+    return;
+  }
+  pt.name = newName;
+  if(colorEl) pt.color = colorEl.value;
+  (DB.transactions || []).forEach(tx => {
+    if(tx.projectTrackerId === pt.id) tx.projectTracker = newName;
+  });
+  editingProjectTrackerId = null;
+  saveDB(true);
+  renderProjectTrackersSettings();
+  renderAllForCurrentPage();
+  showToast(`Updated "${newName}"`, 'success');
+}
+
+function deleteProjectTracker(ptId){
+  const list = getConfiguredProjectTrackers();
+  const pt = list.find(p => p.id === ptId);
+  if(!pt) return;
+  requestDelete('project-tracker', ptId, pt.name);
 }
 
 
@@ -25141,6 +25645,19 @@ function restoreRecycleItem(id){
       }
     });
   }
+  if(entry.type === 'project-tracker' && payload.projectTracker){
+    if(!Array.isArray(DB.projectTrackers)) DB.projectTrackers = [];
+    if(!DB.projectTrackers.some(p => p.id === payload.projectTracker.id || p.name.toLowerCase() === payload.projectTracker.name.toLowerCase())){
+      DB.projectTrackers.push(payload.projectTracker);
+    }
+    (payload.affectedTxs || []).forEach(ref => {
+      const tx = (DB.transactions || []).find(t => t.id === ref.id);
+      if(tx){
+        if(ref.projectTrackerId) tx.projectTrackerId = ref.projectTrackerId;
+        if(ref.projectTracker) tx.projectTracker = ref.projectTracker;
+      }
+    });
+  }
   if(entry.type === 'payment-method' && payload.paymentMethod){
     unmarkDefaultDeleted('paymentMethods', payload.paymentMethod);
     let methods = getPaymentMethods();
@@ -25252,6 +25769,7 @@ function formatRecycleTypeLabel(type){
     investment: 'Investment',
     'sold-investment': 'Closed Trade',
     tag: 'Tag',
+    'project-tracker': 'Project Tracker',
     'payment-method': 'Payment Method',
     'warning-rule': 'Warning Sign',
     category: 'Category',
