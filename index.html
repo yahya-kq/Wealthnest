@@ -3296,7 +3296,7 @@ table.inv-tbl .num { text-align:right; font-family:var(--font-mono); font-varian
           <button type="button" class="rep-sub-tab" data-rtab="budgets" onclick="setReportTab('budgets')">Budgets</button>
           <button type="button" class="rep-sub-tab" data-rtab="investments" onclick="setReportTab('investments')">Investments</button>
           <button type="button" class="rep-sub-tab" data-rtab="savings" onclick="setReportTab('savings')">Savings</button>
-          <button type="button" class="rep-sub-tab" data-rtab="trackers" onclick="setReportTab('trackers')">Project Tracker</button>
+          <button type="button" class="rep-sub-tab" data-rtab="trackers" onclick="setReportTab('trackers')">Milestones</button>
         </div>
 
         <div class="rep-filters">
@@ -3327,7 +3327,7 @@ table.inv-tbl .num { text-align:right; font-family:var(--font-mono); font-varian
             <div id="report-download-menu" class="hidden" style="position:absolute; right:0; top:calc(100% + 6px); min-width:236px; z-index:70; background:var(--surface); border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow-lg); padding:6px; overflow:hidden;">
               <label onclick="event.stopPropagation()" style="display:flex; align-items:center; gap:8px; padding:8px 12px; font-size:12px; font-weight:600; color:var(--ink); cursor:pointer;">
                 <input type="checkbox" id="report-pdf-include-trackers" style="width:14px; height:14px; accent-color:var(--primary);">
-                <span>Include Project Tracker</span>
+                <span>Include Milestones</span>
               </label>
               <div style="height:1px; background:var(--line); margin:4px 0;"></div>
               <button type="button" onclick="triggerScopedReportPDF('monthly')" onmouseover="this.style.background='var(--surface-2)'" onmouseout="this.style.background='transparent'" style="width:100%; padding:10px 12px; border-radius:8px; text-align:left; background:transparent; border:none; display:flex; align-items:center; justify-content:space-between; font-size:12.5px; color:var(--ink); cursor:pointer;">
@@ -3709,7 +3709,7 @@ table.inv-tbl .num { text-align:right; font-family:var(--font-mono); font-varian
       <div class="chip-row mb-4 hidden" id="settings-rules-subtabs" style="display:flex; gap:8px;">
         <button type="button" class="btn-chip active" id="subtab-rules-warnings" onclick="setRulesSubTab('warnings')">Warning Signs</button>
         <button type="button" class="btn-chip" id="subtab-rules-tags" onclick="setRulesSubTab('tags')">Tags</button>
-        <button type="button" class="btn-chip" id="subtab-rules-trackers" onclick="setRulesSubTab('trackers')">Project Tracker</button>
+        <button type="button" class="btn-chip" id="subtab-rules-trackers" onclick="setRulesSubTab('trackers')">Milestones</button>
       </div>
 
       <!-- Sub-tabs for System (Account | Alerts | Backup | Recycle Bin) -->
@@ -4121,9 +4121,9 @@ table.inv-tbl .num { text-align:right; font-family:var(--font-mono); font-varian
         </div>
       </div>
 
-      <!-- Clean Project Tracker Pill Strip (Shown only when Active Project Trackers exist) -->
+      <!-- Clean Milestone Pill Strip (Shown only when Active Milestones exist) -->
       <div id="tx-project-tracker-wrap" class="hidden" style="margin-bottom:8px;">
-        <label class="field-label" style="margin-bottom:4px;">Project Tracker</label>
+        <label class="field-label" style="margin-bottom:4px;">Milestone</label>
         <div id="tx-project-tracker-pills" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
       </div>
 
@@ -11482,7 +11482,7 @@ function initReportSelectors(){
     budgets: 'Budget limits, variance, and category spend.',
     investments: 'Portfolio value, allocation, and realized returns.',
     savings: 'Goal targets, deposits, and funding timelines.',
-    trackers: 'Project and milestone expenses grouped by category and subcategory.'
+    trackers: 'Milestone expenses.'
   };
   const subEl = document.getElementById('reports-page-subtitle');
   if(subEl) subEl.textContent = subMap[reportActiveTab] || subMap.overview;
@@ -13284,9 +13284,7 @@ function renderReportProjectTrackersTab(ws, agg){
   if(!visible.length){
     ws.innerHTML = `
       <div class="rep-card" style="text-align:center; padding:36px 20px;">
-        <h2 class="rep-card-title" style="margin-bottom:6px;">No Project Trackers Yet</h2>
-        <p class="muted text-xs" style="margin:0 0 16px;">Create a Project Tracker (for example: Germany or House) in Settings to track its expenses here.</p>
-        <button type="button" class="btn-primary" onclick="goToApp('settings'); setRulesSubTab('trackers');">Open Project Tracker Settings</button>
+        <h2 class="rep-card-title" style="margin:0;">No milestones yet.</h2>
       </div>`;
     return;
   }
@@ -13421,7 +13419,7 @@ const CUSTOM_REPORT_MODULE_DEFS = [
   { id: 'investments', label: 'Investments' },
   { id: 'reimbursements', label: 'Benefits & Reimbursements' },
   { id: 'income_statement', label: 'Income Statement' },
-  { id: 'project_trackers', label: 'Project Trackers' }
+  { id: 'project_trackers', label: 'Milestones' }
 ];
 let customReportModules = new Set(CUSTOM_REPORT_MODULE_DEFS.map(m => m.id));
 let customReportYears = new Set();
@@ -13572,7 +13570,7 @@ function buildReportPDFScope(scope, customSel){
       scope: 'custom',
       isWhole: Boolean(customSel.allYears && customSel.allMonths),
       soloTrackerId: customSel.soloTrackerId || null,
-      docTypeLabel: soloPt ? `${soloPt.name} Project Tracker` : 'Custom Financial Report',
+      docTypeLabel: soloPt ? `${soloPt.name} Milestone` : 'Custom Financial Report',
       modules: (Array.isArray(customSel.modules) && customSel.modules.length) ? customSel.modules : allMods,
       baseMonth: mArr[mArr.length - 1] || curM,
       baseYear: customSel.years[customSel.years.length - 1] || curY,
@@ -14431,7 +14429,7 @@ function generateReportPDFContent(month, year, scopeObj) {
           <div class="pdf-sec-head">
             <div>
               <div class="pdf-sec-title">${escapeHtml(pt.name)}</div>
-              <div class="pdf-sec-sub">Project Tracker &middot; Total: ${fmtMoney(tSum)}</div>
+              <div class="pdf-sec-sub">Milestone &middot; Total: ${fmtMoney(tSum)}</div>
             </div>
           </div>
           <table class="pdf-table">
@@ -17454,7 +17452,7 @@ function renderTransactions(){
           ${t.type === 'investment' ? `<span class="badge ${t.invAction === 'sell' ? 'badge-ok' : 'badge-primary'}" style="font-size:10px; padding:1px 6px;">${t.invAction === 'sell' ? 'Investment Sale' : 'Investment Buy'}</span>` : ''}
           ${catDeletedBadge}
           ${t.tag ? renderTagBadgeHtml(t.tag, '10px') : ''}
-          ${(() => { const pt = getTransactionProjectTracker(t); return pt ? `<span class="badge" style="background:rgba(37,99,235,0.10); color:${pt.color || '#2563EB'}; border:1px solid rgba(37,99,235,0.22); font-size:10px; font-weight:600; padding:1px 6px;" title="Project Tracker">${escapeHtml(pt.name)}</span>` : ''; })()}
+          ${(() => { const pt = getTransactionProjectTracker(t); return pt ? `<span class="badge" style="background:rgba(37,99,235,0.10); color:${pt.color || '#2563EB'}; border:1px solid rgba(37,99,235,0.22); font-size:10px; font-weight:600; padding:1px 6px;" title="Milestone">${escapeHtml(pt.name)}</span>` : ''; })()}
           ${savFundedAmt > 0 ? `<span class="badge" style="background:rgba(13,148,136,0.10); color:var(--teal); border:1px solid rgba(13,148,136,0.25); font-size:10px; font-weight:600; padding:1px 6px;" title="From ${escapeHtml(savGoalLabel)}">From Savings</span>` : ''}
           ${typeof renderTxAmountWarningBadgesHtml === 'function' ? renderTxAmountWarningBadgesHtml(t) : ''}
           ${t.isReimbursable ? (t.recoveryStatus === 'settled' ? `<span class="badge badge-ok" style="font-size:10px; padding:1px 6px;">Reimbursed</span>` : (t.recoveryStatus === 'partial' || (parseFloat(t.recoveredAmount) || 0) > 0 ? `<span class="badge" style="font-size:10px; padding:1px 6px; cursor:pointer; background:var(--primary-light); color:var(--primary);" onclick="goToCompanyBenefitsClaims()" title="Partial reimbursement claim">Partial Claim</span>` : `<span class="badge badge-warn" style="font-size:10px; padding:1px 6px; cursor:pointer;" onclick="goToCompanyBenefitsClaims()" title="Pending reimbursement claim">Pending Claim</span>`)) : ''}
@@ -17537,7 +17535,7 @@ function requestDelete(type, value, label){
     investment: customInvMsg,
     'sold-investment': customSoldMsg,
     tag: `Move tag "${safeLabel}" to the Recycle Bin? Affected transactions will be untagged and restored if you recover this tag within 30 days.`,
-    'project-tracker': `Move Project Tracker "${safeLabel}" to the Recycle Bin? It will be removed from Reports and linked transactions until restored within 30 days.`,
+    'project-tracker': `Move "${safeLabel}" to the Recycle Bin? It will be removed from Reports and linked transactions until restored within 30 days.`,
     'payment-method': `Move payment method "${safeLabel}" to the Recycle Bin? Matching transactions will temporarily use "Other" and revert if restored within 30 days.`,
     'warning-rule': `Move warning sign "${safeLabel}" to the Recycle Bin? You can restore it anytime within 30 days.`,
     'recycle-permanent': `Permanently delete "${safeLabel}"? This cannot be undone.`,
@@ -17555,7 +17553,7 @@ function requestDelete(type, value, label){
     investment: 'Delete Investment?',
     'sold-investment': 'Delete Closed Trade?',
     tag: 'Delete Tag?',
-    'project-tracker': 'Delete Project Tracker?',
+    'project-tracker': 'Delete Milestone?',
     'payment-method': 'Delete Payment Method?',
     'warning-rule': 'Delete Warning Sign?',
     'recycle-permanent': 'Delete Permanently?',
@@ -17573,7 +17571,7 @@ function requestDelete(type, value, label){
     investment: 'Investment',
     'sold-investment': 'Closed Trade',
     tag: 'Tag',
-    'project-tracker': 'Project Tracker',
+    'project-tracker': 'Milestone',
     'payment-method': 'Payment Method',
     'warning-rule': 'Warning Sign',
     'recycle-permanent': 'Permanent Deletion Warning',
@@ -24729,7 +24727,7 @@ function renderSettingsTabs(){
       subText = settingsRulesSubTab === 'tags'
         ? 'Manage short tags and reimbursement rules.'
         : (settingsRulesSubTab === 'trackers'
-          ? 'Manage project trackers for separate expense reporting.'
+          ? 'Manage milestones for separate expense reporting.'
           : 'Configure dynamic alerts and click actions.');
     } else if(settingsTab === 'system'){
       const sysSubs = {
@@ -25131,9 +25129,8 @@ function renderProjectTrackersSettings(){
 
   container.innerHTML = `
     <div class="card" style="padding:22px; margin-bottom:18px;">
-      <div style="margin-bottom:16px;">
-        <h2 class="section-title" style="margin:0 0 4px 0;">Project Tracker</h2>
-        <p class="text-xs muted" style="margin:0;">Track milestone or project expenses in Reports without cluttering Short Tags or changing monthly KPIs.</p>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <h2 class="section-title" style="margin:0;">Milestones</h2>
       </div>
 
       <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:20px;" id="settings-trackers-list">
@@ -25174,13 +25171,13 @@ function renderProjectTrackersSettings(){
               <button type="button" onclick="deleteProjectTracker('${escapeHtml(pt.id)}')" class="btn-ghost" style="padding:4px 10px; font-size:12px; height:28px; color:var(--rose);">Delete</button>
             </div>
           </div>`;
-        }).join('') : '<p class="empty-note" style="margin:0;">No project trackers yet. Add one below (for example: Germany, House).</p>'}
+        }).join('') : '<p class="empty-note" style="margin:0;">No milestones yet.</p>'}
       </div>
 
       <div class="settings-add-section" style="margin-top:16px;">
-        <h3 class="section-title" style="margin-bottom:8px;">Add Project Tracker</h3>
+        <h3 class="section-title" style="margin-bottom:8px;">Add Milestone</h3>
         <form onsubmit="handleAddProjectTracker(event)" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-          <input type="text" id="new-pt-name" placeholder="Tracker name (e.g. Germany)" class="field-input" style="flex:1; min-width:180px;" required maxlength="28" autocomplete="off">
+          <input type="text" id="new-pt-name" placeholder="Milestone name" class="field-input" style="flex:1; min-width:180px;" required maxlength="28" autocomplete="off">
           <select id="new-pt-color" class="field-input" style="width:130px;">
             <option value="#2563EB">Blue</option>
             <option value="#0D9488">Teal</option>
@@ -25202,7 +25199,7 @@ function handleAddProjectTracker(e){
   if(!name) return;
   const list = getConfiguredProjectTrackers();
   if(list.some(p => String(p.name || '').trim().toLowerCase() === name.toLowerCase())){
-    showToast(`Project Tracker "${name}" already exists`, 'warning');
+    showToast(`Milestone "${name}" already exists`, 'warning');
     return;
   }
   list.push({
@@ -25215,7 +25212,7 @@ function handleAddProjectTracker(e){
   saveDB(true);
   renderProjectTrackersSettings();
   if(input) input.value = '';
-  showToast(`Project Tracker "${name}" added`, 'success');
+  showToast(`Milestone "${name}" added`, 'success');
 }
 
 function toggleProjectTrackerActive(ptId, isChecked){
@@ -25251,7 +25248,7 @@ function saveEditProjectTracker(ptId){
     return;
   }
   if(list.some(p => p.id !== ptId && String(p.name || '').trim().toLowerCase() === newName.toLowerCase())){
-    showToast(`Project Tracker "${newName}" already exists`, 'warning');
+    showToast(`Milestone "${newName}" already exists`, 'warning');
     return;
   }
   pt.name = newName;
@@ -25769,7 +25766,7 @@ function formatRecycleTypeLabel(type){
     investment: 'Investment',
     'sold-investment': 'Closed Trade',
     tag: 'Tag',
-    'project-tracker': 'Project Tracker',
+    'project-tracker': 'Milestone',
     'payment-method': 'Payment Method',
     'warning-rule': 'Warning Sign',
     category: 'Category',
