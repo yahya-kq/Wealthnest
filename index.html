@@ -3348,9 +3348,6 @@ table.inv-tbl .num { text-align:right; font-family:var(--font-mono); font-varian
         </div>
       </div>
 
-      <!-- Compact Last Added Transaction Strip (ignores period filter) -->
-      <div id="report-last-tx-strip" class="hidden" style="margin-bottom:14px;"></div>
-
       <!-- Dynamic 5-Page Workspace -->
       <div id="report-workspace"></div>
     </section>
@@ -3368,7 +3365,11 @@ table.inv-tbl .num { text-align:right; font-family:var(--font-mono); font-varian
         <!-- Row 1: Type Filter Chips on left, Search & Add button on right -->
         <div class="transaction-toolbar-row-top">
           <div class="chip-row" id="tx-filter-chips"></div>
-          <div class="transaction-top-actions">
+          <div class="transaction-top-actions" style="position:relative;">
+            <button type="button" class="btn-ghost" id="btn-tx-recent" onclick="toggleTxRecentPopover(event)" style="height:36px; width:36px; padding:0; display:inline-flex; align-items:center; justify-content:center; border:1px solid var(--line);" title="Recent Transactions (added/edited)">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </button>
+            <div id="tx-recent-popover" class="excel-filter-popover hidden" style="width:370px; max-width:calc(100vw - 32px); padding:14px; right:0; top:42px; z-index:160;" onclick="event.stopPropagation()"></div>
 
             <button onclick="downloadTransactionsExcel()" class="btn-ghost" id="btn-export-excel" style="height:36px; padding:0 14px; display:inline-flex; align-items:center; gap:6px; white-space:nowrap; font-size:13px; border:1px solid var(--line);" title="Export filtered transactions as Excel-compatible CSV">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
@@ -3464,6 +3465,7 @@ table.inv-tbl .num { text-align:right; font-family:var(--font-mono); font-varian
                   </div>
                 </div>
                 <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:14px;">
+                  <button type="button" class="btn-chip" style="font-size:11px; padding:3px 8px;" onclick="setTxDatePreset('this-month')">Current Month</button>
                   <button type="button" class="btn-chip" style="font-size:11px; padding:3px 8px;" onclick="setTxDatePreset('ytd')">Year to Date</button>
                   <button type="button" class="btn-chip" style="font-size:11px; padding:3px 8px;" onclick="setTxDatePreset('all')">All Dates</button>
                 </div>
@@ -11979,73 +11981,8 @@ function buildRepSubcatPopRows(subsObj, includeDivider = true){
   `).join('');
 }
 
-function getMostRecentlyAddedTx(){
-  const list = DB.transactions || [];
-  if(!list.length) return null;
-  let best = null;
-  let bestTs = -1;
-  list.forEach((t, idx) => {
-    if(!t) return;
-    const raw = t.createdAt || t.updatedAt || '';
-    const ts = raw ? Date.parse(raw) : NaN;
-    if(Number.isFinite(ts)){
-      if(ts > bestTs){ bestTs = ts; best = t; }
-    } else if(bestTs < 0 && idx === 0){
-      best = t;
-    }
-  });
-  return best || list[0] || null;
-}
-
-function renderReportLastTxStrip(){
-  const el = document.getElementById('report-last-tx-strip');
-  if(!el) return;
-  const tx = getMostRecentlyAddedTx();
-  if(!tx){ el.classList.add('hidden'); el.innerHTML = ''; return; }
-  const pd = parseTxDate(tx.date);
-  const inPeriod = (reportSelYear === 'ALL' || pd.year === Number(reportSelYear)) && reportSelMonths.has(pd.month);
-  const isInc = tx.type === 'income';
-  const isExp = tx.type === 'expense';
-  const amtColor = isInc ? 'var(--teal)' : (isExp ? 'var(--rose)' : 'var(--primary)');
-  const sign = isInc ? '+' : (isExp ? '-' : '');
-  const catText = tx.subCategory ? `${escapeHtml(tx.category || '')} &rarr; ${escapeHtml(tx.subCategory)}` : escapeHtml(tx.category || 'Uncategorized');
-  const dObj = pd.year ? new Date(pd.year, pd.month - 1, pd.day || 1) : null;
-  const txDateLabel = dObj ? dObj.toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' }) : (tx.date || '-');
-  let addedLabel = '';
-  if(tx.createdAt){
-    const c = new Date(tx.createdAt);
-    if(!isNaN(c.getTime())){
-      const now = new Date();
-      const sameDay = c.toDateString() === now.toDateString();
-      const timePart = c.toLocaleTimeString('en-US', { hour:'numeric', minute:'2-digit' });
-      addedLabel = sameDay ? `Today, ${timePart}` : `${c.toLocaleDateString('en-GB', { day:'2-digit', month:'short' })}, ${timePart}`;
-    }
-  }
-  const safeId = String(tx.id || '').replace(/'/g, "\\'");
-  const dateWarn = !inPeriod ? `<span class="badge" style="background:rgba(245,158,11,0.14); color:#b45309; font-size:10.5px; padding:2px 7px;">Outside selected period</span>` : '';
-  el.classList.remove('hidden');
-  el.innerHTML = `
-    <div class="card" style="padding:10px 16px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; border-color:var(--line-soft);">
-      <div style="display:flex; align-items:center; gap:10px; min-width:0; flex-wrap:wrap;">
-        <span class="badge badge-off" style="font-size:10.5px; font-weight:700; letter-spacing:0.02em;">Last Added</span>
-        <span style="font-size:13px; font-weight:700; color:var(--ink);">${catText}</span>
-        ${tx.paymentMethod ? `<span class="muted text-xs">&middot; ${escapeHtml(tx.paymentMethod)}</span>` : ''}
-        ${tx.description ? `<span class="muted text-xs">&middot; ${escapeHtml(tx.description)}</span>` : ''}
-      </div>
-      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-        <span class="figure" style="font-size:13.5px; font-weight:700; color:${amtColor};">${sign}${fmt(tx.amount)}</span>
-        <span class="muted text-xs">Date: <strong style="color:var(--ink);">${txDateLabel}</strong></span>
-        ${addedLabel ? `<span class="muted text-xs">Added: ${addedLabel}</span>` : ''}
-        ${dateWarn}
-        <button type="button" class="btn-ghost btn-small" style="padding:3px 10px; font-size:11.5px; border-color:var(--line);" onclick="openTxModal('${safeId}')">Edit</button>
-      </div>
-    </div>
-  `;
-}
-
 function renderReports(){
   initReportSelectors();
-  renderReportLastTxStrip();
   const ws = document.getElementById('report-workspace');
   if(!ws) return;
   const agg = getReportAggregate(reportSelYear, reportSelMonths);
@@ -17228,7 +17165,12 @@ function updateTxMonthLabel(){
   if(!labelEl) return;
   if(txMonthFilter.viewAll){
     labelEl.textContent = 'All Dates';
-    if(viewAllBtn) viewAllBtn.style.fontWeight = '700';
+    if(viewAllBtn){
+      viewAllBtn.style.fontWeight = '700';
+      viewAllBtn.style.color = 'var(--primary)';
+      viewAllBtn.textContent = 'Reset';
+      viewAllBtn.title = 'Back to current month';
+    }
   } else if(txMonthFilter.isCustomRange){
     const s = txMonthFilter.startDate;
     const e = txMonthFilter.endDate;
@@ -17237,11 +17179,21 @@ function updateTxMonthLabel(){
     } else {
       labelEl.textContent = `${formatTxDateDisplay(s)} – ${formatTxDateDisplay(e)}`;
     }
-    if(viewAllBtn) viewAllBtn.style.fontWeight = '400';
+    if(viewAllBtn){
+      viewAllBtn.style.fontWeight = '600';
+      viewAllBtn.style.color = '';
+      viewAllBtn.textContent = 'Reset';
+      viewAllBtn.title = 'Back to current month';
+    }
   } else {
     const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
     labelEl.textContent = monthNames[txMonthFilter.month-1] + ' ' + txMonthFilter.year;
-    if(viewAllBtn) viewAllBtn.style.fontWeight = '400';
+    if(viewAllBtn){
+      viewAllBtn.style.fontWeight = '500';
+      viewAllBtn.style.color = '';
+      viewAllBtn.textContent = 'All Dates';
+      viewAllBtn.title = 'Show all dates';
+    }
   }
 }
 
@@ -17324,7 +17276,7 @@ function setTxDatePreset(preset){
     if(endInput) endInput.value = todayStr;
     applyTxCustomRange();
   } else if(preset === 'all'){
-    setTxViewAll();
+    setTxViewAll(true);
     closeTxDateRangePopover();
   }
 }
@@ -17342,12 +17294,123 @@ function stepTxMonth(delta){
   renderTransactions();
 }
 
-function setTxViewAll(){
-  txMonthFilter.viewAll = true;
-  txMonthFilter.isCustomRange = false;
+function setTxViewAll(forceAll){
+  if(forceAll === true || (!txMonthFilter.viewAll && !txMonthFilter.isCustomRange)){
+    txMonthFilter.viewAll = true;
+    txMonthFilter.isCustomRange = false;
+  } else {
+    const now = new Date();
+    txMonthFilter.viewAll = false;
+    txMonthFilter.isCustomRange = false;
+    txMonthFilter.year = now.getFullYear();
+    txMonthFilter.month = now.getMonth() + 1;
+  }
   updateTxMonthLabel();
   renderTransactions();
 }
+
+let txRecentFilterMode = 'top5'; // 'top5' | '30m' | '24h' | 'top15' | 'all'
+
+function toggleTxRecentPopover(e){
+  if(e) e.stopPropagation();
+  const pop = document.getElementById('tx-recent-popover');
+  if(!pop) return;
+  const wasHidden = pop.classList.contains('hidden');
+  closeTxDateRangePopover();
+  if(wasHidden){
+    renderTxRecentPopover();
+    pop.classList.remove('hidden');
+  } else {
+    pop.classList.add('hidden');
+  }
+}
+
+function closeTxRecentPopover(){
+  const pop = document.getElementById('tx-recent-popover');
+  if(pop) pop.classList.add('hidden');
+}
+
+function setTxRecentFilter(mode){
+  txRecentFilterMode = mode;
+  renderTxRecentPopover();
+}
+
+function renderTxRecentPopover(){
+  const pop = document.getElementById('tx-recent-popover');
+  if(!pop) return;
+  const nowMs = Date.now();
+  const list = (DB.transactions || []).map((t, idx) => {
+    const rawTs = t && (t.createdAt || t.updatedAt) ? Date.parse(t.createdAt || t.updatedAt) : NaN;
+    return { tx: t, ts: Number.isFinite(rawTs) ? rawTs : -idx - 1 };
+  }).filter(item => item.tx).sort((a, b) => b.ts - a.ts);
+
+  let filtered = list;
+  if(txRecentFilterMode === '30m'){
+    filtered = list.filter(x => x.ts > 0 && (nowMs - x.ts) <= 30 * 60 * 1000);
+  } else if(txRecentFilterMode === '24h'){
+    filtered = list.filter(x => x.ts > 0 && (nowMs - x.ts) <= 24 * 60 * 60 * 1000);
+  } else if(txRecentFilterMode === 'top5'){
+    filtered = list.slice(0, 5);
+  } else if(txRecentFilterMode === 'top15'){
+    filtered = list.slice(0, 15);
+  } else {
+    filtered = list.slice(0, 30);
+  }
+
+  const pills = [
+    { id:'top5', label:'Top 5' },
+    { id:'30m', label:'30m' },
+    { id:'24h', label:'24h' },
+    { id:'top15', label:'Top 15' },
+    { id:'all', label:'More' }
+  ];
+
+  const rowsHtml = filtered.length ? filtered.map(({ tx, ts }) => {
+    const isInc = tx.type === 'income';
+    const isExp = tx.type === 'expense';
+    const amtColor = isInc ? 'var(--teal)' : (isExp ? 'var(--rose)' : 'var(--primary)');
+    const sign = isInc ? '+' : (isExp ? '-' : '');
+    const catText = tx.subCategory ? `${escapeHtml(tx.category || '')} &rarr; ${escapeHtml(tx.subCategory)}` : escapeHtml(tx.category || 'Uncategorized');
+    const pd = parseTxDate(tx.date);
+    const dObj = pd.year ? new Date(pd.year, pd.month - 1, pd.day || 1) : null;
+    const txDateLabel = dObj ? dObj.toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' }) : (tx.date || '-');
+    let addedText = '';
+    if(ts > 0){
+      const d = new Date(ts);
+      const mins = Math.floor((nowMs - ts) / 60000);
+      if(mins < 1) addedText = 'Just now';
+      else if(mins < 60) addedText = `${mins}m ago`;
+      else if(d.toDateString() === new Date().toDateString()) addedText = `Today ${d.toLocaleTimeString('en-US', { hour:'numeric', minute:'2-digit' })}`;
+      else addedText = `${d.toLocaleDateString('en-GB', { day:'2-digit', month:'short' })}`;
+    }
+    const safeId = String(tx.id || '').replace(/'/g, "\\'");
+    return `
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 4px; border-bottom:1px solid var(--line-soft);">
+        <div style="min-width:0; flex:1;">
+          <div style="font-size:12.5px; font-weight:700; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${catText}</div>
+          <div class="muted" style="font-size:11px; margin-top:2px;">Date: <strong>${txDateLabel}</strong>${addedText ? ` &middot; Added ${addedText}` : ''}</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+          <span class="figure" style="font-size:12.5px; font-weight:700; color:${amtColor};">${sign}${fmt(tx.amount)}</span>
+          <button type="button" class="btn-ghost btn-small" style="padding:2px 8px; font-size:11px; border-color:var(--line);" onclick="closeTxRecentPopover(); openTxModal('${safeId}')">Edit</button>
+        </div>
+      </div>
+    `;
+  }).join('') : `<p class="muted text-xs" style="text-align:center; margin:16px 0;">No transactions found in this window.</p>`;
+
+  pop.innerHTML = `
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+      <span style="font-size:13px; font-weight:700; color:var(--ink);">Recent Transactions</span>
+      <button type="button" class="modal-close" style="position:static; font-size:15px;" onclick="closeTxRecentPopover()">&times;</button>
+    </div>
+    <div style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:10px;">
+      ${pills.map(p => `<button type="button" class="btn-chip ${txRecentFilterMode===p.id?'active':''}" style="font-size:11px; padding:3px 9px;" onclick="setTxRecentFilter('${p.id}')">${p.label}</button>`).join('')}
+    </div>
+    <div style="max-height:290px; overflow-y:auto;">${rowsHtml}</div>
+  `;
+}
+
+document.addEventListener('click', function(){ closeTxRecentPopover(); });
 
 function renderTxFilterChips(){
   const chips = [{key:'all',label:'All'},{key:'income',label:'Income'},{key:'expense',label:'Expenses'},{key:'savings',label:'Savings goals'},{key:'investment',label:'Investments'}];
