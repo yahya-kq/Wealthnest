@@ -17309,7 +17309,8 @@ function setTxViewAll(forceAll){
   renderTransactions();
 }
 
-let txRecentFilterMode = 'top5'; // 'top5' | '30m' | '24h' | 'top15' | 'all'
+let txRecentFilterMode = '24h'; // '24h' | 'more'
+let txRecentMoreDays = 10;
 
 function toggleTxRecentPopover(e){
   if(e) e.stopPropagation();
@@ -17335,6 +17336,12 @@ function setTxRecentFilter(mode){
   renderTxRecentPopover();
 }
 
+function setTxRecentMoreDays(days){
+  txRecentMoreDays = Number(days) || 10;
+  txRecentFilterMode = 'more';
+  renderTxRecentPopover();
+}
+
 function renderTxRecentPopover(){
   const pop = document.getElementById('tx-recent-popover');
   if(!pop) return;
@@ -17344,26 +17351,8 @@ function renderTxRecentPopover(){
     return { tx: t, ts: Number.isFinite(rawTs) ? rawTs : -idx - 1 };
   }).filter(item => item.tx).sort((a, b) => b.ts - a.ts);
 
-  let filtered = list;
-  if(txRecentFilterMode === '30m'){
-    filtered = list.filter(x => x.ts > 0 && (nowMs - x.ts) <= 30 * 60 * 1000);
-  } else if(txRecentFilterMode === '24h'){
-    filtered = list.filter(x => x.ts > 0 && (nowMs - x.ts) <= 24 * 60 * 60 * 1000);
-  } else if(txRecentFilterMode === 'top5'){
-    filtered = list.slice(0, 5);
-  } else if(txRecentFilterMode === 'top15'){
-    filtered = list.slice(0, 15);
-  } else {
-    filtered = list.slice(0, 30);
-  }
-
-  const pills = [
-    { id:'top5', label:'Top 5' },
-    { id:'30m', label:'30m' },
-    { id:'24h', label:'24h' },
-    { id:'top15', label:'Top 15' },
-    { id:'all', label:'More' }
-  ];
+  const windowHours = txRecentFilterMode === '24h' ? 24 : (txRecentMoreDays * 24);
+  const filtered = list.filter(x => x.ts > 0 && (nowMs - x.ts) <= windowHours * 60 * 60 * 1000);
 
   const rowsHtml = filtered.length ? filtered.map(({ tx, ts }) => {
     const isInc = tx.type === 'income';
@@ -17377,18 +17366,17 @@ function renderTxRecentPopover(){
     let addedText = '';
     if(ts > 0){
       const d = new Date(ts);
-      const mins = Math.floor((nowMs - ts) / 60000);
-      if(mins < 1) addedText = 'Just now';
-      else if(mins < 60) addedText = `${mins}m ago`;
-      else if(d.toDateString() === new Date().toDateString()) addedText = `Today ${d.toLocaleTimeString('en-US', { hour:'numeric', minute:'2-digit' })}`;
-      else addedText = `${d.toLocaleDateString('en-GB', { day:'2-digit', month:'short' })}`;
+      const dateStr = d.toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' });
+      const timeStr = d.toLocaleTimeString('en-US', { hour:'numeric', minute:'2-digit', hour12:true });
+      addedText = `${dateStr}, ${timeStr}`;
     }
     const safeId = String(tx.id || '').replace(/'/g, "\\'");
     return `
       <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 4px; border-bottom:1px solid var(--line-soft);">
         <div style="min-width:0; flex:1;">
           <div style="font-size:12.5px; font-weight:700; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${catText}</div>
-          <div class="muted" style="font-size:11px; margin-top:2px;">Date: <strong>${txDateLabel}</strong>${addedText ? ` &middot; Added ${addedText}` : ''}</div>
+          <div class="muted" style="font-size:11px; margin-top:2px;">Tx Date: <strong>${txDateLabel}</strong></div>
+          ${addedText ? `<div class="muted" style="font-size:10.5px; margin-top:1px;">Added: ${addedText}</div>` : ''}
         </div>
         <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
           <span class="figure" style="font-size:12.5px; font-weight:700; color:${amtColor};">${sign}${fmt(tx.amount)}</span>
@@ -17396,15 +17384,23 @@ function renderTxRecentPopover(){
         </div>
       </div>
     `;
-  }).join('') : `<p class="muted text-xs" style="text-align:center; margin:16px 0;">No transactions found in this window.</p>`;
+  }).join('') : `<p class="muted text-xs" style="text-align:center; margin:16px 0;">No transactions added in the last ${txRecentFilterMode === '24h' ? '24 hours' : `${txRecentMoreDays} days`}.</p>`;
 
   pop.innerHTML = `
     <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
       <span style="font-size:13px; font-weight:700; color:var(--ink);">Recent Transactions</span>
       <button type="button" class="modal-close" style="position:static; font-size:15px;" onclick="closeTxRecentPopover()">&times;</button>
     </div>
-    <div style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:10px;">
-      ${pills.map(p => `<button type="button" class="btn-chip ${txRecentFilterMode===p.id?'active':''}" style="font-size:11px; padding:3px 9px;" onclick="setTxRecentFilter('${p.id}')">${p.label}</button>`).join('')}
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
+      <div style="display:flex; gap:6px;">
+        <button type="button" class="btn-chip ${txRecentFilterMode==='24h'?'active':''}" style="font-size:11px; padding:3px 10px;" onclick="setTxRecentFilter('24h')">Last 24h</button>
+        <button type="button" class="btn-chip ${txRecentFilterMode==='more'?'active':''}" style="font-size:11px; padding:3px 10px;" onclick="setTxRecentFilter('more')">More</button>
+      </div>
+      ${txRecentFilterMode === 'more' ? `
+        <select class="rep-select" style="height:26px; font-size:11px; padding:0 8px;" onchange="setTxRecentMoreDays(this.value)">
+          ${[3, 7, 10, 15, 30].map(d => `<option value="${d}" ${txRecentMoreDays===d?'selected':''}>Last ${d} days</option>`).join('')}
+        </select>
+      ` : ''}
     </div>
     <div style="max-height:290px; overflow-y:auto;">${rowsHtml}</div>
   `;
