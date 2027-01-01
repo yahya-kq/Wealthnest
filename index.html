@@ -2214,18 +2214,22 @@
 .ben-ms-divider { height:1px; background:var(--line-soft); margin:4px 2px; }
 
 .ben-kpi-row { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:12px; margin-bottom:16px; }
-.ben-kpi-card { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:14px 16px; box-shadow:0 1px 2px rgba(15,23,42,.04); display:flex; flex-direction:column; gap:6px; }
+.ben-kpi-card { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius-md); padding:18px 20px; box-shadow:0 1px 2px rgba(15,23,42,.04); display:flex; flex-direction:column; gap:8px; transition:border-color 0.18s ease, box-shadow 0.18s ease; }
+.ben-kpi-card:hover { border-color:rgba(124,58,237,0.28); box-shadow:0 6px 20px rgba(124,58,237,0.08); }
+.ov-card { transition:border-color 0.18s ease, box-shadow 0.18s ease; }
+.ov-card:hover { border-color:rgba(124,58,237,0.26); box-shadow:0 6px 20px rgba(124,58,237,0.08); }
 .ben-kpi-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-.ben-kpi-lbl { font-size:11.5px; font-weight:600; color:var(--muted); }
-.ben-kpi-ico { width:28px; height:28px; border-radius:8px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.ben-kpi-lbl { font-size:12px; font-weight:700; color:var(--muted); }
+.ben-kpi-ico { width:34px; height:34px; border-radius:9px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
 .ben-kpi-ico.p { background:var(--primary-light); color:var(--primary); }
 .ben-kpi-ico.r { background:var(--rose-light); color:var(--rose); }
 .ben-kpi-ico.t { background:var(--teal-light); color:var(--teal); }
 .ben-kpi-ico.a { background:var(--amber-light); color:var(--amber); }
-.ben-kpi-val { font-family:var(--font-mono); font-size:20px; font-weight:700; color:var(--ink); letter-spacing:-0.02em; font-variant-numeric:tabular-nums; margin:0; }
+.ben-kpi-val { font-family:var(--font-mono); font-size:26px; font-weight:600; color:var(--ink); letter-spacing:-0.025em; font-variant-numeric:tabular-nums; margin:0; line-height:1.15; }
 .ben-kpi-sub { font-size:11.5px; color:var(--muted); font-weight:500; }
 
-.ben-panel { background:var(--surface); border:1px solid var(--line); border-radius:12px; box-shadow:0 1px 2px rgba(15,23,42,.04); margin-bottom:16px; overflow:visible; }
+.ben-panel { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius-md); box-shadow:0 1px 2px rgba(15,23,42,.04); margin-bottom:16px; overflow:visible; transition:border-color 0.18s ease, box-shadow 0.18s ease; }
+.ben-panel:hover { border-color:rgba(124,58,237,0.22); box-shadow:0 6px 18px rgba(15,23,42,0.05); }
 .ben-panel-head { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:13px 18px; border-bottom:1px solid var(--line-soft); flex-wrap:wrap; }
 .ben-panel-title { margin:0; font-size:14.5px; font-weight:700; color:var(--ink); }
 .ben-panel-sub { font-size:12px; color:var(--muted); margin-left:8px; font-weight:500; }
@@ -3344,6 +3348,9 @@ table.inv-tbl .num { text-align:right; font-family:var(--font-mono); font-varian
         </div>
       </div>
 
+      <!-- Compact Last Added Transaction Strip (ignores period filter) -->
+      <div id="report-last-tx-strip" class="hidden" style="margin-bottom:14px;"></div>
+
       <!-- Dynamic 5-Page Workspace -->
       <div id="report-workspace"></div>
     </section>
@@ -3456,12 +3463,9 @@ table.inv-tbl .num { text-align:right; font-family:var(--font-mono); font-varian
                     <input type="date" id="tx-range-end" class="field-input figure" style="font-size:12px; padding:6px; height:32px;">
                   </div>
                 </div>
-                <!-- Quick Preset Chips -->
                 <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:14px;">
-                  <button type="button" class="btn-chip" style="font-size:11px; padding:3px 8px;" onclick="setTxDatePreset('this-month')">This Month</button>
-                  <button type="button" class="btn-chip" style="font-size:11px; padding:3px 8px;" onclick="setTxDatePreset('last-month')">Last Month</button>
-                  <button type="button" class="btn-chip" style="font-size:11px; padding:3px 8px;" onclick="setTxDatePreset('ytd')">Year to Date (1 Jan - Today)</button>
-                  <button type="button" class="btn-chip" style="font-size:11px; padding:3px 8px;" onclick="setTxDatePreset('all')">All Time</button>
+                  <button type="button" class="btn-chip" style="font-size:11px; padding:3px 8px;" onclick="setTxDatePreset('ytd')">Year to Date</button>
+                  <button type="button" class="btn-chip" style="font-size:11px; padding:3px 8px;" onclick="setTxDatePreset('all')">All Dates</button>
                 </div>
                 <div style="display:flex; justify-content:flex-end; gap:8px;">
                   <button type="button" class="btn-ghost" style="padding:4px 10px; font-size:12px; height:28px;" onclick="closeTxDateRangePopover()">Cancel</button>
@@ -3509,6 +3513,11 @@ table.inv-tbl .num { text-align:right; font-family:var(--font-mono); font-varian
         </div>
 
         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <!-- Compact Reports Link -->
+          <button type="button" class="btn-ghost" onclick="goToReports('budgets', { year: budgetSelYear, month: budgetSelMonth })" style="height:38px; padding:0 10px; display:inline-flex; align-items:center; gap:4px; font-size:12.5px; font-weight:600; color:var(--primary); border-color:transparent;" title="Open in Reports → Budgets">
+            Reports &nearr;
+          </button>
+
           <!-- Copy Budget Button -->
           <button type="button" class="btn-ghost" onclick="openCopyBudgetModal()" style="height:38px; display:inline-flex; align-items:center; justify-content:center; font-size:13px; font-weight:600; border-color:var(--line);">
             Copy Budget
@@ -3848,7 +3857,7 @@ table.inv-tbl .num { text-align:right; font-family:var(--font-mono); font-varian
       </div>
       <div style="margin-bottom:16px;">
         <label class="field-label" for="set-budget-amount">Monthly Limit <span style="color:var(--rose);">*</span></label>
-        <input type="text" inputmode="decimal" id="set-budget-amount" placeholder="e.g. 15000 or 8000+7000" class="field-input figure" required onblur="evaluateTxAmountInput(this)" onkeydown="if(event.key==='Enter'){ evaluateTxAmountInput(this); }">
+        <input type="text" inputmode="decimal" id="set-budget-amount" placeholder="0" class="field-input figure" required onblur="evaluateTxAmountInput(this)" onkeydown="if(event.key==='Enter'){ evaluateTxAmountInput(this); }">
       </div>
       <div style="display:flex; justify-content:flex-end; gap:10px;">
         <button type="button" onclick="closeSetBudgetModal()" class="btn-ghost">Cancel</button>
@@ -5549,7 +5558,7 @@ table.inv-tbl .num { text-align:right; font-family:var(--font-mono); font-varian
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
         <div>
           <label class="field-label" for="allowance-limit">Quota Limit <span style="color:var(--rose);">*</span></label>
-          <input type="text" inputmode="decimal" id="allowance-limit" placeholder="e.g. 9200 or 388+992" class="field-input figure" required onblur="evaluateTxAmountInput(this)" onkeydown="if(event.key==='Enter'){ evaluateTxAmountInput(this); }">
+          <input type="text" inputmode="decimal" id="allowance-limit" placeholder="0" class="field-input figure" required onblur="evaluateTxAmountInput(this)" onkeydown="if(event.key==='Enter'){ evaluateTxAmountInput(this); }">
         </div>
         <div>
           <label class="field-label" for="allowance-period">Period</label>
@@ -8345,7 +8354,7 @@ function initBenefitsFilters(){
 
 function getBenefitsAvailableYears(){
   if(typeof getActiveAppYears === 'function'){
-    return getActiveAppYears({ includeNextYear: true }).map(String);
+    return getActiveAppYears({ includeNextYear: false }).map(String);
   }
   var nowY = new Date().getFullYear();
   return [String(nowY), String(nowY + 1)];
@@ -11318,7 +11327,7 @@ function renderComparison(){}
 
 function getActiveAppYears(opts){
   const cfg = opts || {};
-  const includeNextYear = cfg.includeNextYear !== false;
+  const includeNextYear = cfg.includeNextYear === true;
   const extraYears = Array.isArray(cfg.extraYears) ? cfg.extraYears : [];
   const currentYear = new Date().getFullYear();
   const years = new Set([currentYear]);
@@ -11351,7 +11360,7 @@ function getActiveAppYears(opts){
 }
 
 function reportYearOptions(){
-  return getActiveAppYears({ includeNextYear: true });
+  return getActiveAppYears({ includeNextYear: false });
 }
 
 function periodSelectOptions(selected){
@@ -11380,6 +11389,7 @@ let reportCrossB = null; // { year, month }
 let reportCatMode = 'trend'; // 'trend' | 'yoy'
 let reportCatName = '';
 let reportCatSub = 'ALL';
+let reportCatSubs = new Set(); // empty = All Subcategories
 let reportCatYear = null;
 let reportCatYearA = null;
 let reportCatYearB = null;
@@ -11489,6 +11499,12 @@ function initReportSelectors(){
   if(subEl) subEl.textContent = subMap[reportActiveTab] || subMap.overview;
   const dlWrap = document.getElementById('report-download-wrap');
   if(dlWrap) dlWrap.style.display = (reportActiveTab === 'overview') ? 'inline-block' : 'none';
+  const monthWrap = document.getElementById('report-month-dd-wrap');
+  const isBudCross = (reportActiveTab === 'budgets' && reportBudgetMode === 'cross');
+  const isBudCat = (reportActiveTab === 'budgets' && reportBudgetMode === 'category');
+  const isBudCatYoy = (isBudCat && reportCatMode === 'yoy');
+  if(yearSel) yearSel.style.display = (isBudCross || isBudCatYoy) ? 'none' : '';
+  if(monthWrap) monthWrap.style.display = (isBudCross || isBudCat) ? 'none' : '';
 }
 
 function syncReportMonthUI(){
@@ -11833,9 +11849,15 @@ function getReportAggregate(yearChoice, monthSet){
   periodTxs.forEach(t => {
     const amt = Number(t.amount) || 0;
     if(t.type === 'income'){
-      income += amt;
-      const src = t.category || 'Other Income';
-      incomeBySource[src] = (incomeBySource[src] || 0) + amt;
+      const isInternalCfInRange = !!t.isCarryForward && (
+        (isAllY || Number(t.carryForwardSourceYear) === yNum) &&
+        monthSet.has(Number(t.carryForwardSourceMonth))
+      );
+      if(!isInternalCfInRange){
+        income += amt;
+        const src = t.category || 'Other Income';
+        incomeBySource[src] = (incomeBySource[src] || 0) + amt;
+      }
     } else if(t.type === 'expense'){
       const pAmt = getTransactionPersonalAmount(t);
       expense += pAmt;
@@ -11957,8 +11979,73 @@ function buildRepSubcatPopRows(subsObj, includeDivider = true){
   `).join('');
 }
 
+function getMostRecentlyAddedTx(){
+  const list = DB.transactions || [];
+  if(!list.length) return null;
+  let best = null;
+  let bestTs = -1;
+  list.forEach((t, idx) => {
+    if(!t) return;
+    const raw = t.createdAt || t.updatedAt || '';
+    const ts = raw ? Date.parse(raw) : NaN;
+    if(Number.isFinite(ts)){
+      if(ts > bestTs){ bestTs = ts; best = t; }
+    } else if(bestTs < 0 && idx === 0){
+      best = t;
+    }
+  });
+  return best || list[0] || null;
+}
+
+function renderReportLastTxStrip(){
+  const el = document.getElementById('report-last-tx-strip');
+  if(!el) return;
+  const tx = getMostRecentlyAddedTx();
+  if(!tx){ el.classList.add('hidden'); el.innerHTML = ''; return; }
+  const pd = parseTxDate(tx.date);
+  const inPeriod = (reportSelYear === 'ALL' || pd.year === Number(reportSelYear)) && reportSelMonths.has(pd.month);
+  const isInc = tx.type === 'income';
+  const isExp = tx.type === 'expense';
+  const amtColor = isInc ? 'var(--teal)' : (isExp ? 'var(--rose)' : 'var(--primary)');
+  const sign = isInc ? '+' : (isExp ? '-' : '');
+  const catText = tx.subCategory ? `${escapeHtml(tx.category || '')} &rarr; ${escapeHtml(tx.subCategory)}` : escapeHtml(tx.category || 'Uncategorized');
+  const dObj = pd.year ? new Date(pd.year, pd.month - 1, pd.day || 1) : null;
+  const txDateLabel = dObj ? dObj.toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' }) : (tx.date || '-');
+  let addedLabel = '';
+  if(tx.createdAt){
+    const c = new Date(tx.createdAt);
+    if(!isNaN(c.getTime())){
+      const now = new Date();
+      const sameDay = c.toDateString() === now.toDateString();
+      const timePart = c.toLocaleTimeString('en-US', { hour:'numeric', minute:'2-digit' });
+      addedLabel = sameDay ? `Today, ${timePart}` : `${c.toLocaleDateString('en-GB', { day:'2-digit', month:'short' })}, ${timePart}`;
+    }
+  }
+  const safeId = String(tx.id || '').replace(/'/g, "\\'");
+  const dateWarn = !inPeriod ? `<span class="badge" style="background:rgba(245,158,11,0.14); color:#b45309; font-size:10.5px; padding:2px 7px;">Outside selected period</span>` : '';
+  el.classList.remove('hidden');
+  el.innerHTML = `
+    <div class="card" style="padding:10px 16px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; border-color:var(--line-soft);">
+      <div style="display:flex; align-items:center; gap:10px; min-width:0; flex-wrap:wrap;">
+        <span class="badge badge-off" style="font-size:10.5px; font-weight:700; letter-spacing:0.02em;">Last Added</span>
+        <span style="font-size:13px; font-weight:700; color:var(--ink);">${catText}</span>
+        ${tx.paymentMethod ? `<span class="muted text-xs">&middot; ${escapeHtml(tx.paymentMethod)}</span>` : ''}
+        ${tx.description ? `<span class="muted text-xs">&middot; ${escapeHtml(tx.description)}</span>` : ''}
+      </div>
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <span class="figure" style="font-size:13.5px; font-weight:700; color:${amtColor};">${sign}${fmt(tx.amount)}</span>
+        <span class="muted text-xs">Date: <strong style="color:var(--ink);">${txDateLabel}</strong></span>
+        ${addedLabel ? `<span class="muted text-xs">Added: ${addedLabel}</span>` : ''}
+        ${dateWarn}
+        <button type="button" class="btn-ghost btn-small" style="padding:3px 10px; font-size:11.5px; border-color:var(--line);" onclick="openTxModal('${safeId}')">Edit</button>
+      </div>
+    </div>
+  `;
+}
+
 function renderReports(){
   initReportSelectors();
+  renderReportLastTxStrip();
   const ws = document.getElementById('report-workspace');
   if(!ws) return;
   const agg = getReportAggregate(reportSelYear, reportSelMonths);
@@ -12380,7 +12467,14 @@ function toggleReportCrossExpandCat(cat){ if(reportCrossExpandedCats.has(cat)) r
 
 function getReportCategoryMonthlySeries(category, subFilter, yearNum){
   const byMonth = Array.from({ length: 12 }, (_, idx) => ({ m: idx + 1, total: 0, subs: {} }));
-  const subFilterLow = (subFilter && subFilter !== 'ALL') ? String(subFilter).trim().toLowerCase() : null;
+  let filterSetLow = null;
+  if(subFilter instanceof Set && subFilter.size > 0){
+    filterSetLow = new Set([...subFilter].map(s => String(s).trim().toLowerCase()));
+  } else if(Array.isArray(subFilter) && subFilter.length > 0){
+    filterSetLow = new Set(subFilter.map(s => String(s).trim().toLowerCase()));
+  } else if(typeof subFilter === 'string' && subFilter && subFilter !== 'ALL'){
+    filterSetLow = new Set([subFilter.trim().toLowerCase()]);
+  }
   (DB.transactions || []).forEach(t => {
     if(!t || t.type !== 'expense' || t.category !== category) return;
     const pd = parseTxDate(t.date);
@@ -12390,14 +12484,16 @@ function getReportCategoryMonthlySeries(category, subFilter, yearNum){
     const shares = typeof getTxSubcategoryShares === 'function' ? getTxSubcategoryShares(t) : {};
     const shareEntries = Object.entries(shares);
 
-    if(subFilterLow){
+    if(filterSetLow){
       let matchedVal = 0;
       shareEntries.forEach(([sName, val]) => {
-        if(sName.trim().toLowerCase() === subFilterLow) matchedVal += val;
+        if(filterSetLow.has(sName.trim().toLowerCase()) && val > 0){
+          matchedVal += val;
+          byMonth[pd.month - 1].subs[sName] = (byMonth[pd.month - 1].subs[sName] || 0) + val;
+        }
       });
       if(matchedVal <= 0) return;
       byMonth[pd.month - 1].total += matchedVal;
-      byMonth[pd.month - 1].subs[subFilter] = (byMonth[pd.month - 1].subs[subFilter] || 0) + matchedVal;
     } else {
       byMonth[pd.month - 1].total += pAmt;
       shareEntries.forEach(([sName, val]) => {
@@ -12408,6 +12504,28 @@ function getReportCategoryMonthlySeries(category, subFilter, yearNum){
     }
   });
   return byMonth;
+}
+
+function toggleRepCatSubDropdown(e){
+  if(e) e.stopPropagation();
+  const panel = document.getElementById('rep-cat-sub-panel');
+  if(panel) panel.classList.toggle('hidden');
+}
+
+function toggleRepCatSubCheck(subName){
+  if(!(reportCatSubs instanceof Set)) reportCatSubs = new Set();
+  if(subName === 'ALL'){
+    reportCatSubs.clear();
+  } else {
+    if(reportCatSubs.has(subName)) reportCatSubs.delete(subName);
+    else reportCatSubs.add(subName);
+  }
+  reportCatSub = reportCatSubs.size === 1 ? [...reportCatSubs][0] : 'ALL';
+  renderReports();
+  requestAnimationFrame(() => {
+    const panel = document.getElementById('rep-cat-sub-panel');
+    if(panel && subName !== 'ALL') panel.classList.remove('hidden');
+  });
 }
 
 function renderReportBudgetsTab(ws, agg){
@@ -12560,7 +12678,7 @@ function renderReportBudgetsTab(ws, agg){
     `;
   } else if(reportBudgetMode === 'cross'){
     ensureReportDefaults();
-    const yrs = getActiveAppYears({ includeNextYear: true, extraYears: [reportCrossA.year, reportCrossB.year] });
+    const yrs = getActiveAppYears({ includeNextYear: false, extraYears: [reportCrossA.year, reportCrossB.year] });
     const shortM = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
     const mSetA = reportCrossA.month === 'ALL' ? new Set([1,2,3,4,5,6,7,8,9,10,11,12]) : new Set([Number(reportCrossA.month)]);
     const mSetB = reportCrossB.month === 'ALL' ? new Set([1,2,3,4,5,6,7,8,9,10,11,12]) : new Set([Number(reportCrossB.month)]);
@@ -12674,7 +12792,7 @@ function renderReportBudgetsTab(ws, agg){
   } else {
     ensureReportDefaults();
     const curY = new Date().getFullYear();
-    const yrs = getActiveAppYears({ includeNextYear: true });
+    const yrs = getActiveAppYears({ includeNextYear: false });
     const shortM = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
     // Collect every expense category across all history (ordered by active period spend, then lifetime spend)
@@ -12702,38 +12820,69 @@ function renderReportBudgetsTab(ws, agg){
       }
     });
     const subList = Object.keys(subTotalsForCat).sort((a,b) => subTotalsForCat[b] - subTotalsForCat[a]);
-    if(reportCatSub !== 'ALL' && !subList.includes(reportCatSub)) reportCatSub = 'ALL';
+    if(!(reportCatSubs instanceof Set)) reportCatSubs = new Set();
+    [...reportCatSubs].forEach(s => { if(!subList.includes(s)) reportCatSubs.delete(s); });
+    if(reportCatSubs.size === 0 && reportCatSub !== 'ALL' && subList.includes(reportCatSub)) reportCatSubs.add(reportCatSub);
+    reportCatSub = reportCatSubs.size === 1 ? [...reportCatSubs][0] : 'ALL';
+
+    // Keep Category Analysis year synced to top bar in Monthly Trend mode (zero double year filter)
+    if(reportCatMode === 'trend' && reportSelYear !== 'ALL' && Number(reportSelYear) > 0){
+      reportCatYear = Number(reportSelYear);
+    }
 
     const yearOpts = sel => yrs.map(y => `<option value="${y}" ${Number(sel)===y?'selected':''}>${y}</option>`).join('');
-    const scopeLabel = reportCatSub === 'ALL' ? reportCatName : `${reportCatName} · ${reportCatSub}`;
+    const subTriggerLabel = reportCatSubs.size === 0
+      ? 'All Subcategories'
+      : (reportCatSubs.size === 1 ? [...reportCatSubs][0] : `${reportCatSubs.size} selected`);
+    const scopeLabel = reportCatSubs.size === 0
+      ? reportCatName
+      : `${reportCatName} · ${reportCatSubs.size === 1 ? [...reportCatSubs][0] : `${reportCatSubs.size} subcategories`}`;
+    const activeSubFilter = reportCatSubs.size > 0 ? reportCatSubs : 'ALL';
 
     const filterBar = `
       <div class="rep-compare-panel">
         <div class="rep-compare-row">
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <select class="rep-select" id="rep-cat-select" onchange="reportCatName=this.value; reportCatSub='ALL'; renderReports()">
+            <select class="rep-select" id="rep-cat-select" onchange="reportCatName=this.value; reportCatSub='ALL'; reportCatSubs.clear(); renderReports()">
               ${allCatsList.length ? allCatsList.map(c => `<option value="${escapeHtml(c)}" ${reportCatName===c?'selected':''}>${escapeHtml(c)}</option>`).join('') : '<option value="">No Categories</option>'}
             </select>
             ${subList.length ? `
-              <select class="rep-select" id="rep-cat-sub-select" onchange="reportCatSub=this.value; renderReports()">
-                <option value="ALL" ${reportCatSub==='ALL'?'selected':''}>All Subcategories</option>
-                ${subList.map(s => `<option value="${escapeHtml(s)}" ${reportCatSub===s?'selected':''}>${escapeHtml(s)}</option>`).join('')}
-              </select>
+              <div class="rep-multi-dd" id="rep-cat-sub-dd-wrap" style="position:relative;">
+                <button type="button" class="rep-multi-btn" onclick="toggleRepCatSubDropdown(event)" style="min-width:155px; justify-content:space-between;">
+                  <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(subTriggerLabel)}</span>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+                <div class="rep-multi-panel hidden" id="rep-cat-sub-panel" style="min-width:210px; max-height:260px; overflow-y:auto; padding:8px;" onclick="event.stopPropagation()">
+                  <label style="display:flex; align-items:center; gap:8px; padding:6px 8px; border-radius:6px; cursor:pointer; font-size:12.5px; font-weight:700; color:var(--ink);">
+                    <input type="checkbox" ${reportCatSubs.size===0?'checked':''} onchange="toggleRepCatSubCheck('ALL')" style="accent-color:var(--primary);">
+                    <span>All Subcategories</span>
+                  </label>
+                  <div style="height:1px; background:var(--line-soft); margin:4px 0;"></div>
+                  ${subList.map(s => {
+                    const safeSub = s.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+                    const checked = reportCatSubs.has(s);
+                    return `
+                      <label style="display:flex; align-items:center; gap:8px; padding:5px 8px; border-radius:6px; cursor:pointer; font-size:12.5px; color:var(--ink);">
+                        <input type="checkbox" ${checked?'checked':''} onchange="toggleRepCatSubCheck('${safeSub}')" style="accent-color:var(--primary);">
+                        <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(s)}</span>
+                      </label>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
             ` : ''}
             <div class="rep-mode-pills">
               <button type="button" class="rep-mode-pill ${reportCatMode==='trend'?'active':''}" onclick="reportCatMode='trend'; renderReports()">Monthly Trend</button>
               <button type="button" class="rep-mode-pill ${reportCatMode==='yoy'?'active':''}" onclick="reportCatMode='yoy'; renderReports()">Year vs Year</button>
             </div>
           </div>
-          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            ${reportCatMode === 'trend' ? `
-              <select class="rep-select" onchange="reportCatYear=Number(this.value); renderReports()">${yearOpts(reportCatYear)}</select>
-            ` : `
+          ${reportCatMode === 'yoy' ? `
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
               <select class="rep-select" onchange="reportCatYearA=Number(this.value); renderReports()">${yearOpts(reportCatYearA)}</select>
               <span style="font-weight:700; color:var(--muted); font-size:12px;">vs</span>
               <select class="rep-select" onchange="reportCatYearB=Number(this.value); renderReports()">${yearOpts(reportCatYearB)}</select>
-            `}
-          </div>
+            </div>
+          ` : ``}
         </div>
       </div>
     `;
@@ -12744,7 +12893,7 @@ function renderReportBudgetsTab(ws, agg){
     }
 
     if(reportCatMode === 'trend'){
-      const seriesAll = getReportCategoryMonthlySeries(reportCatName, reportCatSub, reportCatYear);
+      const seriesAll = getReportCategoryMonthlySeries(reportCatName, activeSubFilter, reportCatYear);
       const activeMonths = seriesAll.filter(x => x.total > 0);
       const yrTotal = activeMonths.reduce((s, x) => s + x.total, 0);
       const avgSpend = activeMonths.length ? Math.round(yrTotal / activeMonths.length) : 0;
@@ -12843,25 +12992,24 @@ function renderReportBudgetsTab(ws, agg){
           </div>
         </div>
 
-        ${(reportCatSub === 'ALL' && rankedYrSubs.length) ? `
+        ${(reportCatSubs.size === 0 && rankedYrSubs.length) ? `
           <div class="rep-card" style="margin-top:18px;">
             <div class="rep-card-head">
               <div><h2 class="rep-card-title">Subcategory Breakdown &middot; ${escapeHtml(reportCatName)}</h2><p class="rep-card-sub">Ranked highest to lowest in ${reportCatYear} (click any subcategory to filter trend)</p></div>
             </div>
-            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:10px 22px;">
-              ${rankedYrSubs.map(([sName, sVal], idx) => {
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:8px 32px;">
+              ${rankedYrSubs.map(([sName, sVal]) => {
                 const sPct = yrTotal > 0 ? Math.round((sVal / yrTotal) * 100) : 0;
-                const safeSub = sName.replace(/'/g, "\\'");
+                const safeSub = sName.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
                 return `
-                  <div class="rep-row-item clickable" style="border-bottom:1px solid var(--line-soft); padding:8px 0;" onclick="reportCatSub='${safeSub}'; renderReports();">
-                    <div style="display:flex; justify-content:space-between; align-items:center; font-size:12.5px; gap:8px;">
+                  <div class="rep-row-item clickable" style="border-bottom:1px solid var(--line-soft); padding:10px 0;" onclick="reportCatSubs=new Set(['${safeSub}']); reportCatSub='${safeSub}'; renderReports();">
+                    <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px; gap:10px;">
                       <div style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
-                        <span class="muted" style="font-size:11px; font-weight:700; margin-right:5px;">#${idx + 1}</span>
-                        <strong>${escapeHtml(sName)}</strong>
+                        <strong style="color:var(--ink);">${escapeHtml(sName)}</strong>
                       </div>
                       <span class="figure" style="font-weight:600; white-space:nowrap;">${fmt(sVal)} <span class="muted" style="font-weight:400;">(${sPct}%)</span></span>
                     </div>
-                    <div class="rep-progress-track"><div class="rep-progress-fill" style="width:${sPct}%; background:${getCategoryColor(reportCatName, 'expense')};"></div></div>
+                    <div class="rep-progress-track" style="margin-top:6px;"><div class="rep-progress-fill" style="width:${sPct}%; background:${getCategoryColor(reportCatName, 'expense')};"></div></div>
                   </div>
                 `;
               }).join('')}
@@ -12870,8 +13018,8 @@ function renderReportBudgetsTab(ws, agg){
         ` : ''}
       `;
     } else {
-      const serA = getReportCategoryMonthlySeries(reportCatName, reportCatSub, reportCatYearA);
-      const serB = getReportCategoryMonthlySeries(reportCatName, reportCatSub, reportCatYearB);
+      const serA = getReportCategoryMonthlySeries(reportCatName, activeSubFilter, reportCatYearA);
+      const serB = getReportCategoryMonthlySeries(reportCatName, activeSubFilter, reportCatYearB);
       const rows = [];
       for(let m = 0; m < 12; m++){
         const a = serA[m].total, b = serB[m].total;
@@ -15422,52 +15570,56 @@ function getPriorDashboardPeriod(){
   return { months, year: dashboardSelYear - 1 };
 }
 
+function getDashShortPeriodLabel(){
+  if(dashboardDateFilter || dashboardSelPeriod === 'day') return 'vs prior day';
+  if(dashboardSelPeriod === 'year') return 'vs prior yr';
+  if(dashboardSelPeriod === 'quarter') return 'vs prior Q';
+  const prevM = ((Number(dashboardSelMonth || 1) + 10) % 12);
+  const shortM = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return `vs ${shortM[prevM] || 'prev mo'}`;
+}
+
 function calcPctChange(current, prior, isExpense = false){
-  const periodLabel = (dashboardDateFilter || dashboardSelPeriod === 'day')
-    ? 'vs prior day'
-    : (dashboardSelPeriod === 'year' ? 'vs prior year' : (dashboardSelPeriod === 'quarter' ? 'vs prior quarter' : 'vs prior month'));
+  const periodLabel = getDashShortPeriodLabel();
   if(prior === 0){
-    if(current === 0) return { text: `0.0% ${periodLabel}`, tone: 'neu' };
-    return { text: `↑ New this period (${periodLabel})`, tone: isExpense ? 'neg' : 'pos' };
+    if(current === 0) return { text: `0% ${periodLabel}`, tone: 'neu' };
+    return { text: `New (${periodLabel})`, tone: isExpense ? 'neg' : 'pos' };
   }
   const pct = ((current - prior) / Math.abs(prior)) * 100;
   if(Math.abs(pct) < 0.05){
-    return { text: `0.0% ${periodLabel}`, tone: 'neu' };
+    return { text: `0% ${periodLabel}`, tone: 'neu' };
   }
-  const sign = pct > 0 ? '+' : '';
   const arrow = pct > 0 ? '↑ ' : '↓ ';
-  let tone = 'neu';
-  if(isExpense){
-    tone = pct < 0 ? 'pos' : 'neg';
-  } else {
-    tone = pct > 0 ? 'pos' : 'neg';
-  }
+  const tone = isExpense ? (pct < 0 ? 'pos' : 'neg') : (pct > 0 ? 'pos' : 'neg');
   return {
-    text: `${arrow}${sign}${pct.toFixed(1)}% ${periodLabel}`,
+    text: `${arrow}${Math.abs(pct).toFixed(0)}% ${periodLabel}`,
     tone: tone
   };
 }
 
 function calcNetBalanceTrend(currentNet, priorNet){
-  const periodLabel = (dashboardDateFilter || dashboardSelPeriod === 'day')
-    ? 'vs prior day'
-    : (dashboardSelPeriod === 'year' ? 'vs prior year' : (dashboardSelPeriod === 'quarter' ? 'vs prior quarter' : 'vs prior month'));
+  const periodLabel = getDashShortPeriodLabel();
   if(priorNet === 0){
-    if(currentNet === 0) return { text: `0.0% ${periodLabel}`, tone: 'neu' };
-    return { text: currentNet > 0 ? `↑ Surplus (${periodLabel})` : `↓ Deficit (${periodLabel})`, tone: currentNet > 0 ? 'pos' : 'neg' };
+    if(currentNet === 0) return { text: `0% ${periodLabel}`, tone: 'neu' };
+    return { text: currentNet > 0 ? `Surplus (${periodLabel})` : `Deficit (${periodLabel})`, tone: currentNet > 0 ? 'pos' : 'neg' };
   }
   if(priorNet > 0 && currentNet > 0){
+    const pct = ((currentNet - priorNet) / Math.abs(priorNet)) * 100;
+    if(Math.abs(pct) > 200){
+      const diff = currentNet - priorNet;
+      return { text: `${diff >= 0 ? '+' : '-'}${fmt(Math.abs(diff))} ${periodLabel}`, tone: diff >= 0 ? 'pos' : 'neg' };
+    }
     return calcPctChange(currentNet, priorNet, false);
   }
   if(priorNet < 0 && currentNet >= 0){
-    return { text: `↑ Surplus ${periodLabel} deficit`, tone: 'pos' };
+    return { text: `Surplus ${periodLabel}`, tone: 'pos' };
   }
   if(priorNet >= 0 && currentNet < 0){
-    return { text: `↓ Deficit ${periodLabel} surplus`, tone: 'neg' };
+    return { text: `Deficit ${periodLabel}`, tone: 'neg' };
   }
   const reduced = currentNet > priorNet;
   return {
-    text: reduced ? `↑ Deficit reduced ${periodLabel}` : `↓ Deficit increased ${periodLabel}`,
+    text: reduced ? `Deficit smaller ${periodLabel}` : `Deficit larger ${periodLabel}`,
     tone: reduced ? 'pos' : 'neg'
   };
 }
@@ -17451,7 +17603,7 @@ function renderTransactions(){
         }
       }
     } else if(t.type === 'income'){
-      if(!activeIncomeSet.has(t.category)) isCategoryDeleted = true;
+      if(!t.isCarryForward && t.category !== 'Carry-Forward Balance' && !activeIncomeSet.has(t.category)) isCategoryDeleted = true;
     } else if(t.type === 'savings'){
       if(!activeSavingsSet.has(t.category)) isCategoryDeleted = true;
     } else if(t.type === 'investment'){
@@ -19994,7 +20146,7 @@ function initBudgetSelectors(){
   const currentMonth = now.getMonth() + 1;
   if(budgetSelMonth === undefined){ budgetSelMonth = currentMonth; }
   if(budgetSelYear === undefined){ budgetSelYear = currentYear; }
-  const years = getActiveAppYears({ includeNextYear: true, extraYears: [budgetSelYear] });
+  const years = getActiveAppYears({ includeNextYear: false, extraYears: [budgetSelYear] });
   const monthSel = document.getElementById('budget-month-select');
   const yearSel = document.getElementById('budget-year-select');
   monthSel.innerHTML = MONTH_NAMES.map((name,i) => `<option value="${i+1}" ${i+1===budgetSelMonth?'selected':''}>${name}</option>`).join('');
@@ -20006,7 +20158,7 @@ function onBudgetMonthChange(){
   renderBudgets();
 }
 function stepBudgetMonth(delta){
-  const years = getActiveAppYears({ includeNextYear: true, extraYears: [budgetSelYear] });
+  const years = getActiveAppYears({ includeNextYear: false, extraYears: [budgetSelYear] });
   const maxYear = years[years.length - 1] || (new Date().getFullYear() + 1);
   const minYear = years[0] || new Date().getFullYear();
   if(budgetSelMonth===undefined){ const now = new Date(); budgetSelMonth = now.getMonth()+1; budgetSelYear = now.getFullYear(); }
@@ -21176,7 +21328,7 @@ const SAVINGS_STATUS_DEFS = [
 
 function savingsYearOptions(){
   if(typeof getActiveAppYears === 'function'){
-    return getActiveAppYears({ includeNextYear: true }).slice().sort((a, b) => b - a);
+    return getActiveAppYears({ includeNextYear: false }).slice().sort((a, b) => b - a);
   }
   const nowY = new Date().getFullYear();
   return [nowY + 1, nowY];
@@ -21887,7 +22039,7 @@ function renderSavings(){
       const monthlyPacing = getGoalMonthlyPacing(g);
       if(monthlyPacing > 0){
         noteHtml = monthsRemaining > 1
-          ? `<div class="sav-gc-note"><span>Pacing <strong>${fmt(monthlyPacing)} / mo</strong> · ${monthsRemaining} months left</span></div>`
+          ? `<div class="sav-gc-note"><span>Target: <strong>${fmt(monthlyPacing)}/mo</strong></span></div>`
           : `<div class="sav-gc-note"><span>Final month · <strong>${fmt(monthlyPacing)}</strong> remaining</span></div>`;
       }
     }
@@ -28262,6 +28414,11 @@ function executeCarryForward(){
     let nextY = _carryForwardFromYear;
     if(nextM > 12){ nextM = 1; nextY++; }
     const dateStr = nextY + '-' + String(nextM).padStart(2,'0') + '-01';
+    DB.categories = DB.categories || {};
+    DB.categories.income = Array.isArray(DB.categories.income) ? DB.categories.income : [];
+    if(!DB.categories.income.includes('Carry-Forward Balance')){
+      DB.categories.income.push('Carry-Forward Balance');
+    }
     newTx = {
       id: uid(),
       date: dateStr,
@@ -28269,7 +28426,7 @@ function executeCarryForward(){
       category: 'Carry-Forward Balance',
       description: 'Rolled over from ' + fromLabel,
       amount: _carryForwardAmount,
-      paymentMethod: 'Bank Transfer',
+      paymentMethod: '',
       isCarryForward: true,
       carryForwardSourceMonth: _carryForwardFromMonth,
       carryForwardSourceYear: _carryForwardFromYear
@@ -28305,7 +28462,7 @@ function executeCarryForward(){
       savingIn: goal.savingIn || 'Bank Account',
       description: 'Carry-forward from ' + fromLabel,
       amount: _carryForwardAmount,
-      paymentMethod: 'Bank Transfer',
+      paymentMethod: '',
       isCarryForward: true,
       carryForwardSourceMonth: _carryForwardFromMonth,
       carryForwardSourceYear: _carryForwardFromYear
