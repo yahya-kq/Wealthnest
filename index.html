@@ -17309,8 +17309,7 @@ function setTxViewAll(forceAll){
   renderTransactions();
 }
 
-let txRecentFilterMode = '24h'; // '24h' | 'more'
-let txRecentMoreDays = 10;
+let txRecentWindowHours = 24; // 24 | 72 | 168
 
 function toggleTxRecentPopover(e){
   if(e) e.stopPropagation();
@@ -17331,14 +17330,8 @@ function closeTxRecentPopover(){
   if(pop) pop.classList.add('hidden');
 }
 
-function setTxRecentFilter(mode){
-  txRecentFilterMode = mode;
-  renderTxRecentPopover();
-}
-
-function setTxRecentMoreDays(days){
-  txRecentMoreDays = Number(days) || 10;
-  txRecentFilterMode = 'more';
+function setTxRecentWindow(hours){
+  txRecentWindowHours = Number(hours) || 24;
   renderTxRecentPopover();
 }
 
@@ -17351,8 +17344,7 @@ function renderTxRecentPopover(){
     return { tx: t, ts: Number.isFinite(rawTs) ? rawTs : -idx - 1 };
   }).filter(item => item.tx).sort((a, b) => b.ts - a.ts);
 
-  const windowHours = txRecentFilterMode === '24h' ? 24 : (txRecentMoreDays * 24);
-  const filtered = list.filter(x => x.ts > 0 && (nowMs - x.ts) <= windowHours * 60 * 60 * 1000);
+  const filtered = list.filter(x => x.ts > 0 && (nowMs - x.ts) <= txRecentWindowHours * 60 * 60 * 1000);
 
   const rowsHtml = filtered.length ? filtered.map(({ tx, ts }) => {
     const isInc = tx.type === 'income';
@@ -17384,23 +17376,21 @@ function renderTxRecentPopover(){
         </div>
       </div>
     `;
-  }).join('') : `<p class="muted text-xs" style="text-align:center; margin:16px 0;">No transactions added in the last ${txRecentFilterMode === '24h' ? '24 hours' : `${txRecentMoreDays} days`}.</p>`;
+  }).join('') : `<p class="muted text-xs" style="text-align:center; margin:16px 0;">No recent transactions.</p>`;
+
+  const opts = [
+    { h: 24, label: '24h' },
+    { h: 72, label: '3d' },
+    { h: 168, label: '7d' }
+  ];
 
   pop.innerHTML = `
-    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
-      <span style="font-size:13px; font-weight:700; color:var(--ink);">Recent Transactions</span>
-      <button type="button" class="modal-close" style="position:static; font-size:15px;" onclick="closeTxRecentPopover()">&times;</button>
-    </div>
     <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
-      <div style="display:flex; gap:6px;">
-        <button type="button" class="btn-chip ${txRecentFilterMode==='24h'?'active':''}" style="font-size:11px; padding:3px 10px;" onclick="setTxRecentFilter('24h')">Last 24h</button>
-        <button type="button" class="btn-chip ${txRecentFilterMode==='more'?'active':''}" style="font-size:11px; padding:3px 10px;" onclick="setTxRecentFilter('more')">More</button>
+      <span style="font-size:13px; font-weight:700; color:var(--ink);">Recent</span>
+      <div style="display:flex; align-items:center; gap:4px;">
+        ${opts.map(o => `<button type="button" class="btn-chip ${txRecentWindowHours===o.h?'active':''}" style="font-size:11px; padding:2px 8px;" onclick="setTxRecentWindow(${o.h})">${o.label}</button>`).join('')}
+        <button type="button" class="modal-close" style="position:static; font-size:15px; margin-left:4px;" onclick="closeTxRecentPopover()">&times;</button>
       </div>
-      ${txRecentFilterMode === 'more' ? `
-        <select class="rep-select" style="height:26px; font-size:11px; padding:0 8px;" onchange="setTxRecentMoreDays(this.value)">
-          ${[3, 7, 10, 15, 30].map(d => `<option value="${d}" ${txRecentMoreDays===d?'selected':''}>Last ${d} days</option>`).join('')}
-        </select>
-      ` : ''}
     </div>
     <div style="max-height:290px; overflow-y:auto;">${rowsHtml}</div>
   `;
